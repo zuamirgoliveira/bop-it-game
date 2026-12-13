@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Menu } from './screens/Menu';
 import { GameScreen } from './screens/GameScreen';
 import { SensorsScreen } from './screens/SensorsScreen';
+import { RecordScreen } from './screens/RecordScreen';
 import { Mode, runner } from './engine/runner';
 
-type Screen = 'menu' | 'game' | 'sensors';
+type Screen = 'menu' | 'game' | 'sensors' | 'record';
 
 export function App() {
   const [screen, setScreen] = useState<Screen>('menu');
@@ -26,5 +27,6 @@ export function App() {
       />
     );
   if (screen === 'sensors') return <SensorsScreen onExit={() => setScreen('menu')} />;
-  return <Menu onPlay={play} onSensors={() => setScreen('sensors')} />;
+  if (screen === 'record') return <RecordScreen onExit={() => setScreen('menu')} />;
+  return <Menu onPlay={play} onSensors={() => setScreen('sensors')} onRecord={() => setScreen('record')} />;
 }

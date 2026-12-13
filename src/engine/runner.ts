@@ -1,4 +1,5 @@
-import { Action } from './actions';
+import { Action, CLASSIC_POOL } from './actions';
+import { loadVoices } from './voices';
 import { AudioEngine } from './audio';
 import { FailReason, Game, GameEvent, KIDS_CONFIG } from './game';
 import { getBest, setBest, getSettings } from './storage';
@@ -50,16 +51,28 @@ export class Runner {
     this.listeners.forEach((l) => l());
   }
 
-  /** Chamar dentro do handler de clique do botão Jogar. */
-  async start(mode: Mode) {
+  private voicesLoaded = false;
+
+  /** Cria/desbloqueia o áudio e carrega as vozes gravadas (1ª vez). Chamar dentro de um toque. */
+  async ensureAudio() {
     this.audio ??= new AudioEngine();
     await this.audio.unlock();
-    this.audio.setMuted(getSettings().muted);
+    if (!this.voicesLoaded) {
+      this.voicesLoaded = true;
+      Object.assign(this.audio.voices, await loadVoices(this.audio.ctx, CLASSIC_POOL));
+    }
+    return this.audio;
+  }
+
+  /** Chamar dentro do handler de clique do botão Jogar. */
+  async start(mode: Mode) {
+    await this.ensureAudio();
+    this.audio!.setMuted(getSettings().muted);
     this.requestWakeLock();
 
     this.stopTimer();
     this.game = new Game(KIDS_CONFIG);
-    this.game.start(this.audio.now + 0.15);
+    this.game.start(this.audio!.now + 0.15);
     this.visual = [];
     this.set({
       status: 'countin', mode, score: 0, bpm: this.game.bpm, command: null,

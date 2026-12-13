@@ -2,7 +2,15 @@ import { useState } from 'react';
 import { Mode } from '../engine/runner';
 import { getBest, getSettings, saveSettings } from '../engine/storage';
 
-export function Menu({ onPlay, onSensors }: { onPlay: (m: Mode) => void; onSensors: () => void }) {
+export function Menu({
+  onPlay,
+  onSensors,
+  onRecord,
+}: {
+  onPlay: (m: Mode) => void;
+  onSensors: () => void;
+  onRecord: () => void;
+}) {
   const [muted, setMuted] = useState(getSettings().muted);
   const [latency, setLatency] = useState(getSettings().latencyMs);
 
@@ -50,6 +58,9 @@ export function Menu({ onPlay, onSensors }: { onPlay: (m: Mode) => void; onSenso
             }}
           />
         </label>
+        <button className="chip" onClick={onRecord}>
+          🎤 Gravar voz
+        </button>
         <button className="chip" onClick={onSensors}>
           📡 Sensores
         </button>
