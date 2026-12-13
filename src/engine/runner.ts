@@ -1,10 +1,10 @@
-import { Action, CLASSIC_POOL } from './actions';
+import { Action, ALL_ACTIONS, CLASSIC_POOL, actionModePool } from './actions';
 import { loadVoices } from './voices';
 import { AudioEngine } from './audio';
 import { FailReason, Game, GameEvent, KIDS_CONFIG } from './game';
 import { getBest, setBest, getSettings } from './storage';
 
-export type Mode = 'vox' | 'beat';
+export type Mode = 'vox' | 'beat' | 'acao';
 
 export interface Snapshot {
   status: 'idle' | 'countin' | 'playing' | 'over';
@@ -12,6 +12,8 @@ export interface Snapshot {
   score: number;
   bpm: number;
   command: Action | null;
+  /** Peças visíveis na tela. */
+  pool: Action[];
   /** Incrementa a cada novo comando (para reiniciar animações). */
   commandId: number;
   lastHit: Action | null;
@@ -37,7 +39,7 @@ export class Runner {
   private listeners = new Set<() => void>();
   private wakeLock: WakeLockSentinel | null = null;
   snap: Snapshot = {
-    status: 'idle', mode: 'vox', score: 0, bpm: KIDS_CONFIG.startBpm, command: null, commandId: 0,
+    status: 'idle', mode: 'vox', score: 0, bpm: KIDS_CONFIG.startBpm, command: null, pool: CLASSIC_POOL, commandId: 0,
     lastHit: null, hitId: 0, fail: null, best: 0, newRecord: false,
   };
 
@@ -59,7 +61,7 @@ export class Runner {
     await this.audio.unlock();
     if (!this.voicesLoaded) {
       this.voicesLoaded = true;
-      Object.assign(this.audio.voices, await loadVoices(this.audio.ctx, CLASSIC_POOL));
+      Object.assign(this.audio.voices, await loadVoices(this.audio.ctx, ALL_ACTIONS));
     }
     return this.audio;
   }
@@ -71,11 +73,11 @@ export class Runner {
     this.requestWakeLock();
 
     this.stopTimer();
-    this.game = new Game(KIDS_CONFIG);
+    this.game = new Game(mode === 'acao' ? { ...KIDS_CONFIG, pool: actionModePool } : KIDS_CONFIG);
     this.game.start(this.audio!.now + 0.15);
     this.visual = [];
     this.set({
-      status: 'countin', mode, score: 0, bpm: this.game.bpm, command: null,
+      status: 'countin', mode, score: 0, bpm: this.game.bpm, command: null, pool: this.game.pool,
       lastHit: null, fail: null, best: getBest(mode), newRecord: false,
     });
     this.timer = window.setInterval(this.tick, TICK_MS);
@@ -139,7 +141,10 @@ export class Runner {
     for (const e of events) {
       if (e.type === 'hit') {
         a.actionSfx(action, a.now, 0.7);
-        this.set({ score: this.game.score, command: null, lastHit: action, hitId: this.snap.hitId + 1 });
+        this.set({
+          score: this.game.score, command: null, pool: this.game.pool,
+          lastHit: action, hitId: this.snap.hitId + 1,
+        });
       } else if (e.type === 'speedup') {
         a.speedup(a.now + 0.15);
         this.set({ bpm: e.bpm });

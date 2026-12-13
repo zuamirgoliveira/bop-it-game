@@ -35,6 +35,11 @@ export function Menu({
           <span className="mode-name">Beat</span>
           <span className="mode-best">🏆 {getBest('beat')}</span>
         </button>
+        <button className="mode acao" onClick={() => onPlay('acao')}>
+          <span className="mode-icon">⚡</span>
+          <span className="mode-name">Ação</span>
+          <span className="mode-best">🏆 {getBest('acao')}</span>
+        </button>
       </div>
 
       {settings && (

@@ -14,7 +14,8 @@ export interface GameConfig {
   countInBeats: number;
   /** Folga mínima (em batidas) entre um acerto e o próximo comando. */
   minGapBeats: number;
-  pool: Action[];
+  /** Ações ativas: fixas ou em função da pontuação (modo Ação). */
+  pool: Action[] | ((score: number) => Action[]);
 }
 
 export const KIDS_CONFIG: GameConfig = {
@@ -54,6 +55,8 @@ export class Game {
   private pending: Pending | null = null;
   private lastHit = -Infinity;
   private history: Action[] = [];
+  /** Ações já pedidas ao menos uma vez nesta partida. */
+  private introduced = new Set<Action>();
 
   constructor(
     private cfg: GameConfig = KIDS_CONFIG,
@@ -64,6 +67,11 @@ export class Game {
 
   get spb() {
     return 60 / this.bpm;
+  }
+
+  get pool(): Action[] {
+    const p = this.cfg.pool;
+    return typeof p === 'function' ? p(this.score) : p;
   }
 
   start(t: number) {
@@ -90,7 +98,10 @@ export class Game {
         this.beatIndex >= this.cfg.countInBeats &&
         time >= this.lastHit + this.cfg.minGapBeats * this.spb;
       if (ready) {
-        const action = this.firstCommands() ?? nextAction(this.history, this.cfg.pool, this.rng);
+        const pool = this.pool;
+        // Toda ação nova é pedida assim que aparece (ensina a peça); depois, sorteio.
+        const action = pool.find((a) => !this.introduced.has(a)) ?? nextAction(this.history, pool, this.rng);
+        this.introduced.add(action);
         this.history.push(action);
         this.pending = { action, time, deadline: time + this.cfg.windowBeats * this.spb };
         this.status = 'playing';
@@ -101,11 +112,6 @@ export class Game {
       this.nextBeatTime += this.spb;
     }
     return out;
-  }
-
-  /** Os 3 primeiros comandos ensinam as peças em ordem. */
-  private firstCommands(): Action | undefined {
-    return this.history.length < this.cfg.pool.length ? this.cfg.pool[this.history.length] : undefined;
   }
 
   input(action: Action, t: number): GameEvent[] {

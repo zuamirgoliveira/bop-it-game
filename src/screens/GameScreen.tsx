@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { ACTIONS, Action } from '../engine/actions';
 import { runner } from '../engine/runner';
 import { BopButton, PullLever, TwistKnob } from '../components/Pieces';
+import { GolfClub, HammerNail, SelfieCamera, SingMic, WhipPad } from '../components/TouchExtras';
 
 const FAIL_TEXT = {
   wrong: 'Ops! Era',
@@ -18,7 +19,7 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat) return;
       for (const [a, def] of Object.entries(ACTIONS))
-        if (def.key.includes(e.key) || def.key.includes(e.code)) {
+        if (def.key.includes(e.key.toLowerCase()) || def.key.includes(e.key) || def.key.includes(e.code)) {
           e.preventDefault();
           runner.input(a as Action);
           return;
@@ -50,10 +51,28 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
         )}
       </div>
 
-      <section className="board">
-        <TwistKnob onTwist={() => input('twist')} active={s.command === 'twist'} />
-        <BopButton onBop={() => input('bop')} active={s.command === 'bop'} />
-        <PullLever onPull={() => input('pull')} active={s.command === 'pull'} />
+      <section className={`board ${s.pool.length > 3 ? 'many' : ''}`}>
+        {s.pool.map((a) => {
+          const p = { onAct: () => input(a), active: s.command === a };
+          switch (a) {
+            case 'twist':
+              return <TwistKnob key={a} onTwist={p.onAct} active={p.active} />;
+            case 'bop':
+              return <BopButton key={a} onBop={p.onAct} active={p.active} />;
+            case 'pull':
+              return <PullLever key={a} onPull={p.onAct} active={p.active} />;
+            case 'selfie':
+              return <SelfieCamera key={a} {...p} />;
+            case 'hammer':
+              return <HammerNail key={a} {...p} />;
+            case 'sing':
+              return <SingMic key={a} {...p} />;
+            case 'golf':
+              return <GolfClub key={a} {...p} />;
+            case 'whip':
+              return <WhipPad key={a} {...p} />;
+          }
+        })}
       </section>
 
       {s.status === 'over' && s.fail && (

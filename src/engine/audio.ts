@@ -123,6 +123,40 @@ export class AudioEngine {
           this.noiseBurst(t + 0.2, 0.02, 'highpass', 3000, this.env(t + 0.2, 0.5 * vol, 0.001, 0.02));
         }
         break;
+      case 'selfie': // obturador: dois cliques secos
+        [0, 0.07].forEach((d) =>
+          this.noiseBurst(t + d, 0.02, 'bandpass', 3500, this.env(t + d, 0.7 * vol, 0.001, 0.025)),
+        );
+        break;
+      case 'hammer': // batida metálica
+        this.osc(t, 'square', 820, 780, 0.15, this.env(t, 0.25 * vol, 0.001, 0.18));
+        this.osc(t, 'square', 1230, 1200, 0.12, this.env(t, 0.15 * vol, 0.001, 0.14));
+        this.osc(t, 'sine', 160, 60, 0.08, this.env(t, 0.6 * vol, 0.001, 0.1));
+        break;
+      case 'sing': // nota com vibrato
+        {
+          const o = this.osc(t, 'triangle', 660, 660, 0.35, this.env(t, 0.35 * vol, 0.02, 0.35));
+          const lfo = this.ctx.createOscillator();
+          const lg = this.ctx.createGain();
+          lfo.frequency.value = 6;
+          lg.gain.value = 15;
+          lfo.connect(lg).connect(o.frequency);
+          lfo.start(t);
+          lfo.stop(t + 0.4);
+        }
+        break;
+      case 'golf': // whoosh + impacto na bola
+        {
+          const f = this.noiseBurst(t, 0.22, 'bandpass', 400, this.env(t, 0.5 * vol, 0.12, 0.1));
+          f.frequency.setValueAtTime(400, t);
+          f.frequency.exponentialRampToValueAtTime(3000, t + 0.2);
+          this.osc(t + 0.2, 'sine', 1800, 900, 0.04, this.env(t + 0.2, 0.6 * vol, 0.001, 0.05));
+        }
+        break;
+      case 'whip': // estalo agudo
+        this.osc(t, 'sine', 2500, 300, 0.07, this.env(t, 0.4 * vol, 0.001, 0.07));
+        this.noiseBurst(t + 0.05, 0.03, 'highpass', 4000, this.env(t + 0.05, 0.9 * vol, 0.001, 0.03));
+        break;
     }
   }
 

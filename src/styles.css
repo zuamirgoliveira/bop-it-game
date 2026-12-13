@@ -366,6 +366,198 @@ select {
   transition: transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1);
 }
 
+/* ---------- modo Ação: várias peças ---------- */
+.mode.acao {
+  background: #f57c00;
+}
+.board.many {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: space-evenly;
+  justify-content: space-evenly;
+  gap: 0.5rem 1rem;
+}
+.board.many .bop {
+  width: clamp(7rem, 22vmin, 11rem);
+}
+.board.many .knob {
+  width: clamp(5.5rem, 17vmin, 8.5rem);
+}
+.board.many .track {
+  height: clamp(7rem, 22vmin, 10rem);
+}
+.board.many .piece .label {
+  font-size: 1rem;
+}
+.cmd-selfie { color: #f06292; }
+.cmd-hammer { color: #bcaaa4; }
+.cmd-sing { color: #ba68c8; }
+.cmd-golf { color: #66bb6a; }
+.cmd-whip { color: #ffb74d; }
+
+/* Selfie */
+.selfie { color: #f06292; }
+.camera {
+  width: clamp(6.5rem, 19vmin, 9rem);
+  aspect-ratio: 1.3;
+  border-radius: 1.2rem;
+  border: 0.4rem solid #ad1457;
+  background: #f06292;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 0 #880e4f;
+}
+.camera:active {
+  transform: translateY(5px);
+  box-shadow: 0 3px 0 #880e4f;
+}
+.lens {
+  width: 45%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #90caf9, #0d47a1 70%);
+  border: 0.35rem solid #222;
+  animation: shutter 0.25s ease-out;
+}
+@keyframes shutter {
+  from {
+    background: #fff;
+    box-shadow: 0 0 30px #fff;
+  }
+}
+
+/* Martela */
+.hammer { color: #bcaaa4; }
+.nail-pad {
+  width: clamp(6rem, 18vmin, 8.5rem);
+  aspect-ratio: 1;
+  border-radius: 1rem;
+  border: none;
+  background: #4e342e;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 0 #3e2723;
+}
+.nail {
+  position: absolute;
+  left: 50%;
+  top: 12%;
+  width: 18%;
+  height: 50%;
+  margin-left: -9%;
+  background: linear-gradient(#cfd8dc 0 22%, #90a4ae 22%);
+  border-radius: 0.3rem 0.3rem 0.1rem 0.1rem;
+  transition: transform 0.08s;
+}
+.wood {
+  position: absolute;
+  inset: 55% 0 0;
+  background: repeating-linear-gradient(90deg, #8d6e63 0 12px, #795548 12px 24px);
+}
+
+/* Canta */
+.sing { color: #ba68c8; }
+.mic {
+  width: clamp(6rem, 18vmin, 8.5rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 0.4rem solid #6a1b9a;
+  background: #ba68c8;
+  font-size: 2.6rem;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 0 #4a148c;
+}
+.hold-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 100%;
+  width: 0;
+  background: rgb(255 255 255 / 0.35);
+}
+.mic.holding .hold-bar {
+  width: 100%;
+  transition: width var(--hold) linear;
+}
+
+/* Tacada */
+.golf { color: #66bb6a; }
+.green {
+  width: clamp(8rem, 24vmin, 11rem);
+  height: clamp(6rem, 18vmin, 8.5rem);
+  border-radius: 1rem;
+  background: #2e7d32;
+  position: relative;
+  overflow: hidden;
+}
+.club {
+  position: absolute;
+  left: 52%;
+  bottom: 18%;
+  width: 0.5rem;
+  height: 70%;
+  background: #eceff1;
+  border-radius: 0.3rem;
+  transform-origin: 50% 0%;
+  top: 6%;
+}
+.club::after {
+  content: '';
+  position: absolute;
+  bottom: -0.3rem;
+  left: -1.2rem;
+  width: 1.7rem;
+  height: 0.7rem;
+  background: #90a4ae;
+  border-radius: 0.3rem;
+}
+.club.ready {
+  background: #ffeb3b;
+}
+.club.swing {
+  transform: rotate(-60deg);
+  transition: transform 0.12s ease-in;
+}
+.ball {
+  position: absolute;
+  left: 60%;
+  bottom: 12%;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: #fff;
+}
+.ball.fly {
+  animation: fly 0.3s ease-out;
+}
+@keyframes fly {
+  to {
+    transform: translate(6rem, -3rem) scale(0.4);
+  }
+}
+
+/* Chicoteia */
+.whip { color: #ffb74d; }
+.whip-pad {
+  width: clamp(8rem, 24vmin, 11rem);
+  height: clamp(6rem, 18vmin, 8.5rem);
+  border-radius: 1rem;
+  background: repeating-linear-gradient(90deg, #5d4037 0 14px, #6d4c41 14px 28px);
+  display: grid;
+  place-items: center;
+  font-size: 3rem;
+}
+.whip-line {
+  animation: crack 0.25s ease-out;
+}
+@keyframes crack {
+  from {
+    transform: scaleX(1.8) rotate(-8deg);
+    filter: brightness(2);
+  }
+}
+
 /* fim de jogo */
 .overlay {
   position: fixed;

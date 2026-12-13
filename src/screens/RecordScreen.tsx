@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ACTIONS, Action, CLASSIC_POOL } from '../engine/actions';
+import { ACTIONS, ALL_ACTIONS, Action } from '../engine/actions';
 import { runner } from '../engine/runner';
 import { deleteVoice, getVoice, processRecording, saveVoice, toBuffer } from '../engine/voices';
 
@@ -17,7 +17,7 @@ export function RecordScreen({ onExit }: { onExit: () => void }) {
   const timer = useRef<number>();
 
   useEffect(() => {
-    Promise.all(CLASSIC_POOL.map(async (a) => [a, !!(await getVoice(a))] as const))
+    Promise.all(ALL_ACTIONS.map(async (a) => [a, !!(await getVoice(a))] as const))
       .then((pairs) => setHas(Object.fromEntries(pairs)))
       .catch(() => setError('Não foi possível acessar o armazenamento do aparelho.'));
     return () => {
@@ -108,7 +108,7 @@ export function RecordScreen({ onExit }: { onExit: () => void }) {
       <p className="hint">Toque em gravar e fale o comando bem alto e rápido!</p>
 
       <ul className="voice-list">
-        {CLASSIC_POOL.map((a) => {
+        {ALL_ACTIONS.map((a) => {
           const rec = busy?.action === a && busy.state === 'recording';
           return (
             <li key={a} className={`voice-row cmd-${a}`}>
