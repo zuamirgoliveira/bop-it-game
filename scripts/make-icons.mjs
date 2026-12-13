@@ -1,13 +1,49 @@
 // Gera os ícones PNG do PWA sem dependências (desenho procedural + zlib).
+// Desenho "Bate!": botão vermelho com "!" branco sobre explosão amarela de impacto.
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
 const BG = [0x1b, 0x10, 0x33];
-const RINGS = [
-  [1.0, [0xff, 0xc4, 0x1a]], // amarelo
-  [0.78, [0x1e, 0x88, 0xe5]], // azul
-  [0.56, [0xe5, 0x39, 0x35]], // vermelho (botão)
-];
+const BURST = [0xff, 0xc4, 0x1a];
+const RIM = [0x8e, 0x1c, 0x1a];
+const RED = [0xe5, 0x39, 0x35];
+const SHINE = [0xff, 0x6f, 0x66];
+const WHITE = [0xff, 0xff, 0xff];
+
+/** Estrela de impacto com pontas retas e afiadas (polígono, pontas de tamanhos alternados). */
+const STAR = (() => {
+  const pts = [];
+  const n = 10;
+  for (let i = 0; i < n * 2; i++) {
+    const a = (i * Math.PI) / n - Math.PI / 2 + 0.15;
+    const r = i % 2 === 1 ? 0.6 : i % 4 === 0 ? 0.99 : 0.84;
+    pts.push([r * Math.cos(a), r * Math.sin(a)]);
+  }
+  return pts;
+})();
+function inBurst(x, y) {
+  let inside = false;
+  for (let i = 0, j = STAR.length - 1; i < STAR.length; j = i++) {
+    const [xi, yi] = STAR[i];
+    const [xj, yj] = STAR[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** Cor do ponto (x, y) em coordenadas normalizadas [-1, 1]. */
+function shade(x, y) {
+  const d = Math.hypot(x, y);
+  // "!" — haste arredondada + ponto
+  const stem = Math.abs(x) <= 0.1 && y >= -0.4 && y <= 0.1;
+  const stemCap = Math.hypot(x, y + 0.4) <= 0.1 || Math.hypot(x, y - 0.1) <= 0.1;
+  const dot = Math.hypot(x, y - 0.32) <= 0.1;
+  if ((stem || stemCap || dot) && d <= 0.6) return WHITE;
+  if (d <= 0.6) return Math.hypot(x + 0.2, y + 0.22) <= 0.22 ? SHINE : RED;
+  if (d <= 0.68) return RIM;
+  if (inBurst(x, y)) return BURST;
+  return BG;
+}
 
 function crcTable() {
   const t = new Uint32Array(256);
@@ -33,16 +69,25 @@ function chunk(type, data) {
   return Buffer.concat([len, td, crc]);
 }
 
+/** `scale` < 1 encolhe o desenho (área segura do ícone maskable). */
 function png(size, scale) {
-  const raw = Buffer.alloc(size * (size * 3 + 1));
-  const c = size / 2;
-  for (let y = 0; y < size; y++) {
-    raw[y * (size * 3 + 1)] = 0;
-    for (let x = 0; x < size; x++) {
-      const d = Math.hypot(x + 0.5 - c, y + 0.5 - c) / (c * scale);
-      let col = BG;
-      for (const [r, rc] of RINGS) if (d <= r) col = rc;
-      raw.set(col, y * (size * 3 + 1) + 1 + x * 3);
+  const SS = 4; // supersampling 4×4 para bordas suaves
+  const row = size * 3 + 1;
+  const raw = Buffer.alloc(size * row);
+  for (let py = 0; py < size; py++) {
+    raw[py * row] = 0;
+    for (let px = 0; px < size; px++) {
+      const acc = [0, 0, 0];
+      for (let sy = 0; sy < SS; sy++)
+        for (let sx = 0; sx < SS; sx++) {
+          const x = ((px + (sx + 0.5) / SS) / size) * 2 - 1;
+          const y = ((py + (sy + 0.5) / SS) / size) * 2 - 1;
+          const c = shade(x / scale, y / scale);
+          acc[0] += c[0];
+          acc[1] += c[1];
+          acc[2] += c[2];
+        }
+      raw.set(acc.map((v) => Math.round(v / (SS * SS))), py * row + 1 + px * 3);
     }
   }
   const ihdr = Buffer.alloc(13);
@@ -58,7 +103,7 @@ function png(size, scale) {
 }
 
 mkdirSync('public', { recursive: true });
-writeFileSync('public/icon-192.png', png(192, 0.9));
-writeFileSync('public/icon-512.png', png(512, 0.9));
-writeFileSync('public/icon-512-maskable.png', png(512, 0.62));
+writeFileSync('public/icon-192.png', png(192, 0.95));
+writeFileSync('public/icon-512.png', png(512, 0.95));
+writeFileSync('public/icon-512-maskable.png', png(512, 0.75));
 console.log('ícones gerados em public/');
