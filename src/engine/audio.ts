@@ -161,7 +161,7 @@ export class AudioEngine {
     const delay = Math.max(0, (t - this.now) * 1000 - 120); // compensa parte da latência do TTS
     setTimeout(() => {
       const u = new SpeechSynthesisUtterance(ACTIONS[action].word.replace('!', ''));
-      u.lang = 'pt-BR';
+      u.lang = ACTIONS[action].lang ?? 'pt-BR';
       u.rate = 1.4;
       speechSynthesis.cancel();
       speechSynthesis.speak(u);
