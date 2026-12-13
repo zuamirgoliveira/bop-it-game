@@ -73,8 +73,9 @@ describe('modo Ação', () => {
     expect(actionModePool(9)).toEqual(['bop', 'twist', 'pull']);
     expect(actionModePool(10)).toEqual(['bop', 'twist', 'pull', 'selfie']);
     expect(actionModePool(30)).toEqual(['bop', 'twist', 'pull', 'selfie', 'drink', 'hammer']);
-    expect(actionModePool(40)).toEqual(['bop', 'twist', 'pull', 'selfie', 'drink', 'hammer', 'cradle']);
-    expect(actionModePool(100)).toEqual(ALL_ACTIONS);
+    expect(actionModePool(40)).toEqual(['bop', 'twist', 'pull', 'selfie', 'drink', 'hammer', 'flick']);
+    expect(actionModePool(110)).not.toEqual(ALL_ACTIONS);
+    expect(actionModePool(120)).toEqual(ALL_ACTIONS);
     expect(actionModePool(250)).toEqual(ALL_ACTIONS);
   });
 

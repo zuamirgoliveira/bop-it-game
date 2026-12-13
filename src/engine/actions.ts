@@ -2,8 +2,9 @@ import type { MotionAction } from './motion';
 
 export type Action =
   | 'bop' | 'twist' | 'pull'
-  | 'selfie' | 'hammer' | 'sing' | 'golf' | 'whip' | 'comb'
-  | MotionAction;
+  | 'selfie' | 'hammer' | 'sing' | 'golf' | 'whip' | 'comb' | 'flick'
+  | MotionAction
+  | 'shout';
 
 export const ACTIONS: Record<Action, { word: string; icon: string; key: string[]; lang?: string; hint?: string }> = {
   bop: { word: 'Bate!', icon: '🔴', key: [' ', 'Space'] },
@@ -15,6 +16,8 @@ export const ACTIONS: Record<Action, { word: string; icon: string; key: string[]
   golf: { word: 'Tacada!', icon: '⛳', key: ['k'] },
   whip: { word: 'Chicoteia!', icon: '〰️', key: ['q'] },
   comb: { word: 'Penteia!', icon: '🪮', key: ['r'] },
+  flick: { word: 'Peteleco!', icon: '👆', key: ['y'] },
+  shout: { word: 'Grita!', icon: '📣', key: ['u'], hint: 'Grite bem alto!' },
   // movimento (sensor) — `hint` aparece no cartão da peça
   drink: { word: 'Bebe!', icon: '🥤', key: ['w'], hint: 'Incline como um copo!' },
   cradle: { word: 'Nina!', icon: '👶', key: ['h'], hint: 'Balance devagar!' },
@@ -29,7 +32,7 @@ export const isMotion = (a: Action): a is MotionAction => (MOTION_ACTIONS as Act
 
 /** Ações extras na ordem em que são liberadas: alterna toque e movimento, mais fácil primeiro. */
 export const EXTRAS: Action[] = [
-  'selfie', 'drink', 'hammer', 'cradle', 'sing', 'answer', 'golf', 'saw', 'comb', 'whip',
+  'selfie', 'drink', 'hammer', 'flick', 'cradle', 'sing', 'shout', 'answer', 'golf', 'saw', 'comb', 'whip',
 ];
 
 export const ALL_ACTIONS: Action[] = [...CLASSIC_POOL, ...EXTRAS];
@@ -39,7 +42,7 @@ export const UNLOCK_EVERY = 10;
 /**
  * Modo Ação: todas as peças ficam na tela desde o início, mas só as liberadas
  * são pedidas. As 3 clássicas valem desde o começo; a cada 10 pontos uma extra
- * entra no sorteio e fica (acumula) — aos 100 pontos todas estão em jogo.
+ * entra no sorteio e fica (acumula) — aos 120 pontos todas estão em jogo.
  */
 export function actionModePool(score: number): Action[] {
   const n = Math.min(EXTRAS.length, Math.floor(score / UNLOCK_EVERY));

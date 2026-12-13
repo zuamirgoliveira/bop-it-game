@@ -3,7 +3,7 @@ import { ACTIONS, ALL_ACTIONS, Action } from '../engine/actions';
 import { runner } from '../engine/runner';
 import { BopButton, PullLever, TwistKnob } from '../components/Pieces';
 import {
-  CombPad, GolfClub, HammerNail, MotionCard, SelfieCamera, SingMic, WhipPad,
+  CombPad, FlickPad, GolfClub, HammerNail, MotionCard, SelfieCamera, SingMic, WhipPad,
 } from '../components/TouchExtras';
 
 const FAIL_TEXT = {
@@ -75,6 +75,8 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
               return <WhipPad key={a} {...p} />;
             case 'comb':
               return <CombPad key={a} {...p} />;
+            case 'flick':
+              return <FlickPad key={a} {...p} />;
             case 'drink':
             case 'cradle':
             case 'answer':
@@ -82,6 +84,8 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
               return (
                 <MotionCard key={a} action={a} {...p} progress={s.motionProgress} sensor={s.motionAvailable} />
               );
+            case 'shout':
+              return <MotionCard key={a} action={a} {...p} progress={s.motionProgress} sensor={s.micAvailable} />;
           }
         })}
       </section>

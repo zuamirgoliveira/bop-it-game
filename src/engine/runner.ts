@@ -1,5 +1,6 @@
 import { Action, ALL_ACTIONS, CLASSIC_POOL, actionModePool, isMotion } from './actions';
 import { MotionTracker } from './motion';
+import { MicMeter } from './mic';
 import { loadVoices } from './voices';
 import { AudioEngine } from './audio';
 import { FailReason, Game, GameEvent, KIDS_CONFIG } from './game';
@@ -26,6 +27,8 @@ export interface Snapshot {
   motionProgress: number;
   /** O aparelho entrega dados de movimento? (senão, cartões viram botões) */
   motionAvailable: boolean;
+  /** Microfone permitido para o Grita!? (senão, o cartão vira botão) */
+  micAvailable: boolean;
 }
 
 const TICK_MS = 25;
@@ -46,9 +49,10 @@ export class Runner {
   snap: Snapshot = {
     status: 'idle', mode: 'vox', score: 0, bpm: KIDS_CONFIG.startBpm, command: null, pool: CLASSIC_POOL, commandId: 0,
     lastHit: null, hitId: 0, fail: null, best: 0, newRecord: false,
-    motionProgress: 0, motionAvailable: false,
+    motionProgress: 0, motionAvailable: false, micAvailable: false,
   };
   private motion = new MotionTracker();
+  private mic = new MicMeter();
 
   subscribe = (fn: () => void) => {
     this.listeners.add(fn);
@@ -87,14 +91,18 @@ export class Runner {
       status: 'countin', mode, score: 0, bpm: this.game.bpm, command: null, pool: this.game.pool,
       lastHit: null, fail: null, best: getBest(mode), newRecord: false,
     });
-    if (mode === 'acao') this.motion.enable();
-    else this.motion.disable();
+    if (mode === 'acao') {
+      this.motion.enable();
+      // pede o microfone já no início, para o aviso não aparecer no meio da partida
+      this.mic.requestPermission().then(() => this.set({ micAvailable: this.mic.available }));
+    } else this.motion.disable();
     this.timer = window.setInterval(this.tick, TICK_MS);
   }
 
   stop() {
     this.stopTimer();
     this.motion.disable();
+    this.mic.disarm();
     this.wakeLock?.release().catch(() => {});
     this.wakeLock = null;
     this.set({ status: 'idle', command: null });
@@ -143,6 +151,7 @@ export class Runner {
           motionProgress: 0, motionAvailable: this.motion.available,
         });
         if (isMotion(e.action)) this.armMotion(e.action);
+        if (e.action === 'shout') this.armMic();
       }
     }
   }
@@ -163,12 +172,29 @@ export class Runner {
     );
   }
 
+  private armMic() {
+    let shown = 0;
+    this.mic.arm(
+      this.audio!.ctx,
+      (p) => {
+        if (Math.abs(p - shown) >= 0.05 || p === 1) {
+          shown = p;
+          this.set({ motionProgress: p });
+        }
+      },
+      () => this.input('shout'),
+    );
+  }
+
   input(action: Action) {
     if (!this.game || !this.audio || this.snap.status === 'over' || this.snap.status === 'idle') return;
     const a = this.audio;
     navigator.vibrate?.(25);
     const events = this.game.input(action, this.heardNow());
-    if (events.length) this.motion.disarm();
+    if (events.length) {
+      this.motion.disarm();
+      this.mic.disarm();
+    }
     for (const e of events) {
       if (e.type === 'hit') {
         a.actionSfx(action, a.now, 0.7);
@@ -189,6 +215,7 @@ export class Runner {
     const a = this.audio!;
     this.stopTimer();
     this.motion.disarm();
+    this.mic.disarm();
     a.fail(a.now);
     navigator.vibrate?.([80, 60, 200]);
     const score = this.game!.score;

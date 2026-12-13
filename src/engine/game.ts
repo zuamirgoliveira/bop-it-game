@@ -29,7 +29,7 @@ export const KIDS_CONFIG: GameConfig = {
   countInBeats: 4,
   minGapBeats: 0.5,
   pool: CLASSIC_POOL,
-  extraBeats: { drink: 2, cradle: 2, answer: 2, saw: 2, comb: 1 },
+  extraBeats: { drink: 2, cradle: 2, answer: 2, saw: 2, comb: 1, shout: 1 },
 };
 
 export type FailReason = 'wrong' | 'timeout' | 'early';

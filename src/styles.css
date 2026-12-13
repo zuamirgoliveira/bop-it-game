@@ -427,6 +427,7 @@ select {
   font-size: 2rem;
 }
 .board.all .green,
+.board.all .flick-pad,
 .board.all .whip-pad,
 .board.all .hair,
 .board.all .motion-card {
@@ -698,6 +699,44 @@ select {
 @keyframes demo-saw { from { transform: translateX(-0.6rem); } to { transform: translateX(0.6rem); } }
 @media (prefers-reduced-motion: reduce) {
   .motion-card .demo { animation: none; }
+}
+
+/* Grita */
+.cmd-shout { color: #ffd54f; }
+.motion-shout { color: #ffd54f; }
+.motion-shout .demo { animation: demo-shout 0.3s ease-in-out infinite alternate; }
+@keyframes demo-shout { to { transform: scale(1.25); } }
+
+/* Peteleco */
+.cmd-flick { color: #80cbc4; }
+.flick { color: #80cbc4; }
+.flick-pad {
+  width: clamp(7rem, 21vmin, 9.5rem);
+  height: clamp(6.5rem, 19vmin, 9rem);
+  border-radius: 1rem;
+  background: #263238;
+  border: 0.3rem solid #80cbc4;
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.flick-arrow {
+  font-size: 2.6rem;
+  font-weight: 900;
+  opacity: 0.5;
+}
+.flick-ball {
+  position: absolute;
+  bottom: 12%;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: #80cbc4;
+  animation: flick-up 0.35s ease-out;
+}
+@keyframes flick-up {
+  from { transform: translateY(-5rem); opacity: 0; }
 }
 
 /* Penteia */

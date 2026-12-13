@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AnswerDetector, CradleDetector, DrinkDetector, SawDetector, Vec, Detector } from './motion';
+import { ShoutDetector } from './mic';
 
 const rad = (d: number) => (d * Math.PI) / 180;
 /** Tablet em pé (gravidade no -Y) inclinado para trás `d` graus (giro no eixo X). */
@@ -50,6 +51,22 @@ describe('Nina!', () => {
     const r = play(new CradleDetector(roll(0)), swing);
     expect(r.done).toBe(false);
     expect(r.progress).toBe(0.5);
+  });
+});
+
+describe('Grita!', () => {
+  it('dispara com grito mantido por 150 ms', () => {
+    const d = new ShoutDetector(0.1, 150);
+    let r = d.feed(0, 0.2);
+    r = d.feed(100, 0.25);
+    expect(r.done).toBe(false);
+    expect(d.feed(160, 0.2).done).toBe(true);
+  });
+  it('ignora estalo curto e fala normal', () => {
+    const d = new ShoutDetector(0.1, 150);
+    d.feed(0, 0.3);
+    d.feed(50, 0.02); // estalo acabou
+    expect(d.feed(300, 0.05).done).toBe(false);
   });
 });
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ACTIONS } from '../engine/actions';
-import type { MotionAction } from '../engine/motion';
+import type { Action } from '../engine/actions';
 
 /**
  * Cartão de ação por movimento: mostra a instrução e a barra de progresso do gesto.
@@ -12,7 +12,7 @@ export function MotionCard({
   active,
   progress,
   sensor,
-}: PieceProps & { action: MotionAction; progress: number; sensor: boolean }) {
+}: PieceProps & { action: Action; progress: number; sensor: boolean }) {
   const def = ACTIONS[action];
   return (
     <div className={`piece motion motion-${action} ${active ? 'active' : ''}`}>
@@ -284,6 +284,47 @@ export function WhipPad({ onAct, active }: PieceProps) {
         </span>
       </div>
       <span className="label">CHICOTEIA</span>
+    </div>
+  );
+}
+
+const FLICK_PX = 40;
+const FLICK_MS = 250;
+
+/** Peteleco!: deslize rápido para cima (≥ 40 px em até 250 ms). Arrastar devagar não conta. */
+export function FlickPad({ onAct, active }: PieceProps) {
+  const st = useRef({ y0: 0, t0: 0, fired: false });
+  const [shot, setShot] = useState(0);
+  return (
+    <div
+      className={`piece flick ${active ? 'active' : ''}`}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        st.current = { y0: e.clientY, t0: e.timeStamp, fired: false };
+      }}
+      onPointerMove={(e) => {
+        if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+        const s = st.current;
+        if (s.fired) return;
+        if (e.timeStamp - s.t0 > FLICK_MS) {
+          // lento demais: recomeça a medir a partir daqui
+          s.y0 = e.clientY;
+          s.t0 = e.timeStamp;
+          return;
+        }
+        if (s.y0 - e.clientY >= FLICK_PX) {
+          s.fired = true;
+          setShot((n) => n + 1);
+          onAct();
+        }
+      }}
+      aria-label="Peteleco"
+    >
+      <div className="flick-pad">
+        <span className="flick-ball" key={shot} />
+        <span className="flick-arrow">⇡</span>
+      </div>
+      <span className="label">PETELECO</span>
     </div>
   );
 }

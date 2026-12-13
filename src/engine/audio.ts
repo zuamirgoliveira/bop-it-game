@@ -182,6 +182,14 @@ export class AudioEngine {
           this.osc(t + d, 'sawtooth', 110, 140, 0.13, this.env(t + d, 0.12 * vol, 0.03, 0.1));
         });
         break;
+      case 'flick': // "pling" de piparote
+        this.osc(t, 'sine', 900, 2400, 0.06, this.env(t, 0.5 * vol, 0.001, 0.12));
+        this.noiseBurst(t, 0.01, 'highpass', 5000, this.env(t, 0.4 * vol, 0.001, 0.01));
+        break;
+      case 'shout': // megafone: buzina quadrada com distorção curta
+        this.osc(t, 'square', 330, 300, 0.25, this.env(t, 0.18 * vol, 0.01, 0.25));
+        this.osc(t, 'sawtooth', 495, 450, 0.25, this.env(t, 0.1 * vol, 0.01, 0.25));
+        break;
       case 'whip': // estalo agudo
         this.osc(t, 'sine', 2500, 300, 0.07, this.env(t, 0.4 * vol, 0.001, 0.07));
         this.noiseBurst(t + 0.05, 0.03, 'highpass', 4000, this.env(t + 0.05, 0.9 * vol, 0.001, 0.03));
