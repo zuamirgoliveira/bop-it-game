@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { ACTIONS, Action } from '../engine/actions';
+import { ACTIONS, ALL_ACTIONS, Action } from '../engine/actions';
 import { runner } from '../engine/runner';
 import { BopButton, PullLever, TwistKnob } from '../components/Pieces';
 import {
@@ -53,8 +53,8 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
         )}
       </div>
 
-      <section className={`board ${s.pool.length > 3 ? 'many' : ''}`}>
-        {s.pool.map((a) => {
+      <section className={`board ${s.mode === 'acao' ? 'all' : ''}`}>
+        {(s.mode === 'acao' ? ALL_ACTIONS : s.pool).map((a) => {
           const p = { onAct: () => input(a), active: s.command === a };
           switch (a) {
             case 'twist':

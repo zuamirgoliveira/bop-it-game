@@ -35,16 +35,15 @@ export const EXTRAS: Action[] = [
 export const ALL_ACTIONS: Action[] = [...CLASSIC_POOL, ...EXTRAS];
 
 export const UNLOCK_EVERY = 10;
-export const MAX_ACTIVE_EXTRAS = 3;
 
 /**
- * Modo Ação: as 3 clássicas sempre ativas; a cada 10 pontos entra uma extra
- * e no máximo 3 extras ficam ativas ao mesmo tempo (a mais antiga sai).
+ * Modo Ação: todas as peças ficam na tela desde o início, mas só as liberadas
+ * são pedidas. As 3 clássicas valem desde o começo; a cada 10 pontos uma extra
+ * entra no sorteio e fica (acumula) — aos 100 pontos todas estão em jogo.
  */
 export function actionModePool(score: number): Action[] {
-  const n = Math.floor(score / UNLOCK_EVERY);
-  const unlocked = Array.from({ length: n }, (_, i) => EXTRAS[i % EXTRAS.length]);
-  return [...CLASSIC_POOL, ...unlocked.slice(-MAX_ACTIVE_EXTRAS)];
+  const n = Math.min(EXTRAS.length, Math.floor(score / UNLOCK_EVERY));
+  return [...CLASSIC_POOL, ...EXTRAS.slice(0, n)];
 }
 
 /** Sorteia a próxima ação evitando 3 iguais seguidas. */

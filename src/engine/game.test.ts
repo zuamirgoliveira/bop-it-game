@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Game, KIDS_CONFIG, GameEvent } from './game';
-import { actionModePool, nextAction } from './actions';
+import { ALL_ACTIONS, actionModePool, nextAction } from './actions';
 
 /** Avança o jogo em passos de 25 ms, como o runner real. */
 function run(g: Game, from: number, to: number) {
@@ -69,12 +69,20 @@ describe('Game', () => {
 });
 
 describe('modo Ação', () => {
-  it('libera uma extra a cada 10 pontos, no máximo 3 ativas', () => {
+  it('libera uma extra a cada 10 pontos e acumula até todas', () => {
     expect(actionModePool(9)).toEqual(['bop', 'twist', 'pull']);
     expect(actionModePool(10)).toEqual(['bop', 'twist', 'pull', 'selfie']);
     expect(actionModePool(30)).toEqual(['bop', 'twist', 'pull', 'selfie', 'drink', 'hammer']);
-    expect(actionModePool(40)).toEqual(['bop', 'twist', 'pull', 'drink', 'hammer', 'cradle']);
-    expect(actionModePool(110)).toEqual(['bop', 'twist', 'pull', 'comb', 'whip', 'selfie']);
+    expect(actionModePool(40)).toEqual(['bop', 'twist', 'pull', 'selfie', 'drink', 'hammer', 'cradle']);
+    expect(actionModePool(100)).toEqual(ALL_ACTIONS);
+    expect(actionModePool(250)).toEqual(ALL_ACTIONS);
+  });
+
+  it('tocar numa peça ainda não liberada é erro', () => {
+    const g = new Game({ ...KIDS_CONFIG, pool: actionModePool }, () => 0);
+    g.start(0);
+    const c = run(g, 0, 4).find((e) => e.type === 'command')!;
+    expect(g.input('whip', c.time + 0.2)[0]).toMatchObject({ type: 'fail', reason: 'wrong', got: 'whip' });
   });
 
   it('dá prazo extra às ações de movimento', () => {

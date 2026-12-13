@@ -370,24 +370,78 @@ select {
 .mode.acao {
   background: #f57c00;
 }
-.board.many {
-  display: flex;
-  flex-wrap: wrap;
-  align-content: space-evenly;
-  justify-content: space-evenly;
-  gap: 0.5rem 1rem;
+/* Modo Ação: as 13 peças sempre na tela, em grade.
+   Deitado 5×3, em pé 3×5; o Bate! fica na célula central. */
+.board.all {
+  --s: clamp(4.5rem, 14vmin, 8rem);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  grid-auto-flow: dense;
+  place-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem 0.75rem;
 }
-.board.many .bop {
-  width: clamp(7rem, 22vmin, 11rem);
+.board.all .piece {
+  grid-area: auto;
+  gap: 0.3rem;
 }
-.board.many .knob {
-  width: clamp(5.5rem, 17vmin, 8.5rem);
+.board.all .bop {
+  grid-column: 3;
+  grid-row: 2;
+  width: calc(var(--s) * 1.35);
+  border-width: 0.45rem;
+  box-shadow: 0 8px 0 #6d1513;
 }
-.board.many .track {
-  height: clamp(7rem, 22vmin, 10rem);
+@media (orientation: portrait) {
+  .board.all {
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(5, 1fr);
+  }
+  .board.all .bop {
+    grid-column: 2;
+    grid-row: 3;
+  }
 }
-.board.many .piece .label {
-  font-size: 1rem;
+.board.all .piece .label {
+  font-size: 0.8rem;
+}
+.board.all .bop .label {
+  font-size: 1.3rem;
+}
+.board.all .knob {
+  width: var(--s);
+}
+.board.all .track {
+  width: calc(var(--s) * 0.45);
+  height: calc(var(--s) * 1.1);
+}
+.board.all .camera {
+  width: var(--s);
+}
+.board.all .nail-pad,
+.board.all .mic {
+  width: calc(var(--s) * 0.85);
+}
+.board.all .mic {
+  font-size: 2rem;
+}
+.board.all .green,
+.board.all .whip-pad,
+.board.all .hair,
+.board.all .motion-card {
+  width: calc(var(--s) * 1.15);
+  height: calc(var(--s) * 0.85);
+}
+.board.all .motion-icon {
+  font-size: 1.9rem;
+}
+.board.all .motion-hint {
+  font-size: 0.7rem;
+}
+.board.all .whip-pad,
+.board.all .comb-icon {
+  font-size: 2rem;
 }
 .cmd-selfie { color: #f06292; }
 .cmd-hammer { color: #bcaaa4; }
