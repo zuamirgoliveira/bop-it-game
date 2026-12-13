@@ -26,9 +26,9 @@ export function SelfieCamera({ onAct, active }: PieceProps) {
   );
 }
 
-const HAMMER_GAP_MS = 450;
+const HAMMER_GAP_MS = 800;
 
-/** Martela!: 2 toques rápidos (≤ 450 ms) no prego. Um toque só não conta. */
+/** Martela!: 2 toques no prego com até 800 ms entre eles. Um toque só não conta. */
 export function HammerNail({ onAct, active }: PieceProps) {
   const last = useRef(-Infinity);
   const [depth, setDepth] = useState(0);
@@ -54,6 +54,12 @@ export function HammerNail({ onAct, active }: PieceProps) {
       >
         <span className="nail" style={{ transform: `translateY(${depth * 12}px)` }} />
         <span className="wood" />
+        {depth > 0 && (
+          <span className="hammer-hit" key={depth}>
+            🔨
+          </span>
+        )}
+        <span className="hammer-hint">{depth === 1 ? '+1!' : '2×'}</span>
       </button>
       <span className="label">MARTELA</span>
     </div>

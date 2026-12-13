@@ -449,6 +449,32 @@ select {
   border-radius: 0.3rem 0.3rem 0.1rem 0.1rem;
   transition: transform 0.08s;
 }
+.hammer-hit {
+  position: absolute;
+  top: 0;
+  left: 52%;
+  font-size: 2.2rem;
+  pointer-events: none;
+  transform-origin: 100% 100%;
+  animation: hammer-swing 0.15s ease-in forwards;
+}
+@keyframes hammer-swing {
+  from {
+    transform: rotate(-50deg) translateY(-10px);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+.hammer-hint {
+  position: absolute;
+  top: 0.3rem;
+  left: 0.5rem;
+  font-size: 1.3rem;
+  font-weight: 900;
+  color: #ffeb3b;
+  pointer-events: none;
+}
 .wood {
   position: absolute;
   inset: 55% 0 0;
