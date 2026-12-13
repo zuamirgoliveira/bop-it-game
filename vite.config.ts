@@ -9,8 +9,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
-        name: 'Bop It!',
-        short_name: 'Bop It',
+        name: 'Bate!',
+        short_name: 'Bate!',
         description: 'Jogo de ritmo e reflexo: Bate! Gira! Puxa!',
         lang: 'pt-BR',
         display: 'fullscreen',

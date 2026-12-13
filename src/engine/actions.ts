@@ -1,7 +1,7 @@
 export type Action = 'bop' | 'twist' | 'pull' | 'selfie' | 'hammer' | 'sing' | 'golf' | 'whip';
 
 export const ACTIONS: Record<Action, { word: string; icon: string; key: string[]; lang?: string }> = {
-  bop: { word: 'Bop it!', icon: '🔴', key: [' ', 'Space'], lang: 'en-US' },
+  bop: { word: 'Bate!', icon: '🔴', key: [' ', 'Space'] },
   twist: { word: 'Gira!', icon: '🔄', key: ['a', 'd', 'ArrowLeft', 'ArrowRight'] },
   pull: { word: 'Puxa!', icon: '⬇️', key: ['s', 'ArrowDown'] },
   selfie: { word: 'Selfie!', icon: '📸', key: ['e'] },

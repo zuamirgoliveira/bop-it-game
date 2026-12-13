@@ -1,6 +1,6 @@
 import { useRef, useState, PointerEvent } from 'react';
 
-/** Bop it!: dispara no pointerdown, sem esperar soltar. */
+/** Bate!: dispara no pointerdown, sem esperar soltar. */
 export function BopButton({ onBop, active }: { onBop: () => void; active: boolean }) {
   const [down, setDown] = useState(false);
   return (
@@ -14,9 +14,9 @@ export function BopButton({ onBop, active }: { onBop: () => void; active: boolea
       onPointerUp={() => setDown(false)}
       onPointerLeave={() => setDown(false)}
       onPointerCancel={() => setDown(false)}
-      aria-label="Bop it"
+      aria-label="Bate"
     >
-      <span className="label">BOP IT!</span>
+      <span className="label">BATE!</span>
     </button>
   );
 }

@@ -21,7 +21,7 @@ export function Menu({
       </button>
 
       <h1 className="logo">
-        BOP <span>IT!</span>
+        BA<span>TE!</span>
       </h1>
 
       <div className="modes">
