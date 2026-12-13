@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Mode } from '../engine/runner';
-import { getBest, getSettings, saveSettings } from '../engine/storage';
+import { getBest } from '../engine/storage';
+import { SettingsModal } from '../components/SettingsModal';
 
 export function Menu({
   onPlay,
@@ -11,11 +12,14 @@ export function Menu({
   onSensors: () => void;
   onRecord: () => void;
 }) {
-  const [muted, setMuted] = useState(getSettings().muted);
-  const [latency, setLatency] = useState(getSettings().latencyMs);
+  const [settings, setSettings] = useState(false);
 
   return (
     <main className="menu">
+      <button className="tool-btn" onClick={() => setSettings(true)} aria-label="Configurações">
+        🔧
+      </button>
+
       <h1 className="logo">
         BOP <span>IT!</span>
       </h1>
@@ -33,38 +37,9 @@ export function Menu({
         </button>
       </div>
 
-      <div className="settings">
-        <button
-          className="chip"
-          onClick={() => {
-            saveSettings({ muted: !muted });
-            setMuted(!muted);
-          }}
-        >
-          {muted ? '🔇 Som desligado' : '🔊 Som ligado'}
-        </button>
-        <label className="chip">
-          Atraso {latency} ms
-          <input
-            type="range"
-            min={-100}
-            max={300}
-            step={10}
-            value={latency}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              saveSettings({ latencyMs: v });
-              setLatency(v);
-            }}
-          />
-        </label>
-        <button className="chip" onClick={onRecord}>
-          🎤 Gravar voz
-        </button>
-        <button className="chip" onClick={onSensors}>
-          📡 Sensores
-        </button>
-      </div>
+      {settings && (
+        <SettingsModal onClose={() => setSettings(false)} onRecord={onRecord} onSensors={onSensors} />
+      )}
     </main>
   );
 }
