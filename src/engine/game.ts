@@ -16,6 +16,8 @@ export interface GameConfig {
   minGapBeats: number;
   /** Ações ativas: fixas ou em função da pontuação (modo Ação). */
   pool: Action[] | ((score: number) => Action[]);
+  /** Batidas extras de prazo para ações mais lentas (movimento). */
+  extraBeats?: Partial<Record<Action, number>>;
 }
 
 export const KIDS_CONFIG: GameConfig = {
@@ -27,6 +29,7 @@ export const KIDS_CONFIG: GameConfig = {
   countInBeats: 4,
   minGapBeats: 0.5,
   pool: CLASSIC_POOL,
+  extraBeats: { drink: 2, cradle: 2, answer: 2, saw: 2, comb: 1 },
 };
 
 export type FailReason = 'wrong' | 'timeout' | 'early';
@@ -103,7 +106,8 @@ export class Game {
         const action = pool.find((a) => !this.introduced.has(a)) ?? nextAction(this.history, pool, this.rng);
         this.introduced.add(action);
         this.history.push(action);
-        this.pending = { action, time, deadline: time + this.cfg.windowBeats * this.spb };
+        const beats = this.cfg.windowBeats + (this.cfg.extraBeats?.[action] ?? 0);
+        this.pending = { action, time, deadline: time + beats * this.spb };
         this.status = 'playing';
         out.push({ type: 'command', time, action });
       }

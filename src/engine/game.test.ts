@@ -72,9 +72,18 @@ describe('modo Ação', () => {
   it('libera uma extra a cada 10 pontos, no máximo 3 ativas', () => {
     expect(actionModePool(9)).toEqual(['bop', 'twist', 'pull']);
     expect(actionModePool(10)).toEqual(['bop', 'twist', 'pull', 'selfie']);
-    expect(actionModePool(30)).toEqual(['bop', 'twist', 'pull', 'selfie', 'hammer', 'sing']);
-    expect(actionModePool(40)).toEqual(['bop', 'twist', 'pull', 'hammer', 'sing', 'golf']);
-    expect(actionModePool(60)).toEqual(['bop', 'twist', 'pull', 'golf', 'whip', 'selfie']);
+    expect(actionModePool(30)).toEqual(['bop', 'twist', 'pull', 'selfie', 'drink', 'hammer']);
+    expect(actionModePool(40)).toEqual(['bop', 'twist', 'pull', 'drink', 'hammer', 'cradle']);
+    expect(actionModePool(110)).toEqual(['bop', 'twist', 'pull', 'comb', 'whip', 'selfie']);
+  });
+
+  it('dá prazo extra às ações de movimento', () => {
+    const g = new Game({ ...KIDS_CONFIG, pool: ['drink'] }, () => 0);
+    g.start(0);
+    const c = run(g, 0, 4).find((e) => e.type === 'command')!;
+    // 3 batidas normais não estouram; 3 + 2 sim
+    expect(run(g, 4, c.time + 4.5 * g.spb).some((e) => e.type === 'fail')).toBe(false);
+    expect(run(g, c.time + 4.5 * g.spb, c.time + 5.5 * g.spb).at(-1)).toMatchObject({ type: 'fail', reason: 'timeout' });
   });
 
   it('pede a ação nova logo depois de liberada', () => {

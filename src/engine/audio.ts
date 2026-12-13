@@ -153,6 +153,35 @@ export class AudioEngine {
           this.osc(t + 0.2, 'sine', 1800, 900, 0.04, this.env(t + 0.2, 0.6 * vol, 0.001, 0.05));
         }
         break;
+      case 'comb': // fricção rápida de cerdas
+        for (let i = 0; i < 6; i++) {
+          const ti = t + i * 0.03;
+          this.noiseBurst(ti, 0.025, 'highpass', 6000, this.env(ti, 0.3 * vol, 0.002, 0.02));
+        }
+        break;
+      case 'drink': // gole: bolhas graves subindo
+        [0, 0.09, 0.18].forEach((d, i) =>
+          this.osc(t + d, 'sine', 180 + i * 40, 420 + i * 60, 0.06, this.env(t + d, 0.5 * vol, 0.004, 0.07)),
+        );
+        break;
+      case 'cradle': // caixinha de música
+        [1047, 1319, 1568].forEach((f, i) =>
+          this.osc(t + i * 0.13, 'triangle', f, f, 0.3, this.env(t + i * 0.13, 0.2 * vol, 0.003, 0.35)),
+        );
+        break;
+      case 'answer': // toque de telefone (dois tons alternados)
+        for (let i = 0; i < 6; i++) {
+          const f = i % 2 ? 1700 : 1300;
+          this.osc(t + i * 0.05, 'square', f, f, 0.045, this.env(t + i * 0.05, 0.1 * vol, 0.002, 0.045));
+        }
+        break;
+      case 'saw': // serra na madeira: dois puxões de ruído áspero
+        [0, 0.16].forEach((d) => {
+          const f = this.noiseBurst(t + d, 0.14, 'bandpass', 900, this.env(t + d, 0.6 * vol, 0.03, 0.1));
+          f.Q.value = 2;
+          this.osc(t + d, 'sawtooth', 110, 140, 0.13, this.env(t + d, 0.12 * vol, 0.03, 0.1));
+        });
+        break;
       case 'whip': // estalo agudo
         this.osc(t, 'sine', 2500, 300, 0.07, this.env(t, 0.4 * vol, 0.001, 0.07));
         this.noiseBurst(t + 0.05, 0.03, 'highpass', 4000, this.env(t + 0.05, 0.9 * vol, 0.001, 0.03));

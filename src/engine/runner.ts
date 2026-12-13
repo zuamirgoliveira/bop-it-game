@@ -1,4 +1,5 @@
-import { Action, ALL_ACTIONS, CLASSIC_POOL, actionModePool } from './actions';
+import { Action, ALL_ACTIONS, CLASSIC_POOL, actionModePool, isMotion } from './actions';
+import { MotionTracker } from './motion';
 import { loadVoices } from './voices';
 import { AudioEngine } from './audio';
 import { FailReason, Game, GameEvent, KIDS_CONFIG } from './game';
@@ -21,6 +22,10 @@ export interface Snapshot {
   fail: { reason: FailReason; expected?: Action; got?: Action } | null;
   best: number;
   newRecord: boolean;
+  /** Progresso (0–1) do gesto de movimento em andamento. */
+  motionProgress: number;
+  /** O aparelho entrega dados de movimento? (senão, cartões viram botões) */
+  motionAvailable: boolean;
 }
 
 const TICK_MS = 25;
@@ -41,7 +46,9 @@ export class Runner {
   snap: Snapshot = {
     status: 'idle', mode: 'vox', score: 0, bpm: KIDS_CONFIG.startBpm, command: null, pool: CLASSIC_POOL, commandId: 0,
     lastHit: null, hitId: 0, fail: null, best: 0, newRecord: false,
+    motionProgress: 0, motionAvailable: false,
   };
+  private motion = new MotionTracker();
 
   subscribe = (fn: () => void) => {
     this.listeners.add(fn);
@@ -80,11 +87,14 @@ export class Runner {
       status: 'countin', mode, score: 0, bpm: this.game.bpm, command: null, pool: this.game.pool,
       lastHit: null, fail: null, best: getBest(mode), newRecord: false,
     });
+    if (mode === 'acao') this.motion.enable();
+    else this.motion.disable();
     this.timer = window.setInterval(this.tick, TICK_MS);
   }
 
   stop() {
     this.stopTimer();
+    this.motion.disable();
     this.wakeLock?.release().catch(() => {});
     this.wakeLock = null;
     this.set({ status: 'idle', command: null });
@@ -128,9 +138,29 @@ export class Runner {
     this.visual = this.visual.filter((e) => e.time > heard);
     for (const e of due) {
       if (e.type === 'command') {
-        this.set({ status: 'playing', command: e.action, commandId: this.snap.commandId + 1 });
+        this.set({
+          status: 'playing', command: e.action, commandId: this.snap.commandId + 1,
+          motionProgress: 0, motionAvailable: this.motion.available,
+        });
+        if (isMotion(e.action)) this.armMotion(e.action);
       }
     }
+  }
+
+  /** Arma o detector só para a ação pedida: movimento nunca causa erro. */
+  private armMotion(action: Parameters<MotionTracker['arm']>[0]) {
+    let shown = 0;
+    this.motion.arm(
+      action,
+      (p) => {
+        // limita re-renderizações: só atualiza a cada 5% de progresso
+        if (Math.abs(p - shown) >= 0.05 || p === 1) {
+          shown = p;
+          this.set({ motionProgress: p });
+        }
+      },
+      () => this.input(action),
+    );
   }
 
   input(action: Action) {
@@ -138,6 +168,7 @@ export class Runner {
     const a = this.audio;
     navigator.vibrate?.(25);
     const events = this.game.input(action, this.heardNow());
+    if (events.length) this.motion.disarm();
     for (const e of events) {
       if (e.type === 'hit') {
         a.actionSfx(action, a.now, 0.7);
@@ -157,6 +188,7 @@ export class Runner {
   private handleFail(e: Extract<GameEvent, { type: 'fail' }>) {
     const a = this.audio!;
     this.stopTimer();
+    this.motion.disarm();
     a.fail(a.now);
     navigator.vibrate?.([80, 60, 200]);
     const score = this.game!.score;

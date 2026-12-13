@@ -2,7 +2,9 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { ACTIONS, Action } from '../engine/actions';
 import { runner } from '../engine/runner';
 import { BopButton, PullLever, TwistKnob } from '../components/Pieces';
-import { GolfClub, HammerNail, SelfieCamera, SingMic, WhipPad } from '../components/TouchExtras';
+import {
+  CombPad, GolfClub, HammerNail, MotionCard, SelfieCamera, SingMic, WhipPad,
+} from '../components/TouchExtras';
 
 const FAIL_TEXT = {
   wrong: 'Ops! Era',
@@ -71,6 +73,15 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
               return <GolfClub key={a} {...p} />;
             case 'whip':
               return <WhipPad key={a} {...p} />;
+            case 'comb':
+              return <CombPad key={a} {...p} />;
+            case 'drink':
+            case 'cradle':
+            case 'answer':
+            case 'saw':
+              return (
+                <MotionCard key={a} action={a} {...p} progress={s.motionProgress} sensor={s.motionAvailable} />
+              );
           }
         })}
       </section>

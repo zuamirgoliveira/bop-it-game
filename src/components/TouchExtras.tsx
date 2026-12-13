@@ -1,4 +1,92 @@
 import { useEffect, useRef, useState } from 'react';
+import { ACTIONS } from '../engine/actions';
+import type { MotionAction } from '../engine/motion';
+
+/**
+ * Cartão de ação por movimento: mostra a instrução e a barra de progresso do gesto.
+ * Sem sensor (ex.: computador), o cartão vira um botão de toque.
+ */
+export function MotionCard({
+  action,
+  onAct,
+  active,
+  progress,
+  sensor,
+}: PieceProps & { action: MotionAction; progress: number; sensor: boolean }) {
+  const def = ACTIONS[action];
+  return (
+    <div className={`piece motion motion-${action} ${active ? 'active' : ''}`}>
+      <button
+        className="motion-card"
+        onPointerDown={(e) => {
+          if (sensor) return;
+          e.preventDefault();
+          onAct();
+        }}
+        aria-label={def.word}
+      >
+        <span className={`motion-icon ${active ? 'demo' : ''}`}>{def.icon}</span>
+        <span className="motion-hint">{sensor ? def.hint : 'Toque!'}</span>
+        <span className="motion-bar">
+          <span style={{ width: `${active ? progress * 100 : 0}%` }} />
+        </span>
+      </button>
+      <span className="label">{def.word.replace('!', '').toUpperCase()}</span>
+    </div>
+  );
+}
+
+const COMB_PX = 30;
+const COMB_STROKES = 3;
+
+const COMB_RESET_MS = 1500;
+
+/**
+ * Penteia!: 3 passadas do pente para baixo (≥ 30 px cada). Pode ser num arraste
+ * contínuo (sobe e desce) ou em toques separados; passadas zeram após 1,5 s parado.
+ */
+export function CombPad({ onAct, active }: PieceProps) {
+  const st = useRef({ top: 0, strokes: 0, last: 0 });
+  const [strokes, setStrokes] = useState(0);
+  return (
+    <div
+      className={`piece comb ${active ? 'active' : ''}`}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        const s = st.current;
+        if (e.timeStamp - s.last > COMB_RESET_MS) {
+          s.strokes = 0;
+          setStrokes(0);
+        }
+        s.top = e.clientY;
+      }}
+      onPointerMove={(e) => {
+        if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+        const s = st.current;
+        const y = e.clientY;
+        if (y < s.top) s.top = y; // subiu: novo ponto de partida da passada
+        if (y - s.top < COMB_PX) return;
+        s.top = y; // precisa subir de novo para contar outra
+        s.last = e.timeStamp;
+        s.strokes++;
+        if (s.strokes >= COMB_STROKES) {
+          s.strokes = 0;
+          onAct();
+        }
+        setStrokes(s.strokes);
+      }}
+      aria-label="Penteia"
+    >
+      <div className="hair">
+        <span className="comb-icon" style={{ transform: `translateY(${strokes * 8}px)` }}>
+          🪮
+        </span>
+        <span className="comb-count">{'•'.repeat(strokes)}</span>
+      </div>
+      <span className="label">PENTEIA</span>
+    </div>
+  );
+}
 
 interface PieceProps {
   onAct: () => void;

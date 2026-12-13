@@ -584,6 +584,93 @@ select {
   }
 }
 
+/* ---------- ações de movimento ---------- */
+.cmd-comb { color: #4dd0e1; }
+.cmd-drink { color: #4fc3f7; }
+.cmd-cradle { color: #f48fb1; }
+.cmd-answer { color: #aed581; }
+.cmd-saw { color: #ff8a65; }
+.motion-drink { color: #4fc3f7; }
+.motion-cradle { color: #f48fb1; }
+.motion-answer { color: #aed581; }
+.motion-saw { color: #ff8a65; }
+
+.motion-card {
+  width: clamp(8rem, 24vmin, 11rem);
+  height: clamp(6.5rem, 19vmin, 9rem);
+  border-radius: 1.2rem;
+  border: 0.35rem solid currentColor;
+  background: var(--bg2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.5rem;
+  color: inherit;
+}
+.motion-icon {
+  font-size: 2.6rem;
+  line-height: 1;
+}
+.motion-hint {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #fff;
+  text-align: center;
+  line-height: 1.1;
+}
+.motion-bar {
+  width: 90%;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.15);
+  overflow: hidden;
+}
+.motion-bar span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transition: width 0.08s linear;
+}
+/* demonstração animada do gesto enquanto o comando está ativo */
+.motion-drink .demo { animation: demo-drink 0.9s ease-in-out infinite alternate; }
+.motion-cradle .demo { animation: demo-cradle 0.8s ease-in-out infinite alternate; }
+.motion-answer .demo { animation: demo-answer 0.9s ease-in-out infinite alternate; }
+.motion-saw .demo { animation: demo-saw 0.25s linear infinite alternate; }
+@keyframes demo-drink { to { transform: rotate(-60deg); } }
+@keyframes demo-cradle { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
+@keyframes demo-answer { to { transform: rotate(70deg) translateX(0.5rem); } }
+@keyframes demo-saw { from { transform: translateX(-0.6rem); } to { transform: translateX(0.6rem); } }
+@media (prefers-reduced-motion: reduce) {
+  .motion-card .demo { animation: none; }
+}
+
+/* Penteia */
+.comb { color: #4dd0e1; }
+.hair {
+  width: clamp(7rem, 21vmin, 9.5rem);
+  height: clamp(6.5rem, 19vmin, 9rem);
+  border-radius: 50% 50% 1rem 1rem;
+  background: repeating-linear-gradient(95deg, #6d4c41 0 6px, #5d4037 6px 12px);
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  padding-top: 0.6rem;
+}
+.comb-icon {
+  font-size: 2.4rem;
+  transition: transform 0.1s;
+}
+.comb-count {
+  position: absolute;
+  bottom: 0.3rem;
+  font-size: 1.5rem;
+  letter-spacing: 0.3rem;
+  color: #ffeb3b;
+}
+
 /* fim de jogo */
 .overlay {
   position: fixed;
