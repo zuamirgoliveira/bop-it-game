@@ -1,0 +1,30 @@
+import { useState } from 'react';
+import { Menu } from './screens/Menu';
+import { GameScreen } from './screens/GameScreen';
+import { SensorsScreen } from './screens/SensorsScreen';
+import { Mode, runner } from './engine/runner';
+
+type Screen = 'menu' | 'game' | 'sensors';
+
+export function App() {
+  const [screen, setScreen] = useState<Screen>('menu');
+
+  const play = (mode: Mode) => {
+    // start() roda dentro do toque: libera o áudio no Android/Chrome
+    runner.start(mode);
+    document.documentElement.requestFullscreen?.().catch(() => {});
+    setScreen('game');
+  };
+
+  if (screen === 'game')
+    return (
+      <GameScreen
+        onExit={() => {
+          runner.stop();
+          setScreen('menu');
+        }}
+      />
+    );
+  if (screen === 'sensors') return <SensorsScreen onExit={() => setScreen('menu')} />;
+  return <Menu onPlay={play} onSensors={() => setScreen('sensors')} />;
+}

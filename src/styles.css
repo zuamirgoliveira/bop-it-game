@@ -1,0 +1,348 @@
+:root {
+  --bg: #1b1033;
+  --bg2: #2a1a4d;
+  --fg: #fff;
+  --muted: #b9add6;
+  --red: #e53935;
+  --blue: #1e88e5;
+  --yellow: #ffc41a;
+  --green: #43a047;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  overscroll-behavior: none;
+}
+
+button,
+select {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.chip {
+  background: var(--bg2);
+  border: 2px solid #4a3a73;
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.row {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+}
+
+/* ---------- menu ---------- */
+.menu {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5rem;
+  padding: 1rem;
+}
+.logo {
+  font-size: clamp(4rem, 14vmin, 9rem);
+  margin: 0;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: var(--yellow);
+  text-shadow: 0 6px 0 #b8860b;
+}
+.logo span {
+  color: var(--red);
+  text-shadow: 0 6px 0 #8e1c1a;
+}
+.modes {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.mode {
+  width: clamp(10rem, 30vmin, 15rem);
+  aspect-ratio: 1;
+  border: none;
+  border-radius: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  box-shadow: 0 8px 0 rgb(0 0 0 / 0.35);
+  transition: transform 0.08s;
+}
+.mode:active {
+  transform: translateY(6px);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.35);
+}
+.mode.vox {
+  background: var(--blue);
+}
+.mode.beat {
+  background: var(--green);
+}
+.mode-icon {
+  font-size: 3.5rem;
+}
+.mode-name {
+  font-size: 1.8rem;
+  font-weight: 800;
+}
+.mode-best {
+  font-size: 1.1rem;
+  opacity: 0.9;
+}
+.settings {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  color: var(--muted);
+}
+
+/* ---------- jogo ---------- */
+.game {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+.hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  gap: 1rem;
+}
+.hud h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.score {
+  font-size: 3rem;
+  font-weight: 900;
+}
+.best {
+  color: var(--muted);
+  font-size: 1.2rem;
+}
+.callout {
+  height: 7rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cmd {
+  font-size: clamp(3rem, 10vmin, 5.5rem);
+  font-weight: 900;
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  animation: pop 0.18s ease-out;
+}
+.cmd-icon {
+  font-size: 0.8em;
+}
+.cmd-bop {
+  color: var(--red);
+}
+.cmd-twist {
+  color: var(--blue);
+}
+.cmd-pull {
+  color: var(--yellow);
+}
+.ready {
+  font-size: 2rem;
+  color: var(--muted);
+}
+@keyframes pop {
+  from {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+}
+
+.board {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 1rem;
+  padding: 1rem;
+}
+@media (orientation: portrait) {
+  .board {
+    display: grid;
+    grid-template: 'twist pull' 1fr 'bop bop' 1.3fr / 1fr 1fr;
+    place-items: center;
+  }
+  .twist {
+    grid-area: twist;
+  }
+  .pull {
+    grid-area: pull;
+  }
+  .bop {
+    grid-area: bop;
+  }
+}
+
+.piece {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  touch-action: none;
+  transition: filter 0.15s;
+}
+.piece .label {
+  font-weight: 800;
+  font-size: 1.3rem;
+  letter-spacing: 0.1em;
+  pointer-events: none;
+}
+.piece.active {
+  filter: drop-shadow(0 0 28px currentColor);
+}
+
+/* Bate */
+.bop {
+  width: clamp(9rem, 34vmin, 17rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 0.6rem solid #8e1c1a;
+  background: radial-gradient(circle at 35% 30%, #ff7a73, var(--red) 60%);
+  color: var(--red);
+  justify-content: center;
+  box-shadow: 0 12px 0 #6d1513;
+  transition: transform 0.06s, box-shadow 0.06s, filter 0.15s;
+}
+.bop .label {
+  color: #fff;
+  font-size: 2rem;
+}
+.bop.down {
+  transform: translateY(10px) scale(0.96);
+  box-shadow: 0 2px 0 #6d1513;
+}
+
+/* Gira */
+.twist {
+  color: var(--blue);
+}
+.knob {
+  width: clamp(7rem, 26vmin, 12rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-conic-gradient(var(--blue) 0 10deg, #1565c0 10deg 20deg);
+  border: 0.5rem solid #0d47a1;
+  position: relative;
+}
+.knob-grip {
+  position: absolute;
+  inset: 30% 44%;
+  inset-block-start: 6%;
+  background: #fff;
+  border-radius: 1rem;
+}
+
+/* Puxa */
+.pull {
+  color: var(--yellow);
+}
+.track {
+  width: clamp(4rem, 12vmin, 5.5rem);
+  height: clamp(10rem, 34vmin, 15rem);
+  border-radius: 3rem;
+  background: #3b2a63;
+  border: 0.4rem solid #b8860b;
+  display: flex;
+  justify-content: center;
+  padding-top: 0.4rem;
+}
+.handle {
+  width: 85%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe08a, var(--yellow) 60%);
+}
+.pull.spring .handle {
+  transition: transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+/* fim de jogo */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 0.6);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+.card {
+  background: var(--bg2);
+  border-radius: 2rem;
+  padding: 2rem;
+  text-align: center;
+  max-width: 30rem;
+}
+.fail {
+  font-size: 1.6rem;
+  margin: 0;
+}
+.final {
+  font-size: 3.5rem;
+  font-weight: 900;
+  margin: 0.5rem 0;
+}
+.record {
+  font-size: 1.8rem;
+  color: var(--yellow);
+  margin: 0 0 1rem;
+}
+.big {
+  background: var(--green);
+  border: none;
+  border-radius: 999px;
+  padding: 1rem 2rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+/* sensores */
+.sensors {
+  padding: 0 1rem 1rem;
+}
+.sensors pre {
+  background: #000;
+  padding: 1rem;
+  border-radius: 1rem;
+  overflow-x: auto;
+  font-size: clamp(0.75rem, 2.4vmin, 1.1rem);
+}

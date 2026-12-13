@@ -1,0 +1,21 @@
+services:
+  bop-it-game:
+    image: bop-it-game:latest
+    container_name: bop-it-game
+    restart: unless-stopped
+    networks:
+      - web
+    mem_limit: 64m
+    cpus: 0.10
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      - traefik.http.routers.bop-it-game.rule=Host(`bpit.raiamantasi.com.br`)
+      # ATENÇÃO: confira o nome do entrypoint HTTPS no seu Traefik (websecure?)
+      - traefik.http.routers.bop-it-game.entrypoints=websecure
+      - traefik.http.routers.bop-it-game.tls.certresolver=le-dns
+      - traefik.http.services.bop-it-game.loadbalancer.server.port=80
+
+networks:
+  web:
+    external: true
