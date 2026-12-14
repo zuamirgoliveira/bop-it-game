@@ -1,4 +1,8 @@
-import { Action, CLASSIC_POOL, nextAction } from './actions';
+import { Action, CLASSIC_POOL, CommandBag } from './actions';
+
+/** Peso da novidade: nos N comandos após liberar uma ação, chance extra de pedi-la. */
+export const BOOST_COMMANDS = 10;
+export const BOOST_CHANCE = 0.3;
 
 /**
  * Máquina de estados rítmica, sem dependência de navegador.
@@ -29,7 +33,7 @@ export const KIDS_CONFIG: GameConfig = {
   countInBeats: 4,
   minGapBeats: 0.5,
   pool: CLASSIC_POOL,
-  extraBeats: { drink: 2, cradle: 2, answer: 2, saw: 2, comb: 1, shout: 1 },
+  extraBeats: { drink: 2, cradle: 2, answer: 2, saw: 2, scrub: 1, shout: 1 },
 };
 
 export type FailReason = 'wrong' | 'timeout' | 'early';
@@ -60,12 +64,16 @@ export class Game {
   private history: Action[] = [];
   /** Ações já pedidas ao menos uma vez nesta partida. */
   private introduced = new Set<Action>();
+  private bag: CommandBag;
+  /** Ação recém-liberada com chance extra, e quantos comandos ainda dura. */
+  private boost: { action: Action; left: number } | null = null;
 
   constructor(
     private cfg: GameConfig = KIDS_CONFIG,
     private rng: () => number = Math.random,
   ) {
     this.bpm = cfg.startBpm;
+    this.bag = new CommandBag(rng);
   }
 
   get spb() {
@@ -101,10 +109,7 @@ export class Game {
         this.beatIndex >= this.cfg.countInBeats &&
         time >= this.lastHit + this.cfg.minGapBeats * this.spb;
       if (ready) {
-        const pool = this.pool;
-        // Toda ação nova é pedida assim que aparece (ensina a peça); depois, sorteio.
-        const action = pool.find((a) => !this.introduced.has(a)) ?? nextAction(this.history, pool, this.rng);
-        this.introduced.add(action);
+        const action = this.pickAction();
         this.history.push(action);
         const beats = this.cfg.windowBeats + (this.cfg.extraBeats?.[action] ?? 0);
         this.pending = { action, time, deadline: time + beats * this.spb };
@@ -116,6 +121,33 @@ export class Game {
       this.nextBeatTime += this.spb;
     }
     return out;
+  }
+
+  /**
+   * 1. Ação nova é pedida assim que liberada (ensina a peça).
+   * 2. Nos 10 comandos seguintes, 30% de chance de pedi-la de novo (fixa o gesto).
+   * 3. Fora isso, saco embaralhado: todas saem antes de repetir, nunca 2× seguidas.
+   */
+  private pickAction(): Action {
+    const pool = this.pool;
+    const last = this.history.at(-1);
+
+    const fresh = pool.find((a) => !this.introduced.has(a));
+    if (fresh) {
+      this.introduced.add(fresh);
+      this.bag.reset(); // sobras do saco antigo não podem atrasar a novidade
+      // as 3 primeiras (início da partida) não ganham reforço
+      if (this.history.length >= CLASSIC_POOL.length) this.boost = { action: fresh, left: BOOST_COMMANDS };
+      return fresh;
+    }
+
+    if (this.boost && this.boost.left-- > 0) {
+      const b = this.boost.action;
+      // é uma aparição extra: não tira do saco (senão só adiantaria a ação)
+      if (b !== last && pool.includes(b) && this.rng() < BOOST_CHANCE) return b;
+    } else this.boost = null;
+
+    return this.bag.next(pool, last);
   }
 
   input(action: Action, t: number): GameEvent[] {

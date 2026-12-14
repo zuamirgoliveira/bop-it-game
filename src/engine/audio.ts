@@ -153,11 +153,11 @@ export class AudioEngine {
           this.osc(t + 0.2, 'sine', 1800, 900, 0.04, this.env(t + 0.2, 0.6 * vol, 0.001, 0.05));
         }
         break;
-      case 'comb': // fricção rápida de cerdas
-        for (let i = 0; i < 6; i++) {
-          const ti = t + i * 0.03;
-          this.noiseBurst(ti, 0.025, 'highpass', 6000, this.env(ti, 0.3 * vol, 0.002, 0.02));
-        }
+      case 'scrub': // esponja esfregando o vidro: rangidos agudos
+        [0, 0.12].forEach((d) => {
+          this.osc(t + d, 'sine', 1600, 2600, 0.09, this.env(t + d, 0.2 * vol, 0.005, 0.08));
+          this.noiseBurst(t + d, 0.09, 'bandpass', 3000, this.env(t + d, 0.25 * vol, 0.01, 0.07));
+        });
         break;
       case 'drink': // gole: bolhas graves subindo
         [0, 0.09, 0.18].forEach((d, i) =>
@@ -190,9 +190,9 @@ export class AudioEngine {
         this.osc(t, 'square', 330, 300, 0.25, this.env(t, 0.18 * vol, 0.01, 0.25));
         this.osc(t, 'sawtooth', 495, 450, 0.25, this.env(t, 0.1 * vol, 0.01, 0.25));
         break;
-      case 'whip': // estalo agudo
-        this.osc(t, 'sine', 2500, 300, 0.07, this.env(t, 0.4 * vol, 0.001, 0.07));
-        this.noiseBurst(t + 0.05, 0.03, 'highpass', 4000, this.env(t + 0.05, 0.9 * vol, 0.001, 0.03));
+      case 'pop': // balão estourando: estalo seco + baque
+        this.noiseBurst(t, 0.06, 'lowpass', 2500, this.env(t, 1 * vol, 0.001, 0.06));
+        this.osc(t, 'sine', 180, 50, 0.1, this.env(t, 0.6 * vol, 0.001, 0.1));
         break;
     }
   }

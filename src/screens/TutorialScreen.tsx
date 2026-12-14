@@ -3,8 +3,9 @@ import { ACTIONS, ALL_ACTIONS, Action, isMotion } from '../engine/actions';
 import { runner } from '../engine/runner';
 import { BopButton, PullLever, TwistKnob } from '../components/Pieces';
 import {
-  CombPad, FlickPad, GolfClub, HammerNail, MotionCard, SelfieCamera, SingMic, WhipPad,
+  FlickPad, GolfClub, HammerNail, MotionCard, SelfieCamera, SingMic,
 } from '../components/TouchExtras';
+import { BalloonPop, ScrubWindow } from '../components/PopScrub';
 
 /** Como fazer cada ação, em linguagem de criança. */
 const HOWTO: Record<Action, string> = {
@@ -17,8 +18,8 @@ const HOWTO: Record<Action, string> = {
   sing: 'Segure o microfone até a barra encher.',
   shout: 'Grite bem alto perto do tablet!',
   golf: 'Arraste o taco para a esquerda até ficar amarelo e solte.',
-  comb: 'Passe o pente de cima para baixo 3 vezes.',
-  whip: 'Faça zigue-zague rápido para os lados.',
+  pop: 'Toque 3 vezes no balão, rapidinho, até ele estourar!',
+  scrub: 'Esfregue a janela suja com o dedo até aparecer o desenho.',
   drink: 'Segure o tablet e incline bastante, como quem bebe de um copo. Segure um pouquinho.',
   cradle: 'Balance o tablet de um lado para o outro, como quem nina um bebê.',
   answer: 'Gire o tablet de lado, como um volante, e segure.',
@@ -100,10 +101,10 @@ export function TutorialScreen({ onExit }: { onExit: () => void }) {
         return <SingMic {...p} />;
       case 'golf':
         return <GolfClub {...p} />;
-      case 'whip':
-        return <WhipPad {...p} />;
-      case 'comb':
-        return <CombPad {...p} />;
+      case 'pop':
+        return <BalloonPop {...p} />;
+      case 'scrub':
+        return <ScrubWindow {...p} />;
       case 'flick':
         return <FlickPad {...p} />;
       default:

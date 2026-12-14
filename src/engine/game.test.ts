@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game, KIDS_CONFIG, GameEvent } from './game';
-import { ALL_ACTIONS, actionModePool, nextAction } from './actions';
+import { ALL_ACTIONS, Action, CommandBag, EXTRA_TIERS, actionModePool, createUnlockOrder } from './actions';
+import { BOOST_COMMANDS } from './game';
 
 /** Avança o jogo em passos de 25 ms, como o runner real. */
 function run(g: Game, from: number, to: number) {
@@ -72,8 +73,8 @@ describe('modo Ação', () => {
   it('libera uma extra a cada 10 pontos e acumula até todas', () => {
     expect(actionModePool(9)).toEqual(['bop', 'twist', 'pull']);
     expect(actionModePool(10)).toEqual(['bop', 'twist', 'pull', 'selfie']);
-    expect(actionModePool(30)).toEqual(['bop', 'twist', 'pull', 'selfie', 'drink', 'hammer']);
-    expect(actionModePool(40)).toEqual(['bop', 'twist', 'pull', 'selfie', 'drink', 'hammer', 'flick']);
+    expect(actionModePool(30)).toEqual(['bop', 'twist', 'pull', 'selfie', 'pop', 'flick']);
+    expect(actionModePool(40)).toEqual(['bop', 'twist', 'pull', 'selfie', 'pop', 'flick', 'drink']);
     expect(actionModePool(110)).not.toEqual(ALL_ACTIONS);
     expect(actionModePool(120)).toEqual(ALL_ACTIONS);
     expect(actionModePool(250)).toEqual(ALL_ACTIONS);
@@ -83,7 +84,7 @@ describe('modo Ação', () => {
     const g = new Game({ ...KIDS_CONFIG, pool: actionModePool }, () => 0);
     g.start(0);
     const c = run(g, 0, 4).find((e) => e.type === 'command')!;
-    expect(g.input('whip', c.time + 0.2)[0]).toMatchObject({ type: 'fail', reason: 'wrong', got: 'whip' });
+    expect(g.input('scrub', c.time + 0.2)[0]).toMatchObject({ type: 'fail', reason: 'wrong', got: 'scrub' });
   });
 
   it('dá prazo extra às ações de movimento', () => {
@@ -111,10 +112,71 @@ describe('modo Ação', () => {
   });
 });
 
-describe('nextAction', () => {
-  it('nunca repete a mesma ação 3 vezes', () => {
-    for (let i = 0; i < 200; i++) {
-      expect(nextAction(['bop', 'bop'], ['bop', 'twist', 'pull'])).not.toBe('bop');
+/** Gerador pseudoaleatório determinístico para testes. */
+function seeded(seed: number) {
+  return () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+}
+
+describe('saco embaralhado', () => {
+  const pool: Action[] = ['bop', 'twist', 'pull', 'selfie', 'pop'];
+
+  it('todas as ações saem uma vez antes de qualquer repetição', () => {
+    const bag = new CommandBag(seeded(1));
+    let last: Action | undefined;
+    for (let round = 0; round < 20; round++) {
+      const seen: Action[] = [];
+      for (let i = 0; i < pool.length; i++) seen.push((last = bag.next(pool, last)));
+      expect([...seen].sort()).toEqual([...pool].sort());
     }
+  });
+
+  it('nunca pede a mesma ação duas vezes seguidas', () => {
+    const bag = new CommandBag(seeded(7));
+    let last: Action | undefined;
+    for (let i = 0; i < 500; i++) {
+      const a = bag.next(pool, last);
+      expect(a).not.toBe(last);
+      last = a;
+    }
+  });
+});
+
+describe('ordem de liberação', () => {
+  it('muda entre partidas, mas fáceis vêm antes das difíceis', () => {
+    const a = createUnlockOrder(seeded(1));
+    const b = createUnlockOrder(seeded(2));
+    expect(a).not.toEqual(b);
+    for (const order of [a, b]) {
+      expect(order.slice(0, 4).sort()).toEqual([...EXTRA_TIERS[0]].sort());
+      expect(order.slice(4, 8).sort()).toEqual([...EXTRA_TIERS[1]].sort());
+      expect(order.slice(8).sort()).toEqual([...EXTRA_TIERS[2]].sort());
+    }
+  });
+});
+
+describe('peso da novidade', () => {
+  it('a ação recém-liberada aparece mais que as outras logo depois', () => {
+    let boosted = 0;
+    let others = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const g = new Game({ ...KIDS_CONFIG, pool: actionModePool }, seeded(seed));
+      g.start(0);
+      let t = 0;
+      const seq: string[] = [];
+      for (let i = 0; i < 11 + BOOST_COMMANDS; i++) {
+        const c = run(g, t, t + 4).find((e) => e.type === 'command') as Extract<GameEvent, { type: 'command' }>;
+        seq.push(c.action);
+        t = c.time + 0.2;
+        g.input(c.action, t);
+      }
+      // aos 10 pontos entra 'selfie'; olha os 10 comandos seguintes
+      const after = seq.slice(11);
+      boosted += after.filter((a) => a === 'selfie').length;
+      others += after.filter((a) => a === 'bop').length;
+    }
+    expect(boosted).toBeGreaterThan(others * 1.5);
   });
 });

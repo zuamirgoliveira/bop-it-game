@@ -36,59 +36,7 @@ export function MotionCard({
   );
 }
 
-const COMB_PX = 30;
-const COMB_STROKES = 3;
-
-const COMB_RESET_MS = 1500;
-
-/**
- * Penteia!: 3 passadas do pente para baixo (≥ 30 px cada). Pode ser num arraste
- * contínuo (sobe e desce) ou em toques separados; passadas zeram após 1,5 s parado.
- */
-export function CombPad({ onAct, active }: PieceProps) {
-  const st = useRef({ top: 0, strokes: 0, last: 0 });
-  const [strokes, setStrokes] = useState(0);
-  return (
-    <div
-      className={`piece comb ${active ? 'active' : ''}`}
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        const s = st.current;
-        if (e.timeStamp - s.last > COMB_RESET_MS) {
-          s.strokes = 0;
-          setStrokes(0);
-        }
-        s.top = e.clientY;
-      }}
-      onPointerMove={(e) => {
-        if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-        const s = st.current;
-        const y = e.clientY;
-        if (y < s.top) s.top = y; // subiu: novo ponto de partida da passada
-        if (y - s.top < COMB_PX) return;
-        s.top = y; // precisa subir de novo para contar outra
-        s.last = e.timeStamp;
-        s.strokes++;
-        if (s.strokes >= COMB_STROKES) {
-          s.strokes = 0;
-          onAct();
-        }
-        setStrokes(s.strokes);
-      }}
-      aria-label="Penteia"
-    >
-      <div className="hair">
-        <span className="comb-icon" style={{ transform: `translateY(${strokes * 8}px)` }}>
-          🪮
-        </span>
-        <span className="comb-count">{'•'.repeat(strokes)}</span>
-      </div>
-      <span className="label">PENTEIA</span>
-    </div>
-  );
-}
-
-interface PieceProps {
+export interface PieceProps {
   onAct: () => void;
   active: boolean;
 }
@@ -229,61 +177,6 @@ export function GolfClub({ onAct, active }: PieceProps) {
         <div className={`ball ${swing ? 'fly' : ''}`} />
       </div>
       <span className="label">TACADA</span>
-    </div>
-  );
-}
-
-const WHIP_MIN_SEG = 25;
-const WHIP_REVERSALS = 3;
-const WHIP_WINDOW_MS = 800;
-
-/** Chicoteia!: zigue-zague rápido — 3 trocas de direção (segmentos ≥ 25 px) em até 800 ms. */
-export function WhipPad({ onAct, active }: PieceProps) {
-  const st = useRef({ extreme: 0, dir: 0, reversals: [] as number[], fired: false });
-  const [crack, setCrack] = useState(0);
-  return (
-    <div
-      className={`piece whip ${active ? 'active' : ''}`}
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        st.current = { extreme: e.clientX, dir: 0, reversals: [], fired: false };
-      }}
-      onPointerMove={(e) => {
-        if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-        const s = st.current;
-        const x = e.clientX;
-        const d = x - s.extreme;
-        if (s.dir === 0) {
-          // define o primeiro sentido após andar o mínimo
-          if (Math.abs(d) >= WHIP_MIN_SEG) {
-            s.dir = Math.sign(d);
-            s.extreme = x;
-          }
-          return;
-        }
-        if (Math.sign(d) === s.dir) {
-          s.extreme = x; // segue no mesmo sentido: estende o ponto extremo
-          return;
-        }
-        if (Math.abs(d) < WHIP_MIN_SEG) return; // micro-volta: ignora
-        // voltou ≥ 25 px a partir do extremo → troca de direção
-        s.reversals = [...s.reversals, e.timeStamp].filter((t) => e.timeStamp - t <= WHIP_WINDOW_MS);
-        s.dir = -s.dir;
-        s.extreme = x;
-        if (!s.fired && s.reversals.length >= WHIP_REVERSALS) {
-          s.fired = true;
-          setCrack((c) => c + 1);
-          onAct();
-        }
-      }}
-      aria-label="Chicoteia"
-    >
-      <div className="whip-pad">
-        <span className="whip-line" key={crack}>
-          〰️
-        </span>
-      </div>
-      <span className="label">CHICOTEIA</span>
     </div>
   );
 }

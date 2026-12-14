@@ -3,8 +3,9 @@ import { ACTIONS, ALL_ACTIONS, Action } from '../engine/actions';
 import { runner } from '../engine/runner';
 import { BopButton, PullLever, TwistKnob } from '../components/Pieces';
 import {
-  CombPad, FlickPad, GolfClub, HammerNail, MotionCard, SelfieCamera, SingMic, WhipPad,
+  FlickPad, GolfClub, HammerNail, MotionCard, SelfieCamera, SingMic,
 } from '../components/TouchExtras';
+import { BalloonPop, ScrubWindow } from '../components/PopScrub';
 
 const FAIL_TEXT = {
   wrong: 'Ops! Era',
@@ -71,10 +72,10 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
               return <SingMic key={a} {...p} />;
             case 'golf':
               return <GolfClub key={a} {...p} />;
-            case 'whip':
-              return <WhipPad key={a} {...p} />;
-            case 'comb':
-              return <CombPad key={a} {...p} />;
+            case 'pop':
+              return <BalloonPop key={a} {...p} />;
+            case 'scrub':
+              return <ScrubWindow key={a} {...p} />;
             case 'flick':
               return <FlickPad key={a} {...p} />;
             case 'drink':

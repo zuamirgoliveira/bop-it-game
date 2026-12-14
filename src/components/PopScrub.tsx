@@ -1,0 +1,179 @@
+import { useEffect, useRef, useState } from 'react';
+import type { PieceProps } from './TouchExtras';
+
+const POP_TAPS = 3;
+const POP_GAP_MS = 1200;
+
+/**
+ * Estoura!: 3 toques no balão, com até 1,2 s entre eles.
+ * O balão cresce a cada toque e estoura no terceiro, soltando confete.
+ */
+export function BalloonPop({ onAct, active }: PieceProps) {
+  const st = useRef({ taps: 0, last: -Infinity });
+  const [taps, setTaps] = useState(0);
+  const [popped, setPopped] = useState(0);
+  const resetTimer = useRef<number>();
+
+  useEffect(() => () => clearTimeout(resetTimer.current), []);
+
+  return (
+    <div className={`piece pop ${active ? 'active' : ''}`}>
+      <button
+        className="balloon-pad"
+        onPointerDown={(e) => {
+          e.preventDefault();
+          const s = st.current;
+          if (e.timeStamp - s.last > POP_GAP_MS) s.taps = 0; // demorou: começa de novo
+          s.last = e.timeStamp;
+          s.taps++;
+          clearTimeout(resetTimer.current);
+          if (s.taps >= POP_TAPS) {
+            s.taps = 0;
+            setTaps(0);
+            setPopped((n) => n + 1);
+            onAct();
+            return;
+          }
+          setTaps(s.taps);
+          // murcha de volta se parar de tocar
+          resetTimer.current = window.setTimeout(() => {
+            s.taps = 0;
+            setTaps(0);
+          }, POP_GAP_MS);
+        }}
+        aria-label="Estoura"
+      >
+        {popped > 0 && (
+          <span className="confetti" key={popped}>
+            {Array.from({ length: 10 }, (_, i) => (
+              <i key={i} style={{ ['--a' as string]: `${i * 36}deg` }} />
+            ))}
+          </span>
+        )}
+        <span className="balloon" key={`b${popped}`} style={{ transform: `scale(${1 + taps * 0.22})` }}>
+          🎈
+        </span>
+        <span className="pop-hint">{taps > 0 ? `${POP_TAPS - taps}!` : '3×'}</span>
+      </button>
+      <span className="label">ESTOURA</span>
+    </div>
+  );
+}
+
+const SCRUB_COLS = 8;
+const SCRUB_ROWS = 6;
+const SCRUB_DONE = 0.6;
+const BRUSH_PX = 22;
+const PICTURES = ['🌈', '⭐', '🐶', '🚀', '🦄', '🍦'];
+
+/**
+ * Limpa!: esfregar a janela suja. A sujeira some onde o dedo passa (canvas)
+ * e conta quando 60% da janela estiver limpa; depois suja de novo.
+ */
+export function ScrubWindow({ onAct, active }: PieceProps) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const cleaned = useRef(new Set<number>());
+  const last = useRef<{ x: number; y: number } | null>(null);
+  /** Travada entre o acerto e a sujeira nova: evita contar a mesma janela várias vezes. */
+  const locked = useRef(false);
+  const [pct, setPct] = useState(0);
+  const [round, setRound] = useState(0);
+  const [shine, setShine] = useState(false);
+
+  // pinta a sujeira (a cada rodada)
+  useEffect(() => {
+    const c = canvas.current;
+    if (!c) return;
+    const dpr = window.devicePixelRatio || 1;
+    c.width = c.clientWidth * dpr;
+    c.height = c.clientHeight * dpr;
+    const ctx = c.getContext('2d')!;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#7a6a55';
+    ctx.fillRect(0, 0, c.width, c.height);
+    for (let i = 0; i < 40; i++) {
+      ctx.fillStyle = i % 2 ? 'rgba(60,45,30,0.55)' : 'rgba(150,130,100,0.5)';
+      ctx.beginPath();
+      ctx.arc(Math.random() * c.width, Math.random() * c.height, (6 + Math.random() * 14) * dpr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    cleaned.current.clear();
+    setPct(0);
+    locked.current = false;
+  }, [round]);
+
+  const scrub = (clientX: number, clientY: number) => {
+    if (locked.current) return;
+    const c = canvas.current!;
+    const r = c.getBoundingClientRect();
+    const x = clientX - r.left;
+    const y = clientY - r.top;
+    const dpr = c.width / r.width;
+    const ctx = c.getContext('2d')!;
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = BRUSH_PX * 2 * dpr;
+    ctx.beginPath();
+    const from = last.current ?? { x, y };
+    ctx.moveTo(from.x * dpr, from.y * dpr);
+    ctx.lineTo(x * dpr + 0.01, y * dpr);
+    ctx.stroke();
+    last.current = { x, y };
+
+    // marca as células da grade cobertas pelo pincel (sem ler pixels)
+    const cw = r.width / SCRUB_COLS;
+    const ch = r.height / SCRUB_ROWS;
+    for (let row = 0; row < SCRUB_ROWS; row++)
+      for (let col = 0; col < SCRUB_COLS; col++) {
+        const cx = (col + 0.5) * cw;
+        const cy = (row + 0.5) * ch;
+        if (distToSegment(cx, cy, from.x, from.y, x, y) <= BRUSH_PX) cleaned.current.add(row * SCRUB_COLS + col);
+      }
+    const p = cleaned.current.size / (SCRUB_COLS * SCRUB_ROWS);
+    setPct(p);
+    if (p >= SCRUB_DONE) {
+      locked.current = true;
+      last.current = null;
+      cleaned.current.clear();
+      setShine(true);
+      onAct();
+      setTimeout(() => {
+        setShine(false);
+        setRound((n) => n + 1);
+      }, 600);
+    }
+  };
+
+  return (
+    <div className={`piece scrub ${active ? 'active' : ''}`}>
+      <div
+        className={`window ${shine ? 'shine' : ''}`}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          last.current = null;
+          scrub(e.clientX, e.clientY);
+        }}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) scrub(e.clientX, e.clientY);
+        }}
+        onPointerUp={() => (last.current = null)}
+        aria-label="Limpa"
+      >
+        <span className="window-picture">{PICTURES[round % PICTURES.length]}</span>
+        <canvas ref={canvas} className="dirt" />
+        <span className="scrub-bar">
+          <span style={{ width: `${Math.min(1, pct / SCRUB_DONE) * 100}%` }} />
+        </span>
+      </div>
+      <span className="label">LIMPA</span>
+    </div>
+  );
+}
+
+function distToSegment(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2)) : 0;
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}

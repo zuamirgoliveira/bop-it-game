@@ -1,4 +1,4 @@
-import { Action, ALL_ACTIONS, CLASSIC_POOL, actionModePool, isMotion } from './actions';
+import { Action, ALL_ACTIONS, CLASSIC_POOL, actionModePool, createUnlockOrder, isMotion } from './actions';
 import { MotionTracker } from './motion';
 import { MicMeter } from './mic';
 import { loadVoices } from './voices';
@@ -84,7 +84,11 @@ export class Runner {
     this.requestWakeLock();
 
     this.stopTimer();
-    this.game = new Game(mode === 'acao' ? { ...KIDS_CONFIG, pool: actionModePool } : KIDS_CONFIG);
+    // modo Ação: ordem de liberação nova a cada partida (fáceis primeiro)
+    const order = createUnlockOrder();
+    this.game = new Game(
+      mode === 'acao' ? { ...KIDS_CONFIG, pool: (score) => actionModePool(score, order) } : KIDS_CONFIG,
+    );
     this.game.start(this.audio!.now + 0.15);
     this.visual = [];
     this.set({
