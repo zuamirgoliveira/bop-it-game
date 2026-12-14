@@ -1,6 +1,10 @@
 // Gera os ícones PNG do PWA sem dependências (desenho procedural + zlib).
 // Desenho "Bate!": botão vermelho com "!" branco sobre explosão amarela de impacto.
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
+
+// A versão entra no nome dos arquivos: trocar o desenho exige subir a versão em
+// icon.config.json, senão o Android não atualiza o ícone do app já instalado.
+const { version } = JSON.parse(readFileSync('icon.config.json', 'utf8'));
 import { deflateSync } from 'node:zlib';
 
 const BG = [0x1b, 0x10, 0x33];
@@ -103,7 +107,7 @@ function png(size, scale) {
 }
 
 mkdirSync('public', { recursive: true });
-writeFileSync('public/icon-192.png', png(192, 0.95));
-writeFileSync('public/icon-512.png', png(512, 0.95));
-writeFileSync('public/icon-512-maskable.png', png(512, 0.75));
-console.log('ícones gerados em public/');
+writeFileSync(`public/icon-${version}-192.png`, png(192, 0.95));
+writeFileSync(`public/icon-${version}-512.png`, png(512, 0.95));
+writeFileSync(`public/icon-${version}-512-maskable.png`, png(512, 0.75));
+console.log(`ícones ${version} gerados em public/`);

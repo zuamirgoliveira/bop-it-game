@@ -1,0 +1,252 @@
+# Bate! — jogo de ritmo e reflexo (PWA)
+
+Versão digital, para uso pessoal, de um jogo no estilo **Bop It!**. O jogo dá um comando de voz (ou o som de uma peça) no ritmo de uma batida; o jogador precisa fazer a ação certa antes do prazo. O andamento acelera conforme os acertos, e o primeiro erro encerra a partida.
+
+- **Público:** uma criança de 7 anos. Textos curtos, ícones grandes, gestos tolerantes.
+- **Aparelho-alvo:** tablet **Samsung Galaxy Tab A9**, Android, Chrome. **Não há suporte a iOS** (decisão do dono do projeto: nada de contornos para Safari).
+- **Idioma:** tudo em **português do Brasil**: interface, comentários do código, mensagens de commit.
+- **Produção:** `https://bpit.raiamantasi.com.br` (VPS própria; ver [Deploy](#deploy)).
+
+## Comandos
+
+```bash
+npm run dev       # servidor de desenvolvimento (--host: acessível na rede local)
+npm test          # Vitest (motor, detectores, processamento de voz)
+npm run build     # gera ícones + tsc + build do Vite com service worker
+npm run preview   # serve o build em dist/
+```
+
+`npx tsc -b` verifica tipos de todo o `src/`, **incluindo os testes**.
+
+Pela rede local (`http://`), toque e áudio funcionam, mas **sensores, microfone e instalação como PWA exigem HTTPS**. Para testá-los, use o domínio de produção.
+
+## Stack
+
+- **Vite 5 + React 18 + TypeScript** (strict), sem biblioteca de estado: o React lê o motor via `useSyncExternalStore`.
+- **vite-plugin-pwa** (Workbox, `registerType: 'autoUpdate'`): o app funciona offline e é instalável.
+- **Web Audio API**: todo o áudio é **sintetizado em código**. Não há arquivos de som; a única exceção são as vozes gravadas pelo jogador.
+- **Vitest** para testes do motor, que roda sem navegador.
+- Sem CSS framework: um único [src/styles.css](src/styles.css) com variáveis em `:root`.
+
+## Estrutura
+
+```
+src/
+  main.tsx, App.tsx        # entrada; App alterna as telas (menu, game, tutorial, record, sensors)
+  engine/                  # motor do jogo — TypeScript puro, fora do ciclo do React
+    actions.ts             # catálogo de ações, ordem de liberação, saco embaralhado
+    game.ts                # máquina de estados rítmica (testável com relógio falso)
+    runner.ts              # ponte motor ↔ áudio ↔ sensores ↔ React (singleton `runner`)
+    audio.ts               # AudioEngine: bateria, efeitos de cada peça, voz
+    motion.ts              # detectores de gesto por acelerômetro + MotionTracker
+    mic.ts                 # Grita!: medidor de volume do microfone
+    voices.ts              # gravações de voz: processamento + IndexedDB
+    storage.ts             # recordes e configurações no localStorage
+    *.test.ts              # testes do motor
+  components/
+    Pieces.tsx             # Bate!, Gira!, Puxa! (peças clássicas)
+    TouchExtras.tsx        # Selfie, Martela, Canta, Tacada, Peteleco + MotionCard (cartão de sensor)
+    PopScrub.tsx           # Estoura! (balão) e Limpa! (janela com canvas)
+    SettingsModal.tsx      # modal 🔧: som, atraso, gravar voz, sensores
+  screens/
+    Menu.tsx               # tela inicial: 3 modos + 🎓 Aprender + 🔧
+    GameScreen.tsx         # partida (HUD, comando, tabuleiro de peças, fim de jogo)
+    TutorialScreen.tsx     # 🎓 Aprender: treina cada ação sem tempo nem erro
+    RecordScreen.tsx       # grava a voz do jogador para cada comando
+    SensorsScreen.tsx      # diagnóstico ao vivo dos sensores + gravação de traços JSON
+docs/modo-jogo.md          # especificação dos 4 modos multijogador (ainda não implementados)
+scripts/make-icons.mjs     # gera os PNGs do ícone (desenho procedural, sem dependências)
+icon.config.json           # versão do ícone, usada no nome dos arquivos (ver "Trocar o ícone")
+public/icon-v2.svg         # ícone vetorial (mesmo desenho dos PNGs)
+Dockerfile, nginx.conf     # imagem de produção (build Node → Nginx estático)
+deploy/docker-compose.yml  # serviço na VPS, atrás do Traefik
+.github/workflows/deploy.yml
+```
+
+## Arquitetura do motor
+
+### Princípio: o relógio é o do áudio
+
+Todo tempo do jogo é medido em **segundos de `AudioContext.currentTime`**, nunca com `setTimeout` ou `Date.now()`. Batidas, comandos e prazos são **agendados com antecedência** no relógio de áudio, o que mantém o ritmo estável mesmo se a interface engasgar.
+
+```
+           ┌──────────── Runner (a cada 25 ms) ────────────┐
+           │ game.advance(agoraOuvido, agora + 120 ms)      │
+ Game ───► │   eventos: beat / command / fail               │ ──► AudioEngine (agenda sons no tempo exato)
+ (puro)    │ fila visual: libera o comando na tela          │ ──► snapshot ──► React (useSyncExternalStore)
+           │   quando o som dele é ouvido                   │
+           └────────────────────────────────────────────────┘
+ toque / sensor / microfone ──► runner.input(ação) ──► game.input(ação, agoraOuvido)
+```
+
+- **"Agora ouvido"** (`Runner.heardNow`) = `audio.now − latência de saída − ajuste de atraso do usuário`. Comparar a entrada com esse tempo é o que torna justo o julgamento de "cedo/tarde".
+- O React **nunca** guarda estado do jogo: só lê `runner.getSnapshot()` (pontuação, comando atual, peças visíveis, progresso do gesto, etc.). O snapshot só é trocado em eventos discretos ou, no caso do progresso de gesto, a cada 5%.
+
+### `Game` ([game.ts](src/engine/game.ts))
+
+Máquina de estados `countin → playing → over`, sem dependência de navegador.
+
+- `advance(now, horizon)`: agenda as batidas até `horizon`. Na batida certa, emite o próximo comando e o prazo `deadline = tempo + (windowBeats + extraBeats[ação]) × segundos por batida`. Se `now > deadline`, a partida acaba por **timeout**.
+- `input(action, t)`:
+  - antes do comando ser ouvido → **early** (erro);
+  - ação diferente da pedida → **wrong** (erro);
+  - certa → acerto, `score++`; a cada `hitsPerStep` acertos, o BPM sobe.
+- Toques durante a contagem inicial são ignorados.
+- `KIDS_CONFIG`: 85 BPM → +5 a cada 5 acertos → teto de 140; janela de 3 batidas; contagem inicial de 4 batidas; ações de sensor ganham +2 batidas, e Limpa!/Grita! +1.
+
+**Escolha do próximo comando** (`Game.pickAction`):
+1. Uma ação **nova** no conjunto em jogo é pedida imediatamente (as 3 primeiras do jogo são sempre Bate!, Gira!, Puxa!). Ao liberar uma ação, o saco é reiniciado.
+2. **Peso da novidade:** nos `BOOST_COMMANDS` (10) comandos seguintes, `BOOST_CHANCE` (30%) de pedir a ação nova **a mais**, sem tirá-la do saco.
+3. Fora isso, **saco embaralhado** (`CommandBag` em [actions.ts](src/engine/actions.ts)): todas as ações em jogo saem uma vez antes de repetir, e nunca a mesma duas vezes seguidas.
+
+O `Game` recebe um `rng` injetável: os testes usam um gerador determinístico.
+
+### `Runner` ([runner.ts](src/engine/runner.ts))
+
+Singleton exportado como `runner`. Responsabilidades:
+- **`start(mode)`** — deve ser chamado **dentro do handler de toque** (política de autoplay). Desbloqueia o áudio, carrega as vozes gravadas, pede o *wake lock* e cria o `Game`. No modo Ação, liga o `MotionTracker`, pede a permissão do microfone e sorteia a ordem de liberação (`createUnlockOrder`).
+- **Agendamento** (`tick` a cada 25 ms, com lookahead de 120 ms): repassa as batidas e os comandos ao `AudioEngine`. No modo **Beat**, o comando é o som da peça; nos outros, a voz.
+- **Fila visual:** o comando só aparece na tela quando seu som é ouvido. Nesse momento, se for ação de sensor, **arma o detector** daquela ação.
+- **`input(action)`**: repassa ao `Game` e toca o efeito de confirmação. Em qualquer resultado (acerto ou erro), desarma os detectores.
+- **Treino** (`practice` / `stopPractice` / `endPractice`): usa os mesmos detectores na tela Aprender, sem `Game`.
+
+### Áudio ([audio.ts](src/engine/audio.ts))
+
+`AudioEngine` sintetiza tudo com osciladores, ruído e envelopes, sempre com tempo absoluto:
+- `beat()`: bumbo nos tempos 1 e 3, caixa nos 2 e 4, chimbal no contratempo; bipes na contagem inicial.
+- `actionSfx(ação, t)`: um som característico por peça (baque, catraca, mola, obturador, balão…). Serve de comando no modo Beat e de confirmação no acerto.
+- `fail`, `speedup`, `fanfare` (novo recorde).
+- `voice(ação, t)`: usa a gravação do jogador (`voices[ação]`, um `AudioBuffer`, cravada no tempo). Sem gravação, cai na voz sintética do Android (`speechSynthesis`), que tem atraso.
+
+### Gestos por sensor ([motion.ts](src/engine/motion.ts)) e microfone ([mic.ts](src/engine/mic.ts))
+
+- **Só acelerômetro** (`accelerationIncludingGravity`; `acceleration` quando o aparelho fornece). O Tab A9 também tem giroscópio, mas ele ainda não é usado.
+- `MotionTracker` separa a gravidade com um filtro passa-baixa (τ = 0,1 s) e alimenta **apenas o detector armado**.
+- Cada detector compara as leituras com a gravidade **no instante em que o comando soou** (`base`). Por isso funciona em qualquer orientação do tablet.
+
+| Ação | Detector | Regra |
+|---|---|---|
+| Bebe! | `DrinkDetector` | inclinar ≥ 40° a partir da base e segurar 200 ms |
+| Atende! | `AnswerDetector` | girar ≥ 40° no plano da tela (como volante) e segurar 200 ms; não funciona com o tablet deitado |
+| Nina! | `CradleDetector` | 2 trocas de direção do balanço, cada uma voltando ≥ 10° do ponto mais alto; independe do centro |
+| Serra! | `SawDetector` | 4 trocas de sentido com aceleração linear ≥ 3,5 m/s² em até 1,5 s |
+| Grita! | `ShoutDetector` (`MicMeter`) | volume RMS ≥ 0,1 por 150 ms; o microfone só fica aberto enquanto o comando está ativo |
+
+**Regra de ouro: movimento e grito nunca causam erro.** Como só o detector da ação pedida fica armado, mexer o tablet sem querer não faz perder. Já um toque na peça errada é erro.
+
+Todos os limiares são constantes exportadas no topo dos arquivos, pensadas para recalibração com traços reais. A tela Sensores grava esses traços em JSON.
+
+### Vozes ([voices.ts](src/engine/voices.ts))
+
+A gravação na tela [RecordScreen](src/screens/RecordScreen.tsx) captura **PCM cru** com `ScriptProcessorNode`. Não use `MediaRecorder`: decodificar o WebM/Opus dele falhou no aparelho. `processRecording` corta o silêncio inicial (deixando 5 ms de folga), limita a 1,2 s, normaliza para 0,95 e aplica um fade-out. O resultado fica no **IndexedDB** (banco `bopit`, store `voices`, chave = id da ação).
+
+### Persistência ([storage.ts](src/engine/storage.ts))
+
+`localStorage`: `bopit.settings` (`muted`, `latencyMs`) e `bopit.best` (recorde por modo: `vox`, `beat`, `acao`). Todo acesso fica em `try/catch`.
+
+## Modos de jogo
+
+| Modo (`Mode`) | Comando | Peças na tela | Sensores |
+|---|---|---|---|
+| Clássico (`vox`) | voz | Bate!, Gira!, Puxa! | não |
+| Beat (`beat`) | som da peça | as mesmas 3 | não |
+| Ação (`acao`) | voz | **todas as 15**, desde o início | movimento + microfone |
+
+No modo Ação, só as ações **liberadas** são pedidas: as 3 clássicas desde o início e mais uma a cada 10 pontos (`actionModePool`), acumulando até todas aos 120 pontos. **Tocar numa peça ainda não liberada é erro.** A ordem de liberação é sorteada a cada partida dentro de 3 níveis (`EXTRA_TIERS`: fáceis → médias → difíceis).
+
+Os modos multijogador (Revezamento, Cooperativo, Passa!, Duelo) estão especificados em [docs/modo-jogo.md](docs/modo-jogo.md), mas ainda não foram implementados.
+
+## Catálogo de ações
+
+Os ids internos em inglês seguem o Bop It! original; a palavra mostrada é em português.
+
+| id | Comando | Tipo | Gesto |
+|---|---|---|---|
+| `bop` | Bate! | toque | tocar o botão vermelho (dispara no *pointerdown*) |
+| `twist` | Gira! | toque | girar o disco ≥ 40° |
+| `pull` | Puxa! | toque | arrastar a alavanca ≥ 55 px para baixo |
+| `selfie` | Selfie! | toque | tocar a câmera |
+| `pop` | Estoura! | toque | 3 toques no balão (≤ 1,2 s entre eles) |
+| `flick` | Peteleco! | toque | deslizar ≥ 40 px para cima em ≤ 250 ms |
+| `hammer` | Martela! | toque | 2 toques no prego (≤ 0,8 s entre eles) |
+| `sing` | Canta! | toque | segurar o microfone 350 ms |
+| `golf` | Tacada! | toque | puxar o taco ≥ 60 px para a esquerda e **soltar** |
+| `scrub` | Limpa! | toque | esfregar até limpar 60% da janela |
+| `drink` | Bebe! | sensor | ver tabela de detectores |
+| `cradle` | Nina! | sensor | idem |
+| `answer` | Atende! | sensor | idem |
+| `saw` | Serra! | sensor | idem |
+| `shout` | Grita! | microfone | idem |
+
+Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um toque só no prego ou o taco solto antes de armar. Cada peça dá retorno visual **a cada parte do gesto**: dica "2×", "+1!", barra de progresso. Isso é essencial para a criança entender o que fazer.
+
+### Como adicionar uma ação nova
+
+1. **[actions.ts](src/engine/actions.ts):** acrescentar o id ao tipo `Action` e a entrada em `ACTIONS`, com `word`, `icon`, `key` de teste no teclado e `hint` se for de sensor. Depois colocar o id num nível de `EXTRA_TIERS`. A grade da tela tem 15 posições; se passar disso, ajuste o layout `.board.all`.
+2. **[audio.ts](src/engine/audio.ts):** criar um `case` em `actionSfx` com o som da peça.
+3. **Componente da peça** em `components/`, com as props `{ onAct, active }`:
+   - use Pointer Events com `setPointerCapture` (o multitoque funciona sozinho);
+   - dispare `onAct()` **uma vez** por gesto completo;
+   - dê retorno visual a cada etapa do gesto.
+4. **Ligar a peça** no `switch` de [GameScreen.tsx](src/screens/GameScreen.tsx) **e** no de [TutorialScreen.tsx](src/screens/TutorialScreen.tsx), e escrever a instrução em `HOWTO` na tela Aprender.
+5. **Se for de sensor:** criar o detector em `motion.ts` (ou `mic.ts`), registrá-lo em `createDetector` / `isMotion` e dar prazo extra em `KIDS_CONFIG.extraBeats`.
+6. **Estilos** em `styles.css`: `.cmd-<id>` (cor do comando) e o tamanho da peça dentro de `.board.all`.
+7. **Testes:** detectores ganham casos com movimentos simulados em `motion.test.ts`. Se mudar a ordem dos níveis, atualize as expectativas de `actionModePool` em `game.test.ts`.
+
+## Interface
+
+- **Fluxo das telas:** Menu → (Clássico | Beat | Ação) → GameScreen; Menu → 🎓 Aprender; Menu → 🔧 modal → Gravar voz / Sensores.
+- A área de jogo usa `touch-action: none` e `user-select: none`, para arrastar uma peça não rolar a página.
+- **Layout:** com 3 peças, linha deitada ou grade 2×2 em pé. No modo Ação, grade **5×3 deitado / 3×5 em pé**, com o Bate! fixo na célula central (`.board.all`).
+- **Cores:** cada ação tem uma cor própria (`.cmd-<id>`), usada no comando, na peça e na tela Aprender.
+- **Animações:** respeitam `prefers-reduced-motion` onde se repetem. O flash do Selfie! é só na peça, nunca na tela inteira.
+
+### Trocar o ícone
+
+O Android só atualiza o ícone de um app já instalado quando o **manifest muda**. Por isso a versão do ícone entra no nome dos arquivos (`icon-v2-512.png`, `icon-v2.svg`…). Para um desenho novo:
+
+1. altere o desenho em [scripts/make-icons.mjs](scripts/make-icons.mjs) (PNGs) e no SVG;
+2. suba a versão em [icon.config.json](icon.config.json) (`v2` → `v3`) e renomeie o SVG com `git mv public/icon-v2.svg public/icon-v3.svg`;
+3. rode `npm run build`. O manifest, o `index.html` (marcador `%ICON_VERSION%`) e o service worker passam a usar a versão nova.
+
+Os PNGs são gerados no build e **não vão para o git** (`public/icon-*.png` está no `.gitignore`).
+
+## Testes
+
+- `src/engine/*.test.ts`:
+  - **`Game`:** é avançado em passos de 25 ms por um auxiliar `run()` que **para no primeiro comando ou erro**. Sem isso, o auxiliar "engole" os comandos seguintes.
+  - **Sorteio:** testado com o RNG determinístico `seeded()`.
+- **Detectores:** recebem sequências de vetores de gravidade sintéticos (`pitch(d)`, `roll(d)`).
+- **Testar a interface sem o tablet:** dá para tirar prints com o Chrome headless via CDP. Rode `vite preview`, abra o Chrome com `--remote-debugging-port` e use `Input.dispatchMouseEvent` para simular gestos. Use um `--user-data-dir` **novo** a cada rodada, porque o service worker de um perfil reaproveitado serve a versão antiga do app.
+
+## Deploy
+
+**Cada push na `main` faz deploy automático** ([deploy.yml](.github/workflows/deploy.yml)):
+1. `npm ci && npm test`;
+2. build da imagem `bop-it-game:latest` (Node → Nginx);
+3. `docker save | gzip | ssh … docker load` na VPS;
+4. cópia de `deploy/docker-compose.yml` para `/opt/docker/bop-it-game/` e `docker compose up -d`.
+
+- **Secrets do GitHub:** `VPS_SSH_KEY`, `VPS_HOST`, `VPS_USER` (usuário `deploy`).
+- **Na VPS:** Traefik v2.11 na rede Docker `web`, entrypoint `websecure`, certificado `le-dns` (Let's Encrypt via Cloudflare), domínio `bpit.raiamantasi.com.br` (com proxy laranja do Cloudflare). O container é limitado a 64 MB de RAM.
+- **[nginx.conf](nginx.conf):**
+  - envia `Permissions-Policy` liberando acelerômetro, giroscópio, microfone e wake lock;
+  - serve `sw.js`, `index.html` e o manifest sem cache;
+  - serve `/assets/` com cache imutável;
+  - força o `Content-Type` do `manifest.webmanifest`, que o Nginx não conhece.
+- **Atualização no aparelho:** depois de um deploy, o PWA precisa ser **reaberto duas vezes** para pegar a versão nova. Na primeira abertura o service worker baixa; na segunda, ela passa a valer.
+
+## Convenções de trabalho
+
+- **Commit e push só quando o dono do projeto pedir.** Como cada push na `main` vai direto para produção, peça confirmação antes. Mensagens de commit em português, no formato `feat:` / `fix:`.
+- Antes de dar uma mudança por pronta: `npx tsc -b`, `npm test` e `npm run build`.
+- Limiares de gesto e de dificuldade são **estimativas** até serem validadas no tablet. Ao mudá-los, explique ao dono o efeito para a criança.
+- Mantenha os gestos **distintos entre si** e **tolerantes**: o jogador tem 7 anos.
+
+## Riscos conhecidos e pendências
+
+- Limiares de Bebe!, Atende!, Serra! e Grita! ainda não foram calibrados com traços reais do tablet.
+- Abrir o microfone (Grita!) pode baixar o volume da mídia no Android por um instante.
+- Atende! não é detectável com o tablet deitado, porque só o acelerômetro não mede esse giro. Usar o giroscópio resolveria.
+- Vozes gravadas de ações removidas (Penteia!, Chicoteia!) continuam órfãs no IndexedDB, sem efeito no jogo.
+- `npm audit` aponta vulnerabilidades em dependências de desenvolvimento; não foram tratadas.
