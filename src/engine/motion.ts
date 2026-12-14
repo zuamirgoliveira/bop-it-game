@@ -38,9 +38,9 @@ const angleBetween = (a: Vec, b: Vec) => deg(Math.acos(Math.max(-1, Math.min(1, 
 // Limiares (ajustáveis após calibração com traços reais do tablet)
 export const TILT_DEG = 40;
 export const HOLD_MS = 200;
-export const ROCK_OUT_DEG = 15;
-export const ROCK_IN_DEG = 8;
-export const ROCK_CYCLES = 2;
+export const ROCK_START_DEG = 5; // inclinação que define a direção do balanço
+export const ROCK_SWING_DEG = 10; // quanto precisa voltar a partir do extremo
+export const ROCK_REVERSALS = 2; // trocas de direção (= um vai e volta)
 export const SAW_START = 4; // m/s² para definir o eixo da serra
 export const SAW_PEAK = 3.5; // m/s² para contar um vai/vem
 export const SAW_REVERSALS = 4;
@@ -85,21 +85,49 @@ export class AnswerDetector implements Detector {
   }
 }
 
-/** Nina!: balançar devagar — inclinar ≥ 15° e voltar ≤ 8°, duas vezes. */
+/**
+ * Nina!: balançar de um lado para o outro. Conta trocas de direção do balanço:
+ * cada vez que a inclinação volta ≥ 10° a partir do ponto mais alto, é uma troca.
+ * 2 trocas = um vai e volta. Funciona em volta de qualquer centro (o tablet pode
+ * estar torto quando o comando soa).
+ */
 export class CradleDetector implements Detector {
-  private out = false;
-  private cycles = 0;
+  /** Direção do balanço (no espaço da gravidade), definida pelo 1º movimento. */
+  private dir: Vec | null = null;
+  private sign = 0; // sentido atual: +1 ou -1
+  private extreme = 0; // ponto mais alto no sentido atual (graus)
+  private reversals = 0;
   constructor(private base: Vec) {}
-  feed(s: MotionSample) {
-    const a = angleBetween(this.base, s.grav);
-    if (!this.out && a >= ROCK_OUT_DEG) this.out = true;
-    else if (this.out && a <= ROCK_IN_DEG) {
-      this.out = false;
-      this.cycles++;
+
+  /** Inclinação com sinal ao longo da direção do balanço, em graus. */
+  private signed(g: Vec): number {
+    const d: Vec = [g[0] - this.base[0], g[1] - this.base[1], g[2] - this.base[2]];
+    if (!this.dir) {
+      if (angleBetween(this.base, g) < ROCK_START_DEG) return 0;
+      this.dir = norm(d);
     }
+    return deg(Math.asin(Math.max(-1, Math.min(1, dot(d, this.dir)))));
+  }
+
+  feed(s: MotionSample) {
+    const a = this.signed(s.grav);
+    if (this.dir) {
+      if (this.sign === 0) {
+        this.sign = 1;
+        this.extreme = a;
+      } else if ((a - this.extreme) * this.sign > 0) {
+        this.extreme = a; // continua no mesmo sentido: estende o extremo
+      } else if (Math.abs(a - this.extreme) >= ROCK_SWING_DEG) {
+        this.reversals++; // voltou o suficiente: trocou de direção
+        this.sign = -this.sign;
+        this.extreme = a;
+      }
+    }
+    // progresso parcial enquanto avança rumo à próxima troca
+    const partial = this.dir ? Math.min(0.9, Math.abs(a - this.extreme) / ROCK_SWING_DEG) : 0;
     return {
-      progress: Math.min(1, (this.cycles + (this.out ? 0.5 : 0)) / ROCK_CYCLES),
-      done: this.cycles >= ROCK_CYCLES,
+      progress: Math.min(1, (this.reversals + partial * 0.5) / ROCK_REVERSALS),
+      done: this.reversals >= ROCK_REVERSALS,
     };
   }
 }

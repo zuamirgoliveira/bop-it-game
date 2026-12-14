@@ -42,15 +42,28 @@ describe('Atende!', () => {
 });
 
 describe('Nina!', () => {
-  it('dispara com 2 balanços de ida e volta', () => {
-    const swing = [...repeat({ grav: roll(20) }, 10), ...repeat({ grav: roll(0) }, 10)];
-    expect(play(new CradleDetector(roll(0)), [...swing, ...swing]).done).toBe(true);
+  const hold = (d: number, n = 10) => repeat({ grav: roll(d) }, n);
+
+  it('dispara com um vai e volta de um lado ao outro', () => {
+    expect(play(new CradleDetector(roll(0)), [...hold(15), ...hold(-15), ...hold(15)]).done).toBe(true);
   });
-  it('um balanço só não basta', () => {
-    const swing = [...repeat({ grav: roll(20) }, 10), ...repeat({ grav: roll(0) }, 10)];
-    const r = play(new CradleDetector(roll(0)), swing);
+  it('funciona balançando em volta de um centro torto', () => {
+    // o comando soou com o tablet reto, mas ele balança entre 25° e 40°
+    const r = play(new CradleDetector(roll(0)), [...hold(25), ...hold(40), ...hold(25), ...hold(40)]);
+    expect(r.done).toBe(true);
+  });
+  it('uma inclinação só não basta', () => {
+    const r = play(new CradleDetector(roll(0)), hold(30, 40));
     expect(r.done).toBe(false);
-    expect(r.progress).toBe(0.5);
+  });
+  it('ida e volta parcial enche a barra pela metade', () => {
+    const r = play(new CradleDetector(roll(0)), [...hold(20), ...hold(5)]);
+    expect(r.done).toBe(false);
+    expect(r.progress).toBeGreaterThanOrEqual(0.5);
+  });
+  it('ignora tremidinha da mão', () => {
+    const shake = [...hold(3, 3), ...hold(-3, 3)];
+    expect(play(new CradleDetector(roll(0)), repeat(shake, 20).flat()).done).toBe(false);
   });
 });
 
