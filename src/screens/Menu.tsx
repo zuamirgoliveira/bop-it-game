@@ -7,10 +7,12 @@ export function Menu({
   onPlay,
   onSensors,
   onRecord,
+  onTutorial,
 }: {
   onPlay: (m: Mode) => void;
   onSensors: () => void;
   onRecord: () => void;
+  onTutorial: () => void;
 }) {
   const [settings, setSettings] = useState(false);
 
@@ -41,6 +43,10 @@ export function Menu({
           <span className="mode-best">🏆 {getBest('acao')}</span>
         </button>
       </div>
+
+      <button className="learn-btn" onClick={onTutorial}>
+        🎓 Aprender os movimentos
+      </button>
 
       {settings && (
         <SettingsModal onClose={() => setSettings(false)} onRecord={onRecord} onSensors={onSensors} />

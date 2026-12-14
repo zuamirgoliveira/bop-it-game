@@ -866,6 +866,88 @@ select {
   font-size: 1.1rem;
 }
 
+/* ---------- Aprender (tutorial) ---------- */
+.learn-btn {
+  background: var(--bg2);
+  border: 2px solid var(--yellow);
+  color: var(--yellow);
+  border-radius: 999px;
+  padding: 0.8rem 1.6rem;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+.tutorial {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+.tut-hits {
+  font-size: 1.6rem;
+  font-weight: 900;
+}
+.tut-list {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.25rem 1rem 0.75rem;
+  touch-action: pan-x;
+  flex-shrink: 0;
+}
+.tut-chip {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  background: var(--bg2);
+  border: 3px solid transparent;
+  border-radius: 1rem;
+  padding: 0.5rem 0.7rem;
+  font-size: 1.6rem;
+}
+.tut-chip-word {
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.tut-chip.on {
+  border-color: currentColor;
+  background: #3b2a63;
+}
+.tut-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 0 1rem 1rem;
+  text-align: center;
+}
+.tut-word {
+  margin: 0;
+  font-size: clamp(2.5rem, 8vmin, 4rem);
+  font-weight: 900;
+  animation: pop 0.2s ease-out;
+}
+.tut-howto {
+  margin: 0;
+  font-size: clamp(1.1rem, 3vmin, 1.5rem);
+  max-width: 34rem;
+}
+.tut-warn {
+  margin: 0;
+  color: #ff8a80;
+}
+.tut-piece {
+  min-height: 14rem;
+  display: grid;
+  place-items: center;
+}
+
 /* sensores */
 .sensors {
   padding: 0 1rem 1rem;

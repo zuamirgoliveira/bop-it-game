@@ -1,0 +1,164 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ACTIONS, ALL_ACTIONS, Action, isMotion } from '../engine/actions';
+import { runner } from '../engine/runner';
+import { BopButton, PullLever, TwistKnob } from '../components/Pieces';
+import {
+  CombPad, FlickPad, GolfClub, HammerNail, MotionCard, SelfieCamera, SingMic, WhipPad,
+} from '../components/TouchExtras';
+
+/** Como fazer cada ação, em linguagem de criança. */
+const HOWTO: Record<Action, string> = {
+  bop: 'Toque no botão vermelho.',
+  twist: 'Coloque o dedo no disco azul e gire, como uma maçaneta.',
+  pull: 'Segure a bola amarela e puxe para baixo.',
+  selfie: 'Toque na câmera para tirar a foto.',
+  hammer: 'Bata 2 vezes no prego, rapidinho.',
+  flick: 'Dê um peteleco: deslize o dedo rápido para cima.',
+  sing: 'Segure o microfone até a barra encher.',
+  shout: 'Grite bem alto perto do tablet!',
+  golf: 'Arraste o taco para a esquerda até ficar amarelo e solte.',
+  comb: 'Passe o pente de cima para baixo 3 vezes.',
+  whip: 'Faça zigue-zague rápido para os lados.',
+  drink: 'Segure o tablet e incline bastante, como quem bebe de um copo. Segure um pouquinho.',
+  cradle: 'Balance o tablet de um lado para o outro, como quem nina um bebê.',
+  answer: 'Gire o tablet de lado, como um volante, e segure.',
+  saw: 'Sacuda o tablet para frente e para trás com força, como uma serra.',
+};
+
+const usesSensor = (a: Action) => isMotion(a) || a === 'shout';
+
+export function TutorialScreen({ onExit }: { onExit: () => void }) {
+  const [action, setAction] = useState<Action>('bop');
+  const [hits, setHits] = useState(0);
+  const [progress, setProgress] = useState(0);
+  const [sensor, setSensor] = useState(true);
+  const [flash, setFlash] = useState(0);
+  const current = useRef(action);
+  const rearm = useRef<number>();
+
+  const success = useCallback((a: Action) => {
+    if (a !== current.current) return;
+    const audio = runner.audio;
+    audio?.actionSfx(a, audio.now, 0.8);
+    navigator.vibrate?.(40);
+    setHits((h) => h + 1);
+    setFlash((f) => f + 1);
+    setProgress(1);
+    // sensores: rearmar para poder repetir
+    if (usesSensor(a)) {
+      clearTimeout(rearm.current);
+      rearm.current = window.setTimeout(() => arm(a), 700);
+    }
+  }, []);
+
+  const arm = useCallback(
+    (a: Action) => {
+      setProgress(0);
+      if (!usesSensor(a)) return;
+      runner.practice(a, setProgress, () => success(a)).then(() => {
+        // dá tempo de chegar a 1ª leitura do sensor antes de decidir se há sensor
+        setTimeout(() => setSensor(a === 'shout' ? runner.micAvailable : runner.motionAvailable), 600);
+      });
+    },
+    [success],
+  );
+
+  const select = async (a: Action) => {
+    current.current = a;
+    setAction(a);
+    setHits(0);
+    setSensor(true);
+    clearTimeout(rearm.current);
+    runner.stopPractice();
+    const audio = await runner.ensureAudio();
+    audio.voice(a, audio.now + 0.05);
+    arm(a);
+  };
+
+  useEffect(
+    () => () => {
+      clearTimeout(rearm.current);
+      runner.endPractice();
+    },
+    [],
+  );
+
+  const p = { onAct: () => success(action), active: true };
+  const piece = (() => {
+    switch (action) {
+      case 'bop':
+        return <BopButton onBop={p.onAct} active />;
+      case 'twist':
+        return <TwistKnob onTwist={p.onAct} active />;
+      case 'pull':
+        return <PullLever onPull={p.onAct} active />;
+      case 'selfie':
+        return <SelfieCamera {...p} />;
+      case 'hammer':
+        return <HammerNail {...p} />;
+      case 'sing':
+        return <SingMic {...p} />;
+      case 'golf':
+        return <GolfClub {...p} />;
+      case 'whip':
+        return <WhipPad {...p} />;
+      case 'comb':
+        return <CombPad {...p} />;
+      case 'flick':
+        return <FlickPad {...p} />;
+      default:
+        return <MotionCard action={action} {...p} progress={progress} sensor={sensor} />;
+    }
+  })();
+
+  const def = ACTIONS[action];
+
+  return (
+    <main className="tutorial">
+      <header className="hud">
+        <button className="chip" onClick={onExit}>
+          ← Voltar
+        </button>
+        <h2>🎓 Aprender</h2>
+        <span className="tut-hits">✅ {hits}</span>
+      </header>
+
+      <nav className="tut-list" aria-label="Ações">
+        {ALL_ACTIONS.map((a) => (
+          <button
+            key={a}
+            className={`tut-chip cmd-${a} ${a === action ? 'on' : ''}`}
+            onClick={() => select(a)}
+          >
+            <span>{ACTIONS[a].icon}</span>
+            <span className="tut-chip-word">{ACTIONS[a].word}</span>
+          </button>
+        ))}
+      </nav>
+
+      <section className="tut-stage">
+        <h3 className={`tut-word cmd-${action}`} key={`w${flash}`}>
+          {def.icon} {def.word}
+        </h3>
+        <p className="tut-howto">{HOWTO[action]}</p>
+        {usesSensor(action) && !sensor && (
+          <p className="tut-warn">
+            {action === 'shout'
+              ? 'Microfone não permitido: no jogo este cartão vira um botão de toque.'
+              : 'Sensor de movimento indisponível: no jogo este cartão vira um botão de toque.'}
+          </p>
+        )}
+        <div className="tut-piece">{piece}</div>
+        <button
+          className="chip"
+          onClick={async () => {
+            const audio = await runner.ensureAudio();
+            audio.voice(action, audio.now + 0.05);
+          }}
+        >
+          🔊 Ouvir comando
+        </button>
+      </section>
+    </main>
+  );
+}

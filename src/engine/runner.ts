@@ -172,6 +172,37 @@ export class Runner {
     );
   }
 
+  // ---------- treino (tela Aprender): mesmos detectores, sem jogo ----------
+  get motionAvailable() {
+    return this.motion.available;
+  }
+  get micAvailable() {
+    return this.mic.available;
+  }
+
+  /** Arma o detector de sensor/microfone para treinar uma ação, sem tempo nem erro. */
+  async practice(action: Action, onProgress: (p: number) => void, onDone: () => void) {
+    await this.ensureAudio();
+    this.stopPractice();
+    if (isMotion(action)) {
+      this.motion.enable();
+      this.motion.arm(action, onProgress, onDone);
+    } else if (action === 'shout') {
+      await this.mic.requestPermission();
+      this.mic.arm(this.audio!.ctx, onProgress, onDone);
+    }
+  }
+
+  stopPractice() {
+    this.motion.disarm();
+    this.mic.disarm();
+  }
+
+  endPractice() {
+    this.stopPractice();
+    this.motion.disable();
+  }
+
   private armMic() {
     let shown = 0;
     this.mic.arm(
