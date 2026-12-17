@@ -97,7 +97,10 @@ export class CradleDetector implements Detector {
   private sign = 0; // sentido atual: +1 ou -1
   private extreme = 0; // ponto mais alto no sentido atual (graus)
   private reversals = 0;
-  constructor(private base: Vec) {}
+  private base: Vec;
+  constructor(base: Vec) {
+    this.base = norm(base); // a conta abaixo supõe vetor unitário
+  }
 
   /** Inclinação com sinal ao longo da direção do balanço, em graus. */
   private signed(g: Vec): number {
@@ -195,7 +198,8 @@ export class MotionTracker {
   }
 
   arm(action: MotionAction, onProgress: (p: number) => void, onDone: () => void) {
-    this.detector = this.grav ? createDetector(action, this.grav) : null;
+    // a base precisa ser unitária, como as amostras entregues aos detectores
+    this.detector = this.grav ? createDetector(action, norm(this.grav)) : null;
     this.pendingAction = this.grav ? null : action;
     this.onProgress = onProgress;
     this.onDone = onDone;
@@ -232,7 +236,7 @@ export class MotionTracker {
         : [raw[0] - this.grav[0], raw[1] - this.grav[1], raw[2] - this.grav[2]];
 
     if (this.pendingAction) {
-      this.detector = createDetector(this.pendingAction, this.grav);
+      this.detector = createDetector(this.pendingAction, norm(this.grav));
       this.pendingAction = null;
     }
     if (!this.detector) return;

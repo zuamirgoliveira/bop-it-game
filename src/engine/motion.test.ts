@@ -44,6 +44,11 @@ describe('Atende!', () => {
 describe('Nina!', () => {
   const hold = (d: number, n = 10) => repeat({ grav: roll(d) }, n);
 
+  it('aceita base em m/s² (como vem do sensor), sem exigir vetor unitário', () => {
+    const g = roll(0).map((v) => v * 9.81) as Vec;
+    expect(play(new CradleDetector(g), [...hold(15), ...hold(-15), ...hold(15)]).done).toBe(true);
+  });
+
   it('dispara com um vai e volta de um lado ao outro', () => {
     expect(play(new CradleDetector(roll(0)), [...hold(15), ...hold(-15), ...hold(15)]).done).toBe(true);
   });
