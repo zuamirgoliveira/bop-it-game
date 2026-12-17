@@ -42,6 +42,8 @@ src/
     mic.ts                 # Grita!: medidor de volume do microfone
     voices.ts              # gravações de voz: processamento + IndexedDB
     storage.ts             # recordes e configurações no localStorage
+    players.ts             # jogadores do Passa! (nome, cor, avatar, ajuda) no localStorage
+    session.ts             # PassSession: vez, eliminação, melhor de 5 (2 jogadores)
     *.test.ts              # testes do motor
   components/
     Pieces.tsx             # Bate!, Gira!, Puxa! (peças clássicas)
@@ -49,7 +51,8 @@ src/
     PopScrub.tsx           # Estoura! (balão) e Limpa! (janela com canvas)
     SettingsModal.tsx      # modal 🔧: som, atraso, gravar voz, sensores
   screens/
-    Menu.tsx               # tela inicial: 3 modos + 🎓 Aprender + 🔧
+    Menu.tsx               # tela inicial: Clássico, Ação, Passa! + 🎓 Aprender + 🔧
+    PassSetupScreen.tsx    # Passa!: peças (Clássico/Ação) e jogadores
     GameScreen.tsx         # partida (HUD, comando, tabuleiro de peças, fim de jogo)
     TutorialScreen.tsx     # 🎓 Aprender: treina cada ação sem tempo nem erro
     RecordScreen.tsx       # grava a voz do jogador para cada comando
@@ -145,7 +148,7 @@ A gravação na tela [RecordScreen](src/screens/RecordScreen.tsx) captura **PCM 
 
 ### Persistência ([storage.ts](src/engine/storage.ts))
 
-`localStorage`: `bopit.settings` (`muted`, `latencyMs`) e `bopit.best` (recorde por modo: `vox`, `beat`, `acao`). Todo acesso fica em `try/catch`.
+`localStorage`: `bopit.settings` (`muted`, `latencyMs`), `bopit.best` (recorde por modo: `vox`, `beat`, `acao`, `passa`), `bopit.players` e `bopit.passSet` (últimos jogadores e peças do Passa!). Todo acesso fica em `try/catch`.
 
 ## Modos de jogo
 
@@ -154,10 +157,21 @@ A gravação na tela [RecordScreen](src/screens/RecordScreen.tsx) captura **PCM 
 | Clássico (`vox`) | voz | Bate!, Gira!, Puxa! | não |
 | Beat (`beat`) — **oculto no menu até segunda revisão** | som da peça | as mesmas 3 | não |
 | Ação (`acao`) | voz | **todas as 15**, desde o início | movimento + microfone |
+| Passa! (`passa`) | voz | conjunto escolhido (Clássico ou Ação) | se Ação |
 
 No modo Ação, só as ações **liberadas** são pedidas: as 3 clássicas desde o início e mais uma a cada 10 pontos (`UNLOCK_EVERY`, `actionModePool`), acumulando até todas aos 120 pontos. A velocidade usa `ACTION_CONFIG`: +5 BPM a cada **10** acertos (teto aos 110 pontos), para crescer junto com as peças. Peças ainda não liberadas aparecem **apagadas** (`.slot.locked`) e o toque nelas é **ignorado**. A ordem de liberação é sorteada a cada partida dentro de 3 níveis (`EXTRA_TIERS`: fáceis → médias → difíceis).
 
-Os modos multijogador (Revezamento, Cooperativo, Passa!, Duelo) estão especificados em [docs/modo-jogo.md](docs/modo-jogo.md), mas ainda não foram implementados.
+### Passa! (multijogador, um tablet)
+
+Especificação em [docs/modo-jogo.md](docs/modo-jogo.md). Resumo da implementação:
+- **`Game`** com `passEveryBeats: [24, 32]`: depois de N batidas de jogo (a contagem não conta), emite `pass` no próximo tempo 1 livre (`beatIndex % 4 === 0`) e pausa ali mesmo: a música para junto com a voz "Passa!" e o aviso na tela; o apito vem 0,45 s depois (`isPaused`, `pauseEnd`). **Sem a voz gravada**, a voz sintética do Android chega atrasada. `resume(t)` recomeça num compasso inteiro com contagem de 4, no mesmo BPM. `handoff()` pausa na hora (depois de um erro). `setTurnExtraBeats` soma a **ajuda** do jogador da vez ao prazo.
+- **`PassSession`**: 3–4 jogadores = eliminação direta; 2 jogadores = melhor de 5 (`ROUNDS_TO_WIN`), quem perdeu começa a rodada seguinte (rodada nova = `Game` novo, 85 BPM).
+- **`Runner`**: `startPass(players, set)` (dentro do toque), `resume()` (botão "Pronto!", que só aceita toque `READY_DELAY_MS` depois e após o fim do compasso), `restart()`. Status `passing` com `snap.pass` (`PassView`). Sensores desarmados durante a passagem.
+- **Ajuda** (`Help`; no documento, "handicap"): ⚡ sem (0), 🐇 pouca (+1 batida), 🐢 muita (+2).
+- **Voz "Passa!"**: chave `pass` no IndexedDB (`VoiceKey`); aparece na tela de gravação. Apito em `AudioEngine.pass`.
+- Recorde `passa` = acertos somados da partida.
+
+Os outros modos multijogador (Revezamento, Cooperativo, Duelo) seguem só especificados.
 
 ## Catálogo de ações
 
@@ -198,7 +212,7 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
 
 ## Interface
 
-- **Fluxo das telas:** Menu → (Clássico | Ação; Beat oculto) → GameScreen; Menu → 🎓 Aprender; Menu → 🔧 modal → Gravar voz / Sensores.
+- **Fluxo das telas:** Menu → (Clássico | Ação; Beat oculto) → GameScreen; Menu → Passa! → PassSetupScreen → GameScreen (passagem e pódio são sobreposições); Menu → 🎓 Aprender; Menu → 🔧 modal → Gravar voz / Sensores.
 - A área de jogo usa `touch-action: none` e `user-select: none`, para arrastar uma peça não rolar a página.
 - **Layout:** com 3 peças, linha deitada ou grade 2×2 em pé. No modo Ação, grade **5×3 deitado / 3×5 em pé**, com o Bate! fixo na célula central (`.board.all`).
 - **Cores:** cada ação tem uma cor própria (`.cmd-<id>`), usada no comando, na peça e na tela Aprender.

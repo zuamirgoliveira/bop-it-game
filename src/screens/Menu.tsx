@@ -5,11 +5,13 @@ import { SettingsModal } from '../components/SettingsModal';
 
 export function Menu({
   onPlay,
+  onPass,
   onSensors,
   onRecord,
   onTutorial,
 }: {
   onPlay: (m: Mode) => void;
+  onPass: () => void;
   onSensors: () => void;
   onRecord: () => void;
   onTutorial: () => void;
@@ -37,6 +39,11 @@ export function Menu({
           <span className="mode-icon">⚡</span>
           <span className="mode-name">Ação</span>
           <span className="mode-best">🏆 {getBest('acao')}</span>
+        </button>
+        <button className="mode passa" onClick={onPass}>
+          <span className="mode-icon">👥</span>
+          <span className="mode-name">Passa!</span>
+          <span className="mode-best">2 a 4 jogadores</span>
         </button>
       </div>
 

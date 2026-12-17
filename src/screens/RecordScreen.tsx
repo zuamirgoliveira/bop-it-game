@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ACTIONS, ALL_ACTIONS, Action } from '../engine/actions';
+import { ACTIONS, VOICE_KEYS, VoiceKey, voiceWord } from '../engine/actions';
 import { runner } from '../engine/runner';
 import { deleteVoice, getVoice, processRecording, saveVoice, toBuffer } from '../engine/voices';
 
@@ -8,8 +8,8 @@ const MAX_MS = 2000;
 type State = 'idle' | 'recording' | 'processing';
 
 export function RecordScreen({ onExit }: { onExit: () => void }) {
-  const [has, setHas] = useState<Partial<Record<Action, boolean>>>({});
-  const [busy, setBusy] = useState<{ action: Action; state: State } | null>(null);
+  const [has, setHas] = useState<Partial<Record<VoiceKey, boolean>>>({});
+  const [busy, setBusy] = useState<{ action: VoiceKey; state: State } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const stream = useRef<MediaStream | null>(null);
   /** Função que encerra a gravação em andamento. */
@@ -17,7 +17,7 @@ export function RecordScreen({ onExit }: { onExit: () => void }) {
   const timer = useRef<number>();
 
   useEffect(() => {
-    Promise.all(ALL_ACTIONS.map(async (a) => [a, !!(await getVoice(a))] as const))
+    Promise.all(VOICE_KEYS.map(async (a) => [a, !!(await getVoice(a))] as const))
       .then((pairs) => setHas(Object.fromEntries(pairs)))
       .catch(() => setError('Não foi possível acessar o armazenamento do aparelho.'));
     return () => {
@@ -26,7 +26,7 @@ export function RecordScreen({ onExit }: { onExit: () => void }) {
     };
   }, []);
 
-  async function start(action: Action) {
+  async function start(action: VoiceKey) {
     setError(null);
     const audio = await runner.ensureAudio();
     try {
@@ -86,12 +86,12 @@ export function RecordScreen({ onExit }: { onExit: () => void }) {
     finish?.();
   }
 
-  async function play(action: Action) {
+  async function play(action: VoiceKey) {
     const audio = await runner.ensureAudio();
     if (audio.voices[action]) audio.voice(action, audio.now + 0.02);
   }
 
-  async function remove(action: Action) {
+  async function remove(action: VoiceKey) {
     await deleteVoice(action);
     delete runner.audio?.voices[action];
     setHas((h) => ({ ...h, [action]: false }));
@@ -108,12 +108,12 @@ export function RecordScreen({ onExit }: { onExit: () => void }) {
       <p className="hint">Toque em gravar e fale o comando bem alto e rápido!</p>
 
       <ul className="voice-list">
-        {ALL_ACTIONS.map((a) => {
+        {VOICE_KEYS.map((a) => {
           const rec = busy?.action === a && busy.state === 'recording';
           return (
             <li key={a} className={`voice-row cmd-${a}`}>
               <span className="voice-word">
-                {ACTIONS[a].icon} {ACTIONS[a].word}
+                {a === 'pass' ? '👥' : ACTIONS[a].icon} {voiceWord(a)}
               </span>
               <button
                 className={`rec-btn ${rec ? 'on' : ''}`}

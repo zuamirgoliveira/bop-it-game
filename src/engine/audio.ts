@@ -1,4 +1,4 @@
-import { Action, ACTIONS } from './actions';
+import { Action, ACTIONS, VoiceKey, voiceLang, voiceWord } from './actions';
 
 /**
  * Áudio 100% sintetizado na Web Audio API. Tudo é agendado em tempo absoluto
@@ -202,6 +202,11 @@ export class AudioEngine {
     this.osc(t, 'square', 300, 50, 0.7, this.env(t, 0.15, 0.005, 0.7));
   }
 
+  /** Apito do "Passa!": dois trinados curtos. */
+  pass(t: number) {
+    for (const d of [0, 0.16]) this.osc(t + d, 'sine', 2400, 2900, 0.12, this.env(t + d, 0.22, 0.005, 0.1));
+  }
+
   speedup(t: number) {
     [523, 659, 784].forEach((f, i) =>
       this.osc(t + i * 0.06, 'triangle', f, f, 0.08, this.env(t + i * 0.06, 0.25, 0.002, 0.1)),
@@ -216,10 +221,10 @@ export class AudioEngine {
 
   // ---------- voz ----------
   /** Buffers gravados (futuro: voz do jogador, via IndexedDB). */
-  voices: Partial<Record<Action, AudioBuffer>> = {};
+  voices: Partial<Record<VoiceKey, AudioBuffer>> = {};
 
   /** Toca o comando falado. Usa gravação se existir; senão, voz do Android (com atraso). */
-  voice(action: Action, t: number) {
+  voice(action: VoiceKey, t: number) {
     const buf = this.voices[action];
     if (buf) {
       const s = this.ctx.createBufferSource();
@@ -231,8 +236,8 @@ export class AudioEngine {
     if (this.muted || !('speechSynthesis' in window)) return;
     const delay = Math.max(0, (t - this.now) * 1000 - 120); // compensa parte da latência do TTS
     setTimeout(() => {
-      const u = new SpeechSynthesisUtterance(ACTIONS[action].word.replace('!', ''));
-      u.lang = ACTIONS[action].lang ?? 'pt-BR';
+      const u = new SpeechSynthesisUtterance(voiceWord(action).replace('!', ''));
+      u.lang = voiceLang(action) ?? 'pt-BR';
       u.rate = 1.4;
       speechSynthesis.cancel();
       speechSynthesis.speak(u);

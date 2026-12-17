@@ -1,4 +1,4 @@
-import { Action } from './actions';
+import { VoiceKey } from './actions';
 
 /** Gravação processada: PCM mono pronto para virar AudioBuffer. */
 export interface Recording {
@@ -27,9 +27,9 @@ async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReq
   });
 }
 
-export const saveVoice = (a: Action, r: Recording) => tx('readwrite', (s) => s.put(r, a));
-export const deleteVoice = (a: Action) => tx('readwrite', (s) => s.delete(a));
-export const getVoice = (a: Action) => tx<Recording | undefined>('readonly', (s) => s.get(a));
+export const saveVoice = (a: VoiceKey, r: Recording) => tx('readwrite', (s) => s.put(r, a));
+export const deleteVoice = (a: VoiceKey) => tx('readwrite', (s) => s.delete(a));
+export const getVoice = (a: VoiceKey) => tx<Recording | undefined>('readonly', (s) => s.get(a));
 
 export function toBuffer(ctx: BaseAudioContext, r: Recording): AudioBuffer {
   const buf = ctx.createBuffer(1, r.pcm.length, r.sampleRate);
@@ -38,8 +38,8 @@ export function toBuffer(ctx: BaseAudioContext, r: Recording): AudioBuffer {
 }
 
 /** Carrega todas as gravações existentes como AudioBuffers. */
-export async function loadVoices(ctx: BaseAudioContext, actions: Action[]) {
-  const out: Partial<Record<Action, AudioBuffer>> = {};
+export async function loadVoices(ctx: BaseAudioContext, actions: VoiceKey[]) {
+  const out: Partial<Record<VoiceKey, AudioBuffer>> = {};
   try {
     for (const a of actions) {
       const r = await getVoice(a);

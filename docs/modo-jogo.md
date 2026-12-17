@@ -139,8 +139,9 @@ Também usa o **mesmo `Game`** do solo: há um comando ativo por vez e qualquer 
 ### Como se joga
 
 1. Uma única partida, com **um tablet passado de mão em mão**, de 2 a 4 jogadores, na ordem da tela de jogadores.
-2. A cada **5 a 8 acertos** (sorteado a cada vez, para ninguém prever), o jogo diz **"Passa!"**: apito curto e voz, sempre no **tempo 1 de um compasso**.
-3. O compasso termina, a batida **pausa** e a tela mostra **"Passa para 🦊 Ana!"**, com o avatar grande na cor dela.
+2. Depois de **24 a 32 batidas de jogo** (sorteado a cada vez, para ninguém prever; a contagem de entrada não conta), o jogo diz **"Passa!"**: apito curto e voz, sempre no **tempo 1 de um compasso**.
+   - É **por tempo, não por acertos**: a vez dura parecido a partida inteira (~17–23 s a 85 BPM). Quando a música acelera, cabem mais acertos na vez, em vez de ela encolher; quem responde mais devagar faz menos acertos, mas fica o mesmo tempo com o tablet.
+3. A música **para no próprio tempo 1**, junto com a voz, e a tela mostra **"Passa para 🦊 Ana!"**, com o avatar grande na cor dela.
 4. Quem recebe o tablet toca em **"Pronto!"**. Há uma contagem de 4 batidas, e a partida continua **no mesmo BPM** em que estava.
 5. **Eliminação direta:** quem erra sai, e o tablet vai para o próximo jogador que ainda está no jogo. Vence **o último que sobrar**.
    - **Com 2 jogadores**, um erro decide a rodada. A partida é **melhor de 5** (vence quem ganhar 3 rodadas). Cada rodada recomeça em 85 BPM, e quem perdeu a anterior começa a próxima.
@@ -178,13 +179,13 @@ Exemplo a 120 BPM: janela normal de 1,5 s; com "forte", 2,5 s. Esse prazo soma c
 
 - É o modo social do Bop It original.
 - Funciona com **todas** as ações, inclusive movimento e grito.
-- Ninguém fica muito tempo parado, porque o tablet circula (uma vez dura uns 15 a 25 s).
+- Ninguém fica muito tempo parado, porque o tablet circula (uma vez dura uns 17 a 23 s no começo).
 
 ### Implementação
 
 Este modo exige mudanças no motor:
 
-- **Novo evento `pass` no `Game`:** depois de N acertos, em vez de sortear uma ação, o jogo emite `{ type: 'pass', time }`, alinhado ao próximo tempo 1 do compasso (`beatIndex % 4 === 0`).
+- **Novo evento `pass` no `Game`:** depois de N batidas de jogo (`passEveryBeats`), em vez de sortear uma ação, o jogo emite `{ type: 'pass', time }`, alinhado ao próximo tempo 1 do compasso (`beatIndex % 4 === 0`).
 - **Pausa e retomada no `Game`:**
 
 ```ts
@@ -196,7 +197,7 @@ setTurnExtraBeats(beats: number): void;
 
 - **Controlador `PassSession`** (`src/engine/session.ts`, junto do `RelaySession`):
   - ordem dos jogadores, quem está na vez e quem foi eliminado;
-  - sorteia o próximo N (5 a 8) com o `rng` injetável;
+  - (o sorteio das 24 a 32 batidas fica no `Game`, com o `rng` injetável);
   - pontuação individual por vez;
   - em `fail`: elimina quem errou; se sobrar 1, fim da rodada. Com 2 jogadores, conta a rodada no melhor de 5 e recomeça com um `Game` novo.
 - **Runner:**
@@ -206,7 +207,7 @@ setTurnExtraBeats(beats: number): void;
 - **Telas:** `PassScreen` (passagem, com o botão "Pronto!") e o `PodiumScreen` comum.
 - **Voz:** "Passa!" entra na lista da tela de gravação. O nome do próximo jogador aparece **escrito e com o avatar**; nome falado só se for gravado na tela de jogadores (a voz sintética do Android atrasa).
 - **Testes:**
-  - o evento `pass` sai depois de N acertos, num tempo 1;
+  - o evento `pass` sai depois de 24 a 32 batidas de jogo, num tempo 1;
   - `pause`/`resume` mantém o BPM e não estoura prazo durante a pausa;
   - o handicap da vez soma batidas ao prazo e é trocado a cada passagem;
   - a eliminação pula quem já saiu e termina com 1 jogador;
@@ -282,5 +283,5 @@ input(player: 0 | 1, action: Action, t: number): DuelEvent[];
 
 - **Tamanho das peças na tela dividida:** com metade da tela, as peças ficam menores. É preciso testar no Tab A9 se continuam fáceis de acertar para uma criança, em especial as de arrastar (Gira!, Puxa!, Tacada!).
 - **Toque com a palma da mão:** com o tablet na mesa, a mão apoiada pode encostar numa peça. Talvez seja preciso uma margem morta ao redor da divisa entre as metades.
-- **Áudio no Passa!:** a pausa precisa soar natural; por isso o "Passa!" sai num tempo 1 e o compasso termina antes de pausar. Validar no tablet.
+- **Áudio no Passa!:** a música para no tempo 1, junto com a voz e o aviso (tocar o resto do compasso com o aviso já na tela pareceu fora de sincronia). Sem a voz "Passa!" gravada, a voz sintética atrasa: gravar resolve.
 - **Nomes falados:** "Passa para Ana!" exigiria voz sintetizada, com o atraso já conhecido da voz do Android. Uma alternativa é gravar o nome de cada jogador na tela de jogadores, reaproveitando a gravação de voz.

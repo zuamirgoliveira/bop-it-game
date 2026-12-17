@@ -1,16 +1,51 @@
-import { Action, ALL_ACTIONS, CLASSIC_POOL, actionModePool, createUnlockOrder, isMotion } from './actions';
+import { Action, CLASSIC_POOL, VOICE_KEYS, actionModePool, createUnlockOrder, isMotion } from './actions';
+import { HELP, Player } from './players';
+import { PassSession } from './session';
 import { MotionTracker } from './motion';
 import { MicMeter } from './mic';
 import { loadVoices } from './voices';
 import { AudioEngine } from './audio';
-import { ACTION_CONFIG, CLASSIC_CONFIG, FailReason, Game, GameEvent, KIDS_CONFIG } from './game';
+import { ACTION_CONFIG, CLASSIC_CONFIG, FailReason, Game, GameConfig, GameEvent, KIDS_CONFIG } from './game';
 import { getBest, setBest, getSettings } from './storage';
 
-export type Mode = 'vox' | 'beat' | 'acao';
+export type Mode = 'vox' | 'beat' | 'acao' | 'passa';
+/** Conjunto de peças usado no Passa!. */
+export type PieceSet = 'vox' | 'acao';
+
+/** Passa!: depois de 24 a 32 batidas de jogo (sorteado), o tablet troca de mão. */
+export const PASS_EVERY_BEATS: [number, number] = [24, 32];
+/** "Pronto!" só aceita toque depois disto (evita o toque de quem entrega o tablet). */
+export const READY_DELAY_MS = 800;
+/** Depois de um erro, tempo para ver quem saiu antes de liberar o "Pronto!". */
+const OUT_DELAY_MS = 1500;
+
+export interface PassView {
+  players: Player[];
+  /** Quem está (ou vai ficar) com o tablet. */
+  current: string;
+  hits: Record<string, number>;
+  wins: Record<string, number>;
+  out: string[];
+  round: number;
+  duel: boolean;
+  /** Por que a tela de passagem apareceu. */
+  reason: 'start' | 'pass' | 'out' | 'round' | null;
+  /** Quem acabou de sair (3–4) ou perder a rodada (2). */
+  loser?: string;
+  winner?: string;
+  /** Classificação final (ids), só no fim da partida. */
+  ranking?: string[];
+  /** `performance.now()` a partir do qual o "Pronto!" aceita toque. */
+  readyAt: number;
+}
 
 export interface Snapshot {
-  status: 'idle' | 'countin' | 'playing' | 'over';
+  status: 'idle' | 'countin' | 'playing' | 'passing' | 'over';
   mode: Mode;
+  /** Peças em jogo: no Passa! é o conjunto escolhido; nos outros, o próprio modo. */
+  pieceSet: PieceSet;
+  /** Estado do Passa! (null nos modos solo). */
+  pass: PassView | null;
   score: number;
   bpm: number;
   command: Action | null;
@@ -47,10 +82,12 @@ export class Runner {
   private listeners = new Set<() => void>();
   private wakeLock: WakeLockSentinel | null = null;
   snap: Snapshot = {
-    status: 'idle', mode: 'vox', score: 0, bpm: KIDS_CONFIG.startBpm, command: null, pool: CLASSIC_POOL, commandId: 0,
+    status: 'idle', mode: 'vox', pieceSet: 'vox', pass: null, score: 0, bpm: KIDS_CONFIG.startBpm, command: null, pool: CLASSIC_POOL, commandId: 0,
     lastHit: null, hitId: 0, fail: null, best: 0, newRecord: false,
     motionProgress: 0, motionAvailable: false, micAvailable: false,
   };
+  private session: PassSession | null = null;
+  private lastPass: { players: Player[]; set: PieceSet } | null = null;
   private motion = new MotionTracker();
   private mic = new MicMeter();
 
@@ -72,7 +109,7 @@ export class Runner {
     await this.audio.unlock();
     if (!this.voicesLoaded) {
       this.voicesLoaded = true;
-      Object.assign(this.audio.voices, await loadVoices(this.audio.ctx, ALL_ACTIONS));
+      Object.assign(this.audio.voices, await loadVoices(this.audio.ctx, VOICE_KEYS));
     }
     return this.audio;
   }
@@ -91,16 +128,88 @@ export class Runner {
     );
     this.game.start(this.audio!.now + 0.15);
     this.visual = [];
+    this.session = null;
     this.set({
-      status: 'countin', mode, score: 0, bpm: this.game.bpm, command: null, pool: this.game.pool,
+      status: 'countin', mode, pieceSet: mode === 'acao' ? 'acao' : 'vox', pass: null, score: 0, bpm: this.game.bpm, command: null, pool: this.game.pool,
       lastHit: null, fail: null, best: getBest(mode), newRecord: false,
     });
-    if (mode === 'acao') {
+    this.enableSensors(mode === 'acao');
+    this.timer = window.setInterval(this.tick, TICK_MS);
+  }
+
+  private enableSensors(on: boolean) {
+    if (on) {
       this.motion.enable();
       // pede o microfone já no início, para o aviso não aparecer no meio da partida
       this.mic.requestPermission().then(() => this.set({ micAvailable: this.mic.available }));
     } else this.motion.disable();
+  }
+
+  /** "Jogar de novo": repete o último modo (no Passa!, com os mesmos jogadores). */
+  restart() {
+    if (this.snap.mode === 'passa' && this.lastPass) this.startPass(this.lastPass.players, this.lastPass.set);
+    else this.start(this.snap.mode);
+  }
+
+  // ---------- Passa! ----------
+
+  private passConfig(set: PieceSet): GameConfig {
+    const order = createUnlockOrder();
+    const base = set === 'acao' ? { ...ACTION_CONFIG, pool: (score: number) => actionModePool(score, order) } : CLASSIC_CONFIG;
+    return { ...base, passEveryBeats: PASS_EVERY_BEATS };
+  }
+
+  /** Rodada nova: 85 BPM, parada esperando o "Pronto!". */
+  private newPassGame(set: PieceSet) {
+    this.game = new Game(this.passConfig(set));
+    this.game.handoff();
+    this.visual = [];
+  }
+
+  private passView(p: Partial<PassView>): PassView {
+    const ses = this.session!;
+    return {
+      players: ses.players, current: ses.player.id, hits: { ...ses.hits }, wins: { ...ses.wins },
+      out: [...ses.out], round: ses.round, duel: ses.duel, reason: null, readyAt: 0, ...p,
+    };
+  }
+
+  /** Começa o Passa!. Chamar dentro do toque (libera o áudio). */
+  async startPass(players: Player[], set: PieceSet) {
+    await this.ensureAudio();
+    this.audio!.setMuted(getSettings().muted);
+    this.requestWakeLock();
+    this.stopTimer();
+    this.lastPass = { players, set };
+    this.session = new PassSession(players);
+    this.newPassGame(set);
+    this.set({
+      status: 'passing', mode: 'passa', pieceSet: set, score: 0, bpm: this.game!.bpm, command: null,
+      pool: this.game!.pool, lastHit: null, fail: null, best: getBest('passa'), newRecord: false,
+      pass: this.passView({ reason: 'start', readyAt: 0 }),
+    });
+    this.enableSensors(set === 'acao');
     this.timer = window.setInterval(this.tick, TICK_MS);
+  }
+
+  /** "Pronto!": quem está com o tablet confirma e a música volta (no mesmo BPM). */
+  resume() {
+    const g = this.game;
+    const ses = this.session;
+    if (!g || !ses || !this.audio || this.snap.status !== 'passing') return;
+    if (performance.now() < (this.snap.pass?.readyAt ?? 0)) return;
+    this.audio.unlock();
+    g.setTurnExtraBeats(HELP[ses.player.help].extraBeats);
+    g.resume(this.audio.now + 0.15);
+    this.visual = [];
+    this.set({
+      status: 'countin', command: null, bpm: g.bpm, pool: g.pool, fail: null,
+      pass: this.passView({ reason: null }),
+    });
+  }
+
+  private readyIn(ms: number) {
+    return performance.now() + ms;
   }
 
   stop() {
@@ -130,11 +239,16 @@ export class Runner {
     const a = this.audio!;
     switch (e.type) {
       case 'beat':
-        a.beat(e.time, e.index, e.spb, e.index < KIDS_CONFIG.countInBeats);
+        a.beat(e.time, e.index, e.spb, e.countin);
         break;
       case 'command':
         if (this.snap.mode === 'beat') a.actionSfx(e.action, e.time);
         else a.voice(e.action, e.time);
+        break;
+      case 'pass':
+        // voz cravada no tempo 1 (junto com o aviso na tela); apito logo depois, fechando
+        a.voice('pass', e.time);
+        a.pass(e.time + 0.45);
         break;
       case 'fail':
         this.handleFail(e);
@@ -156,6 +270,16 @@ export class Runner {
         });
         if (isMotion(e.action)) this.armMotion(e.action);
         if (e.action === 'shout') this.armMic();
+      } else if (e.type === 'pass' && this.session) {
+        // sensores desarmados: o movimento de entregar o tablet não vira gesto
+        this.motion.disarm();
+        this.mic.disarm();
+        this.session.pass();
+        const waitMeasure = Math.max(0, (this.game!.pauseEnd - heard) * 1000);
+        this.set({
+          status: 'passing', command: null,
+          pass: this.passView({ reason: 'pass', readyAt: this.readyIn(Math.max(READY_DELAY_MS, waitMeasure)) }),
+        });
       }
     }
   }
@@ -222,7 +346,8 @@ export class Runner {
   }
 
   input(action: Action) {
-    if (!this.game || !this.audio || this.snap.status === 'over' || this.snap.status === 'idle') return;
+    const st = this.snap.status;
+    if (!this.game || !this.audio || st === 'over' || st === 'idle' || st === 'passing') return;
     const a = this.audio;
     navigator.vibrate?.(25);
     const events = this.game.input(action, this.heardNow());
@@ -233,9 +358,11 @@ export class Runner {
     for (const e of events) {
       if (e.type === 'hit') {
         a.actionSfx(action, a.now, 0.7);
+        this.session?.hit();
         this.set({
           score: this.game.score, command: null, pool: this.game.pool,
           lastHit: action, hitId: this.snap.hitId + 1,
+          ...(this.session ? { pass: this.passView({ reason: null }) } : {}),
         });
       } else if (e.type === 'speedup') {
         a.speedup(a.now + 0.15);
@@ -247,6 +374,7 @@ export class Runner {
   }
 
   private handleFail(e: Extract<GameEvent, { type: 'fail' }>) {
+    if (this.session) return this.handlePassFail(e);
     const a = this.audio!;
     this.stopTimer();
     this.motion.disarm();
@@ -263,6 +391,46 @@ export class Runner {
       status: 'over', command: null, score,
       fail: { reason: e.reason, expected: e.expected, got: e.got },
       best: Math.max(score, this.snap.best), newRecord,
+    });
+    this.wakeLock?.release().catch(() => {});
+    this.wakeLock = null;
+  }
+
+  /** Passa!: quem errou sai (3–4) ou perde a rodada (2); no fim, o pódio. */
+  private handlePassFail(e: Extract<GameEvent, { type: 'fail' }>) {
+    const a = this.audio!;
+    const ses = this.session!;
+    this.motion.disarm();
+    this.mic.disarm();
+    a.fail(a.now);
+    navigator.vibrate?.([80, 60, 200]);
+    const fail = { reason: e.reason, expected: e.expected, got: e.got };
+    const r = ses.fail();
+    if (r.kind === 'out') {
+      this.game!.handoff(); // segue no mesmo ritmo com o próximo
+      this.set({
+        status: 'passing', command: null, fail,
+        pass: this.passView({ reason: 'out', loser: r.out.id, readyAt: this.readyIn(OUT_DELAY_MS) }),
+      });
+      return;
+    }
+    if (r.kind === 'round') {
+      this.newPassGame(this.snap.pieceSet);
+      this.set({
+        status: 'passing', command: null, fail, score: 0, bpm: this.game!.bpm, pool: this.game!.pool,
+        pass: this.passView({ reason: 'round', loser: r.loser.id, winner: r.winner.id, readyAt: this.readyIn(OUT_DELAY_MS) }),
+      });
+      return;
+    }
+    // fim da partida: recorde = acertos somados de todos
+    this.stopTimer();
+    const total = ses.total;
+    const newRecord = total > 0 && total > this.snap.best;
+    if (newRecord) setBest('passa', total);
+    a.fanfare(a.now + 0.9);
+    this.set({
+      status: 'over', command: null, fail, score: total, best: Math.max(total, this.snap.best), newRecord,
+      pass: this.passView({ winner: r.winner.id, ranking: ses.ranking(r.winner).map((p) => p.id) }),
     });
     this.wakeLock?.release().catch(() => {});
     this.wakeLock = null;

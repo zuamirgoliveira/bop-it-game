@@ -233,3 +233,90 @@ describe('peso da novidade', () => {
     expect(boosted).toBeGreaterThan(others * 1.5);
   });
 });
+
+describe('Passa! (motor)', () => {
+  type Cmd = Extract<GameEvent, { type: 'command' }>;
+  /** Acerta comandos até o jogo emitir `pass`; devolve os eventos e o tempo. */
+  function playUntilPass(g: Game, t0: number, max = 30) {
+    let t = t0;
+    for (let i = 0; i < max; i++) {
+      const ev = runAny(g, t, t + 6);
+      const pass = ev.find((e) => e.type === 'pass');
+      if (pass) return { pass, hits: i, ev };
+      const c = ev.find((e) => e.type === 'command') as Cmd;
+      t = c.time + 0.2;
+      g.input(c.action, t);
+    }
+    throw new Error('sem pass');
+  }
+  /** Como run(), mas também para no `pass`. */
+  function runAny(g: Game, from: number, to: number) {
+    const ev: GameEvent[] = [];
+    for (let t = from; t <= to; t += 0.025) {
+      const step = g.advance(t, t + 0.1);
+      ev.push(...step);
+      if (step.some((e) => e.type === 'command' || e.type === 'fail' || e.type === 'pass')) break;
+    }
+    return ev;
+  }
+
+  it('pede "Passa!" depois de 24 a 32 batidas de jogo, sempre num tempo 1', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const g = new Game({ ...KIDS_CONFIG, passEveryBeats: [24, 32] }, seeded(seed));
+      g.start(0);
+      const { pass, ev } = playUntilPass(g, 0);
+      const beat = ev.filter((e) => e.type === 'beat').at(-1) as Extract<GameEvent, { type: 'beat' }>;
+      expect(beat.time).toBeCloseTo(pass.time);
+      expect(beat.index % 4).toBe(0);
+      // batidas de jogo (sem a contagem) antes do pass: pelo menos 24, e no máximo
+      // 32 + espera do tempo 1 + um comando pendente (folga de 8)
+      const played = beat.index - KIDS_CONFIG.countInBeats;
+      expect(played).toBeGreaterThanOrEqual(24);
+      expect(played).toBeLessThanOrEqual(32 + 8);
+    }
+  });
+
+  it('para no tempo 1 do pass, sem estourar prazo, e ignora toques', () => {
+    const g = new Game({ ...KIDS_CONFIG, passEveryBeats: [8, 8] }, () => 0);
+    g.start(0);
+    const { pass } = playUntilPass(g, 0);
+    const later = run(g, pass.time, pass.time + 30);
+    const beats = later.filter((e) => e.type === 'beat');
+    expect(beats.length).toBe(0); // a batida do pass é a última
+    expect(later.some((e) => e.type === 'fail' || e.type === 'command')).toBe(false);
+    expect(g.isPaused).toBe(true);
+    expect(g.input('bop', pass.time + 5)).toEqual([]);
+  });
+
+  it('retoma no mesmo BPM, com contagem de 4 e prazo extra do jogador', () => {
+    const g = new Game({ ...KIDS_CONFIG, passEveryBeats: [8, 8] }, () => 0);
+    g.start(0);
+    const { pass } = playUntilPass(g, 0);
+    const bpm = g.bpm;
+    run(g, pass.time, pass.time + 10);
+    g.setTurnExtraBeats(2);
+    const t = pass.time + 20;
+    g.resume(t);
+    const ev = run(g, t, t + 10);
+    const countin = ev.filter((e) => e.type === 'beat' && e.countin);
+    expect(countin.length).toBe(4);
+    expect(g.bpm).toBe(bpm);
+    const c = ev.find((e) => e.type === 'command') as Cmd;
+    expect(c.time).toBeCloseTo(t + 4 * g.spb);
+    // janela 3 + 2 de ajuda: não estoura em 4,5 batidas, estoura depois de 5
+    expect(run(g, c.time, c.time + 4.5 * g.spb).some((e) => e.type === 'fail')).toBe(false);
+    expect(run(g, c.time + 4.5 * g.spb, c.time + 5.5 * g.spb).at(-1)).toMatchObject({ type: 'fail', reason: 'timeout' });
+  });
+
+  it('depois de um erro, handoff + resume continua a partida', () => {
+    const g = new Game(KIDS_CONFIG, () => 0);
+    g.start(0);
+    const c = run(g, 0, 4).find((e) => e.type === 'command') as Cmd;
+    g.input('pull', c.time + 0.1); // erro
+    expect(g.status).toBe('over');
+    g.handoff();
+    expect(run(g, c.time, c.time + 10).length).toBe(0);
+    g.resume(c.time + 20);
+    expect(run(g, c.time + 20, c.time + 30).some((e) => e.type === 'command')).toBe(true);
+  });
+});

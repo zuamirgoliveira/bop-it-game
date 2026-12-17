@@ -25,6 +25,11 @@ export const ACTIONS: Record<Action, { word: string; icon: string; key: string[]
   saw: { word: 'Serra!', icon: '🪚', key: ['f'], hint: 'Sacuda pra frente e pra trás!' },
 };
 
+/** Falas que podem ter voz gravada: os comandos e o "Passa!". */
+export type VoiceKey = Action | 'pass';
+export const voiceWord = (k: VoiceKey) => (k === 'pass' ? 'Passa!' : ACTIONS[k].word);
+export const voiceLang = (k: VoiceKey) => (k === 'pass' ? undefined : ACTIONS[k].lang);
+
 export const CLASSIC_POOL: Action[] = ['bop', 'twist', 'pull'];
 
 export const MOTION_ACTIONS: MotionAction[] = ['drink', 'cradle', 'answer', 'saw'];
@@ -44,6 +49,7 @@ export const EXTRA_TIERS: Action[][] = [
 export const EXTRAS: Action[] = EXTRA_TIERS.flat();
 
 export const ALL_ACTIONS: Action[] = [...CLASSIC_POOL, ...EXTRAS];
+export const VOICE_KEYS: VoiceKey[] = [...ALL_ACTIONS, 'pass'];
 
 export const UNLOCK_EVERY = 10;
 

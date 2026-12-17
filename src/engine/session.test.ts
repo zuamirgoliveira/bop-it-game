@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { PassSession, ROUNDS_TO_WIN } from './session';
+import type { Player } from './players';
+
+const mk = (n: number): Player[] =>
+  Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `J${i}`, avatar: '🦁', color: '#fff', help: 'nenhuma' }));
+
+describe('PassSession', () => {
+  it('passa a vez em ordem e volta ao primeiro', () => {
+    const s = new PassSession(mk(3));
+    expect([s.pass().id, s.pass().id, s.pass().id]).toEqual(['p1', 'p2', 'p0']);
+  });
+
+  it('conta acertos de quem está na vez', () => {
+    const s = new PassSession(mk(2));
+    s.hit();
+    s.pass();
+    s.hit();
+    s.hit();
+    expect(s.hits).toEqual({ p0: 1, p1: 2 });
+    expect(s.total).toBe(3);
+  });
+
+  it('3–4 jogadores: quem erra sai, a vez pula quem saiu e o último vence', () => {
+    const s = new PassSession(mk(4));
+    s.pass(); // p1
+    expect(s.fail()).toMatchObject({ kind: 'out', out: { id: 'p1' }, next: { id: 'p2' } });
+    expect(s.pass().id).toBe('p3');
+    expect(s.pass().id).toBe('p0'); // pula p1
+    expect(s.fail()).toMatchObject({ kind: 'out', out: { id: 'p0' }, next: { id: 'p2' } });
+    const r = s.fail(); // p2 sai; sobra p3
+    expect(r).toMatchObject({ kind: 'match', winner: { id: 'p3' } });
+    // ranking: vencedor, depois quem saiu por último
+    expect(s.ranking(mk(4)[3]).map((p) => p.id)).toEqual(['p3', 'p2', 'p0', 'p1']);
+  });
+
+  it('2 jogadores: melhor de 5, quem perde começa a próxima rodada', () => {
+    const s = new PassSession(mk(2));
+    expect(s.fail()).toMatchObject({ kind: 'round', winner: { id: 'p1' }, next: { id: 'p0' } });
+    expect(s.player.id).toBe('p0');
+    s.pass(); // p1 com o tablet
+    expect(s.fail()).toMatchObject({ kind: 'round', winner: { id: 'p0' }, next: { id: 'p1' } });
+    expect(s.round).toBe(3);
+    // p1 perde mais duas: p0 chega a 3
+    s.fail();
+    const r = s.fail();
+    expect(r).toMatchObject({ kind: 'match', winner: { id: 'p0' } });
+    expect(s.wins.p0).toBe(ROUNDS_TO_WIN);
+  });
+});

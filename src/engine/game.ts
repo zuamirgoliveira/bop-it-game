@@ -31,7 +31,17 @@ export interface GameConfig {
    */
   minWindowBeats?: number;
   windowStep?: number;
+  /**
+   * Modo Passa!: depois de N batidas de jogo (sorteado entre min e max; a
+   * contagem de entrada não conta), em vez de um comando o jogo emite `pass`
+   * no próximo tempo 1 livre e pausa ali mesmo (a batida do `pass` é a última). Por batidas, e não
+   * por acertos, a vez dura mais ou menos o mesmo tempo a partida inteira.
+   */
+  passEveryBeats?: [number, number];
 }
+
+/** Batidas por compasso (o "Passa!" sai sempre no tempo 1). */
+export const BEATS_PER_BAR = 4;
 
 export const KIDS_CONFIG: GameConfig = {
   startBpm: 85,
@@ -45,16 +55,17 @@ export const KIDS_CONFIG: GameConfig = {
   extraBeats: { drink: 2, cradle: 2, answer: 2, saw: 2, scrub: 1, shout: 1 },
 };
 
-/** Clássico: depois dos 140 BPM, a janela encolhe de 3 para 2,5 batidas aos poucos. */
 /** Ação: acelera a cada 10 acertos, para a velocidade crescer junto com as peças (teto aos 110 pontos). */
 export const ACTION_CONFIG: GameConfig = { ...KIDS_CONFIG, hitsPerStep: 10 };
 
+/** Clássico: depois dos 140 BPM, a janela encolhe de 3 para 2,5 batidas aos poucos. */
 export const CLASSIC_CONFIG: GameConfig = { ...KIDS_CONFIG, minWindowBeats: 2.5, windowStep: 0.1 };
 
 export type FailReason = 'wrong' | 'timeout' | 'early';
 
 export type GameEvent =
-  | { type: 'beat'; time: number; index: number; spb: number }
+  | { type: 'beat'; time: number; index: number; spb: number; countin: boolean }
+  | { type: 'pass'; time: number }
   | { type: 'command'; time: number; action: Action }
   | { type: 'hit'; time: number; action: Action; reaction: number }
   | { type: 'speedup'; time: number; bpm: number }
@@ -86,6 +97,17 @@ export class Game {
   private boost: { action: Action; left: number } | null = null;
   /** Pedidos com prazo extra que ainda restam a cada ação recém-liberada. */
   private newcomer = new Map<Action, number>();
+  /** Batida em que termina a contagem de entrada atual (muda a cada retomada). */
+  private countInEnd: number;
+  /** Pausado (Passa!): não agenda batidas a partir de `stopBeat`. */
+  private paused = false;
+  private stopBeat = Infinity;
+  /** Tempo (áudio) em que a última batida antes da pausa termina. */
+  pauseEnd = 0;
+  private beatsSincePass = 0;
+  private passTarget = Infinity;
+  /** Prazo extra do jogador da vez (ajuda/handicap), em batidas. */
+  private turnExtra = 0;
 
   constructor(
     private cfg: GameConfig = KIDS_CONFIG,
@@ -93,6 +115,8 @@ export class Game {
   ) {
     this.bpm = cfg.startBpm;
     this.windowBeats = cfg.windowBeats;
+    this.countInEnd = cfg.countInBeats;
+    this.passTarget = this.drawPass();
     this.bag = new CommandBag(rng);
   }
 
@@ -109,9 +133,47 @@ export class Game {
     this.nextBeatTime = t;
   }
 
+  private drawPass() {
+    const r = this.cfg.passEveryBeats;
+    if (!r) return Infinity;
+    return r[0] + Math.floor(this.rng() * (r[1] - r[0] + 1));
+  }
+
+  /** Está parado esperando o próximo jogador (Passa!)? */
+  get isPaused() {
+    return this.paused;
+  }
+
+  /** Para de agendar batidas já (troca de jogador depois de um erro, no Passa!). */
+  handoff() {
+    this.pending = null;
+    this.paused = true;
+    this.stopBeat = this.beatIndex;
+    this.pauseEnd = this.nextBeatTime;
+    this.status = 'countin';
+  }
+
+  /** Retoma em `t` com nova contagem de entrada, no mesmo BPM. */
+  resume(t: number) {
+    this.paused = false;
+    this.stopBeat = Infinity;
+    this.nextBeatTime = t;
+    // recomeça num compasso inteiro: a contagem e o "Passa!" caem no tempo 1
+    this.beatIndex = Math.ceil(this.beatIndex / BEATS_PER_BAR) * BEATS_PER_BAR;
+    this.countInEnd = this.beatIndex + this.cfg.countInBeats;
+    this.lastHit = -Infinity;
+    this.status = 'countin';
+  }
+
+  /** Prazo extra (batidas) em todos os comandos do jogador da vez. */
+  setTurnExtraBeats(beats: number) {
+    this.turnExtra = beats;
+  }
+
   /** Agenda batidas/comandos até `horizon` e verifica estouro de tempo em `now`. */
   advance(now: number, horizon: number): GameEvent[] {
     if (this.status === 'over') return [];
+    if (this.paused && this.beatIndex >= this.stopBeat) return [];
     const out: GameEvent[] = [];
 
     if (this.pending && now > this.pending.deadline) {
@@ -120,18 +182,33 @@ export class Game {
       return out;
     }
 
-    while (this.nextBeatTime < horizon) {
+    while (this.nextBeatTime < horizon && this.beatIndex < this.stopBeat) {
       const time = this.nextBeatTime;
-      out.push({ type: 'beat', time, index: this.beatIndex, spb: this.spb });
+      const countin = this.beatIndex < this.countInEnd;
+      out.push({ type: 'beat', time, index: this.beatIndex, spb: this.spb, countin });
 
       const ready =
+        !this.paused &&
         !this.pending &&
-        this.beatIndex >= this.cfg.countInBeats &&
+        !countin &&
         time >= this.lastHit + this.cfg.minGapBeats * this.spb;
-      if (ready) {
+      if (!countin && !this.paused) this.beatsSincePass++;
+      const passDue = this.beatsSincePass > this.passTarget;
+      if (ready && passDue) {
+        // só no tempo 1: a música para ali mesmo, junto com a voz e o aviso na tela
+        if (this.beatIndex % BEATS_PER_BAR === 0) {
+          this.paused = true;
+          this.status = 'countin'; // toques ignorados até a retomada
+          this.stopBeat = this.beatIndex + 1; // esta batida é a última
+          this.pauseEnd = time + this.spb;
+          this.beatsSincePass = 0;
+          this.passTarget = this.drawPass();
+          out.push({ type: 'pass', time });
+        }
+      } else if (ready) {
         const action = this.pickAction();
         this.history.push(action);
-        let beats = this.windowBeats + (this.cfg.extraBeats?.[action] ?? 0);
+        let beats = this.windowBeats + (this.cfg.extraBeats?.[action] ?? 0) + this.turnExtra;
         const left = this.newcomer.get(action) ?? 0;
         if (left > 0) {
           beats += NEW_ACTION_EXTRA_BEATS;
