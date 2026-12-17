@@ -9,7 +9,7 @@ Este documento descreve os 4 modos multijogador planejados para o **Bate!** e co
 | 🔄 Passa! | tablet passado de mão em mão | todas | uma só partida, jogadores alternam ao ouvir "Passa!"; quem erra sai | médio |
 | ⚔️ Duelo | tablet deitado na mesa | só toque | os dois respondem ao mesmo comando, o mais rápido pontua | alto |
 
-**Ordem sugerida de implementação:** Revezamento → Cooperativo → Passa! → Duelo. Cada modo reaproveita o anterior, e o risco técnico cresce nessa ordem. O Duelo só depois de validar no tablet o tamanho das peças na tela dividida (o Cooperativo já testa isso).
+**Ordem de implementação:** **Passa! primeiro** (decisão do dono do projeto: é o primeiro modo multijogador a ser lançado). Depois, a sugestão é Revezamento → Cooperativo → Duelo. Cada modo reaproveita o anterior, e o risco técnico cresce nessa ordem. O Duelo só depois de validar no tablet o tamanho das peças na tela dividida (o Cooperativo já testa isso).
 
 ---
 
@@ -29,14 +29,15 @@ export interface Player {
   name: string;
   color: string;   // cor do jogador na tela
   avatar: string;  // emoji
-  /** Vantagem para jogadores mais novos (usada no Duelo). */
+  /** Vantagem para jogadores mais novos (prazo extra no Passa! e no Revezamento, atraso do adversário no Duelo). Na tela aparece como "Ajuda". */
   handicap: 'nenhum' | 'leve' | 'forte';
 }
 ```
 
 ### Entrada no menu
 
-- Na tela inicial, um botão **👥 Jogar junto** abaixo dos modos solo. Ele abre a escolha entre os 4 modos e, em seguida, a tela de jogadores.
+- **🔄 Passa! tem card próprio na tela inicial**, ao lado de Clássico e Ação. O toque leva direto à escolha do conjunto de ações e à tela de jogadores.
+- Os outros modos, quando existirem, entram por um botão **👥 Jogar junto** abaixo dos cards.
 - Nos modos de um tablet só (Revezamento e Passa!), o jogador também escolhe o **conjunto de ações**: Clássico ou Ação. (O Beat está oculto até segunda revisão; se voltar, entra aqui também.)
 
 ### Placar e recordes
