@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game, KIDS_CONFIG, GameEvent } from './game';
-import { ALL_ACTIONS, Action, CommandBag, EXTRA_TIERS, actionModePool, createUnlockOrder } from './actions';
-import { BOOST_COMMANDS } from './game';
+import { ALL_ACTIONS, Action, CommandBag, EXTRA_TIERS, UNLOCK_EVERY, actionModePool, createUnlockOrder } from './actions';
+import { ACTION_CONFIG, BOOST_COMMANDS, CLASSIC_CONFIG, NEW_ACTION_EXTRA_BEATS } from './game';
 
 /** Avança o jogo em passos de 25 ms, como o runner real. */
 function run(g: Game, from: number, to: number) {
@@ -80,11 +80,32 @@ describe('modo Ação', () => {
     expect(actionModePool(250)).toEqual(ALL_ACTIONS);
   });
 
-  it('tocar numa peça ainda não liberada é erro', () => {
+  it('tocar numa peça ainda não liberada é ignorado (não é erro)', () => {
     const g = new Game({ ...KIDS_CONFIG, pool: actionModePool }, () => 0);
     g.start(0);
-    const c = run(g, 0, 4).find((e) => e.type === 'command')!;
-    expect(g.input('scrub', c.time + 0.2)[0]).toMatchObject({ type: 'fail', reason: 'wrong', got: 'scrub' });
+    const c = run(g, 0, 4).find((e) => e.type === 'command') as Extract<GameEvent, { type: 'command' }>;
+    expect(g.input('scrub', c.time + 0.2)).toEqual([]);
+    expect(g.status).toBe('playing');
+    expect(g.input(c.action, c.time + 0.3)[0]).toMatchObject({ type: 'hit' });
+  });
+
+  it('dá prazo extra aos primeiros pedidos de uma ação recém-liberada', () => {
+    const g = new Game({ ...KIDS_CONFIG, pool: actionModePool }, () => 0);
+    g.start(0);
+    let t = 0;
+    let c!: Extract<GameEvent, { type: 'command' }>;
+    for (let i = 0; i <= UNLOCK_EVERY; i++) {
+      c = run(g, t, t + 4).find((e) => e.type === 'command') as Extract<GameEvent, { type: 'command' }>;
+      if (i < UNLOCK_EVERY) {
+        t = c.time + 0.2;
+        g.input(c.action, t);
+      }
+    }
+    expect(c.action).toBe('selfie');
+    // selfie normalmente teria 3 batidas; recém-liberada tem 3 + 2
+    const limit = (3 + NEW_ACTION_EXTRA_BEATS) * g.spb;
+    expect(run(g, c.time, c.time + limit - 0.3 * g.spb).some((e) => e.type === 'fail')).toBe(false);
+    expect(run(g, c.time + limit - 0.3 * g.spb, c.time + limit + 0.5 * g.spb).at(-1)).toMatchObject({ type: 'fail', reason: 'timeout' });
   });
 
   it('dá prazo extra às ações de movimento', () => {
@@ -101,14 +122,14 @@ describe('modo Ação', () => {
     g.start(0);
     let t = 0;
     const seq: string[] = [];
-    for (let i = 0; i < 11; i++) {
+    for (let i = 0; i <= UNLOCK_EVERY; i++) {
       const c = run(g, t, t + 4).find((e) => e.type === 'command') as Extract<GameEvent, { type: 'command' }>;
       seq.push(c.action);
       t = c.time + 0.2;
       g.input(c.action, t);
     }
     expect(seq.slice(0, 3)).toEqual(['bop', 'twist', 'pull']);
-    expect(seq[10]).toBe('selfie');
+    expect(seq[UNLOCK_EVERY]).toBe('selfie');
   });
 });
 
@@ -157,23 +178,55 @@ describe('ordem de liberação', () => {
   });
 });
 
+describe('desafio pós-teto (Clássico)', () => {
+  it('no teto de BPM, a janela encolhe até o mínimo', () => {
+    const g = new Game(CLASSIC_CONFIG, () => 0);
+    g.start(0);
+    let t = 0;
+    for (let i = 0; i < 200; i++) {
+      const c = run(g, t, t + 4).find((e) => e.type === 'command') as Extract<GameEvent, { type: 'command' }>;
+      t = c.time + 0.1;
+      g.input(c.action, t);
+      if (i === 54) {
+        expect(g.bpm).toBe(140);
+        expect(g.windowBeats).toBe(3);
+      }
+    }
+    expect(g.windowBeats).toBe(2.5);
+  });
+  it('o modo Ação acelera a cada 10 acertos (teto aos 110) e mantém a janela fixa', () => {
+    const g = new Game(ACTION_CONFIG, () => 0);
+    g.start(0);
+    let t = 0;
+    for (let i = 0; i < 120; i++) {
+      const c = run(g, t, t + 4).find((e) => e.type === 'command') as Extract<GameEvent, { type: 'command' }>;
+      t = c.time + 0.1;
+      g.input(c.action, t);
+      if (i === 39) expect(g.bpm).toBe(105);
+      if (i === 108) expect(g.bpm).toBe(135);
+    }
+    expect(g.bpm).toBe(140);
+    expect(g.windowBeats).toBe(3);
+  });
+});
+
 describe('peso da novidade', () => {
   it('a ação recém-liberada aparece mais que as outras logo depois', () => {
     let boosted = 0;
     let others = 0;
     for (let seed = 1; seed <= 200; seed++) {
-      const g = new Game({ ...KIDS_CONFIG, pool: actionModePool }, seeded(seed));
+      const g = new Game({ ...KIDS_CONFIG, pool: (sc) => actionModePool(sc).slice(0, 4) }, seeded(seed));
       g.start(0);
       let t = 0;
       const seq: string[] = [];
-      for (let i = 0; i < 11 + BOOST_COMMANDS; i++) {
+      for (let i = 0; i < UNLOCK_EVERY + 1 + BOOST_COMMANDS; i++) {
         const c = run(g, t, t + 4).find((e) => e.type === 'command') as Extract<GameEvent, { type: 'command' }>;
         seq.push(c.action);
         t = c.time + 0.2;
         g.input(c.action, t);
       }
-      // aos 10 pontos entra 'selfie'; olha os 10 comandos seguintes
-      const after = seq.slice(11);
+      // entra 'selfie'; olha os comandos seguintes
+      const after = seq.slice(UNLOCK_EVERY + 1);
       boosted += after.filter((a) => a === 'selfie').length;
       others += after.filter((a) => a === 'bop').length;
     }

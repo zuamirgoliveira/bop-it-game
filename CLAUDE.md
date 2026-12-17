@@ -93,6 +93,9 @@ Máquina de estados `countin → playing → over`, sem dependência de navegado
   - certa → acerto, `score++`; a cada `hitsPerStep` acertos, o BPM sobe.
 - Toques durante a contagem inicial são ignorados.
 - `KIDS_CONFIG`: 85 BPM → +5 a cada 5 acertos → teto de 140; janela de 3 batidas; contagem inicial de 4 batidas; ações de sensor ganham +2 batidas, e Limpa!/Grita! +1.
+- `CLASSIC_CONFIG` (Clássico): igual, mas **depois do teto** a janela encolhe 0,1 batida a cada 5 acertos, até 2,5 (`minWindowBeats`/`windowStep`). O modo Ação mantém a janela fixa.
+- **Ação recém-liberada:** os primeiros `NEW_ACTION_REQUESTS` (3) pedidos dela ganham +`NEW_ACTION_EXTRA_BEATS` (2) batidas de prazo.
+- Toque numa ação **fora do conjunto em jogo** é ignorado (não é erro).
 
 **Escolha do próximo comando** (`Game.pickAction`):
 1. Uma ação **nova** no conjunto em jogo é pedida imediatamente (as 3 primeiras do jogo são sempre Bate!, Gira!, Puxa!). Ao liberar uma ação, o saco é reiniciado.
@@ -149,10 +152,10 @@ A gravação na tela [RecordScreen](src/screens/RecordScreen.tsx) captura **PCM 
 | Modo (`Mode`) | Comando | Peças na tela | Sensores |
 |---|---|---|---|
 | Clássico (`vox`) | voz | Bate!, Gira!, Puxa! | não |
-| Beat (`beat`) | som da peça | as mesmas 3 | não |
+| Beat (`beat`) — **oculto no menu até segunda revisão** | som da peça | as mesmas 3 | não |
 | Ação (`acao`) | voz | **todas as 15**, desde o início | movimento + microfone |
 
-No modo Ação, só as ações **liberadas** são pedidas: as 3 clássicas desde o início e mais uma a cada 10 pontos (`actionModePool`), acumulando até todas aos 120 pontos. **Tocar numa peça ainda não liberada é erro.** A ordem de liberação é sorteada a cada partida dentro de 3 níveis (`EXTRA_TIERS`: fáceis → médias → difíceis).
+No modo Ação, só as ações **liberadas** são pedidas: as 3 clássicas desde o início e mais uma a cada 10 pontos (`UNLOCK_EVERY`, `actionModePool`), acumulando até todas aos 120 pontos. A velocidade usa `ACTION_CONFIG`: +5 BPM a cada **10** acertos (teto aos 110 pontos), para crescer junto com as peças. Peças ainda não liberadas aparecem **apagadas** (`.slot.locked`) e o toque nelas é **ignorado**. A ordem de liberação é sorteada a cada partida dentro de 3 níveis (`EXTRA_TIERS`: fáceis → médias → difíceis).
 
 Os modos multijogador (Revezamento, Cooperativo, Passa!, Duelo) estão especificados em [docs/modo-jogo.md](docs/modo-jogo.md), mas ainda não foram implementados.
 
@@ -195,7 +198,7 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
 
 ## Interface
 
-- **Fluxo das telas:** Menu → (Clássico | Beat | Ação) → GameScreen; Menu → 🎓 Aprender; Menu → 🔧 modal → Gravar voz / Sensores.
+- **Fluxo das telas:** Menu → (Clássico | Ação; Beat oculto) → GameScreen; Menu → 🎓 Aprender; Menu → 🔧 modal → Gravar voz / Sensores.
 - A área de jogo usa `touch-action: none` e `user-select: none`, para arrastar uma peça não rolar a página.
 - **Layout:** com 3 peças, linha deitada ou grade 2×2 em pé. No modo Ação, grade **5×3 deitado / 3×5 em pé**, com o Bate! fixo na célula central (`.board.all`).
 - **Cores:** cada ação tem uma cor própria (`.cmd-<id>`), usada no comando, na peça e na tela Aprender.

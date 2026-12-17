@@ -57,6 +57,9 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
       <section className={`board ${s.mode === 'acao' ? 'all' : ''}`}>
         {(s.mode === 'acao' ? ALL_ACTIONS : s.pool).map((a) => {
           const p = { onAct: () => input(a), active: s.command === a };
+          // modo Ação: peça ainda não liberada fica apagada e não reage ao toque
+          const locked = s.mode === 'acao' && !s.pool.includes(a);
+          const piece = (() => {
           switch (a) {
             case 'twist':
               return <TwistKnob key={a} onTwist={p.onAct} active={p.active} />;
@@ -88,6 +91,12 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
             case 'shout':
               return <MotionCard key={a} action={a} {...p} progress={s.motionProgress} sensor={s.micAvailable} />;
           }
+          })();
+          return (
+            <div key={a} className={`slot ${locked ? 'locked' : ''}`} aria-disabled={locked || undefined}>
+              {piece}
+            </div>
+          );
         })}
       </section>
 

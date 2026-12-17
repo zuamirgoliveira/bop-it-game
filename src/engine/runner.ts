@@ -3,7 +3,7 @@ import { MotionTracker } from './motion';
 import { MicMeter } from './mic';
 import { loadVoices } from './voices';
 import { AudioEngine } from './audio';
-import { FailReason, Game, GameEvent, KIDS_CONFIG } from './game';
+import { ACTION_CONFIG, CLASSIC_CONFIG, FailReason, Game, GameEvent, KIDS_CONFIG } from './game';
 import { getBest, setBest, getSettings } from './storage';
 
 export type Mode = 'vox' | 'beat' | 'acao';
@@ -87,7 +87,7 @@ export class Runner {
     // modo Ação: ordem de liberação nova a cada partida (fáceis primeiro)
     const order = createUnlockOrder();
     this.game = new Game(
-      mode === 'acao' ? { ...KIDS_CONFIG, pool: (score) => actionModePool(score, order) } : KIDS_CONFIG,
+      mode === 'acao' ? { ...ACTION_CONFIG, pool: (score) => actionModePool(score, order) } : CLASSIC_CONFIG,
     );
     this.game.start(this.audio!.now + 0.15);
     this.visual = [];
