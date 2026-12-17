@@ -32,11 +32,7 @@ export function Menu({
           <span className="mode-name">Clássico</span>
           <span className="mode-best">🏆 {getBest('vox')}</span>
         </button>
-        <button className="mode beat" onClick={() => onPlay('beat')}>
-          <span className="mode-icon">🥁</span>
-          <span className="mode-name">Beat</span>
-          <span className="mode-best">🏆 {getBest('beat')}</span>
-        </button>
+        {/* Modo Beat oculto até segunda revisão (o código do modo continua no motor). */}
         <button className="mode acao" onClick={() => onPlay('acao')}>
           <span className="mode-icon">⚡</span>
           <span className="mode-name">Ação</span>
