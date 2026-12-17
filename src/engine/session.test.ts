@@ -34,17 +34,22 @@ describe('PassSession', () => {
     expect(s.ranking(mk(4)[3]).map((p) => p.id)).toEqual(['p3', 'p2', 'p0', 'p1']);
   });
 
-  it('2 jogadores: melhor de 5, quem perde começa a próxima rodada', () => {
+  it('2 jogadores: melhor de 5, a próxima rodada começa com quem não errou', () => {
     const s = new PassSession(mk(2));
-    expect(s.fail()).toMatchObject({ kind: 'round', winner: { id: 'p1' }, next: { id: 'p0' } });
-    expect(s.player.id).toBe('p0');
-    s.pass(); // p1 com o tablet
-    expect(s.fail()).toMatchObject({ kind: 'round', winner: { id: 'p0' }, next: { id: 'p1' } });
+    expect(s.fail()).toMatchObject({ kind: 'round', winner: { id: 'p1' }, next: { id: 'p1' } });
+    expect(s.player.id).toBe('p1');
+    s.pass(); // p0 com o tablet
+    expect(s.fail()).toMatchObject({ kind: 'round', winner: { id: 'p1' }, next: { id: 'p1' } });
     expect(s.round).toBe(3);
-    // p1 perde mais duas: p0 chega a 3
-    s.fail();
+    // p1 erra duas vezes seguidas (a vez volta para p0 a cada rodada): p0 chega a 2...
+    expect(s.fail()).toMatchObject({ kind: 'round', winner: { id: 'p0' }, next: { id: 'p0' } });
+    s.pass(); // p1
+    expect(s.fail()).toMatchObject({ kind: 'round', winner: { id: 'p0' }, next: { id: 'p0' } });
+    // ...e p0 vence a 5ª rodada quando p1 erra de novo
+    s.pass(); // p1
     const r = s.fail();
     expect(r).toMatchObject({ kind: 'match', winner: { id: 'p0' } });
     expect(s.wins.p0).toBe(ROUNDS_TO_WIN);
+    expect(s.wins.p1).toBe(2);
   });
 });

@@ -144,7 +144,7 @@ Também usa o **mesmo `Game`** do solo: há um comando ativo por vez e qualquer 
 3. A música **para no próprio tempo 1**, junto com a voz, e a tela mostra **"Passa para 🦊 Ana!"**, com o avatar grande na cor dela.
 4. Quem recebe o tablet toca em **"Pronto!"**. Há uma contagem de 4 batidas, e a partida continua **no mesmo BPM** em que estava.
 5. **Eliminação direta:** quem erra sai, e o tablet vai para o próximo jogador que ainda está no jogo. Vence **o último que sobrar**.
-   - **Com 2 jogadores**, um erro decide a rodada. A partida é **melhor de 5** (vence quem ganhar 3 rodadas). Cada rodada recomeça em 85 BPM, e quem perdeu a anterior começa a próxima.
+   - **Com 2 jogadores**, um erro decide a rodada. A partida é **melhor de 5** (vence quem ganhar 3 rodadas). Cada rodada recomeça em 85 BPM, e a próxima começa com **o outro jogador**, não com quem acabou de errar.
 
 ### Regras de detalhe
 

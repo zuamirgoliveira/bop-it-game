@@ -6,7 +6,7 @@ export const ROUNDS_TO_WIN = 3;
 export type FailOutcome =
   /** 3–4 jogadores: quem errou saiu; o jogo segue com `next`. */
   | { kind: 'out'; out: Player; next: Player }
-  /** 2 jogadores: rodada decidida; a próxima começa com quem perdeu. */
+  /** 2 jogadores: rodada decidida; a próxima começa com o outro jogador (não com quem errou). */
   | { kind: 'round'; winner: Player; loser: Player; next: Player }
   /** Fim da partida. */
   | { kind: 'match'; winner: Player };
@@ -74,8 +74,9 @@ export class PassSession {
       this.wins[winner.id]++;
       if (this.wins[winner.id] >= ROUNDS_TO_WIN) return { kind: 'match', winner };
       this.round++;
-      // quem perdeu começa a próxima rodada (com o ritmo mais lento)
-      return { kind: 'round', winner, loser, next: loser };
+      // a próxima rodada começa com o próximo jogador, não com quem acabou de errar
+      this.current = this.nextAlive();
+      return { kind: 'round', winner, loser, next: this.player };
     }
     this.out.add(loser.id);
     this.outOrder.push(loser.id);

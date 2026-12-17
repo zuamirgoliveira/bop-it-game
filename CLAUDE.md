@@ -165,7 +165,7 @@ No modo Ação, só as ações **liberadas** são pedidas: as 3 clássicas desde
 
 Especificação em [docs/modo-jogo.md](docs/modo-jogo.md). Resumo da implementação:
 - **`Game`** com `passEveryBeats: [24, 32]`: depois de N batidas de jogo (a contagem não conta), emite `pass` no próximo tempo 1 livre (`beatIndex % 4 === 0`) e pausa ali mesmo: a música para junto com a voz "Passa!" e o aviso na tela; o apito vem 0,45 s depois (`isPaused`, `pauseEnd`). **Sem a voz gravada**, a voz sintética do Android chega atrasada. `resume(t)` recomeça num compasso inteiro com contagem de 4, no mesmo BPM. `handoff()` pausa na hora (depois de um erro). `setTurnExtraBeats` soma a **ajuda** do jogador da vez ao prazo.
-- **`PassSession`**: 3–4 jogadores = eliminação direta; 2 jogadores = melhor de 5 (`ROUNDS_TO_WIN`), quem perdeu começa a rodada seguinte (rodada nova = `Game` novo, 85 BPM).
+- **`PassSession`**: 3–4 jogadores = eliminação direta; 2 jogadores = melhor de 5 (`ROUNDS_TO_WIN`), a rodada seguinte começa com o outro jogador (nunca com quem errou) (rodada nova = `Game` novo, 85 BPM).
 - **`Runner`**: `startPass(players, set)` (dentro do toque), `resume()` (botão "Pronto!", que só aceita toque `READY_DELAY_MS` depois e após o fim do compasso), `restart()`. Status `passing` com `snap.pass` (`PassView`). Sensores desarmados durante a passagem.
 - **Ajuda** (`Help`; no documento, "handicap"): ⚡ sem (0), 🐇 pouca (+1 batida), 🐢 muita (+2).
 - **Voz "Passa!"**: chave `pass` no IndexedDB (`VoiceKey`); aparece na tela de gravação. Apito em `AudioEngine.pass`.
