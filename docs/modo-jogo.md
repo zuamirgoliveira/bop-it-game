@@ -6,10 +6,10 @@ Este documento descreve os 4 modos multijogador planejados para o **Bate!** e co
 |---|---|---|---|---|
 | 🏁 Revezamento | um tablet, um jogador por vez | todas | partidas inteiras em sequência, compara pontuação | baixo |
 | 🤝 Cooperativo | tablet deitado na mesa | só toque | time contra o jogo, cada um dono de algumas peças | baixo |
-| 🔄 Passa! | tablet passado de mão em mão | todas | uma só partida, jogadores alternam ao ouvir "Passa!" | médio |
+| 🔄 Passa! | tablet passado de mão em mão | todas | uma só partida, jogadores alternam ao ouvir "Passa!"; quem erra sai | médio |
 | ⚔️ Duelo | tablet deitado na mesa | só toque | os dois respondem ao mesmo comando, o mais rápido pontua | alto |
 
-**Ordem sugerida de implementação:** Revezamento → Cooperativo → Passa! → Duelo. Cada modo reaproveita o anterior, e o risco técnico cresce nessa ordem.
+**Ordem sugerida de implementação:** Revezamento → Cooperativo → Passa! → Duelo. Cada modo reaproveita o anterior, e o risco técnico cresce nessa ordem. O Duelo só depois de validar no tablet o tamanho das peças na tela dividida (o Cooperativo já testa isso).
 
 ---
 
@@ -37,7 +37,7 @@ export interface Player {
 ### Entrada no menu
 
 - Na tela inicial, um botão **👥 Jogar junto** abaixo dos modos solo. Ele abre a escolha entre os 4 modos e, em seguida, a tela de jogadores.
-- Nos modos de um tablet só (Revezamento e Passa!), o jogador também escolhe o **conjunto de ações**: Clássico, Beat ou Ação.
+- Nos modos de um tablet só (Revezamento e Passa!), o jogador também escolhe o **conjunto de ações**: Clássico ou Ação. (O Beat está oculto até segunda revisão; se voltar, entra aqui também.)
 
 ### Placar e recordes
 
@@ -48,7 +48,13 @@ export interface Player {
 
 No **Cooperativo** e no **Duelo** o tablet fica deitado na mesa e é tocado por duas pessoas ao mesmo tempo. Por isso esses modos **usam só ações de toque**. Movimento (Bebe!, Nina!, Atende!, Serra!) e microfone (Grita!) ficam de fora: mexer o tablet atrapalharia o outro jogador, e não haveria como saber quem gritou.
 
-Ações de toque disponíveis: Bate!, Gira!, Puxa!, Selfie!, Martela!, Peteleco!, Canta!, Tacada!, Penteia!, Chicoteia!.
+Ações de toque disponíveis (10): Bate!, Gira!, Puxa!, Selfie!, Estoura!, Peteleco!, Martela!, Canta!, Tacada!, Limpa!.
+
+### Regras herdadas do modo solo
+
+- Peças ainda **não liberadas** ficam apagadas e o toque nelas é **ignorado** (não é erro).
+- Ação recém-liberada ganha **+2 batidas** de prazo nos 3 primeiros pedidos.
+- Velocidade: cada modo diz qual configuração usa (`CLASSIC_CONFIG`: +5 BPM a cada 5 acertos; `ACTION_CONFIG`: +5 BPM a cada 10).
 
 ---
 
@@ -60,6 +66,7 @@ Ações de toque disponíveis: Bate!, Gira!, Puxa!, Selfie!, Martela!, Peteleco!
 2. Ao errar, aparece a tela **"Vez de 🐸 Pedro!"**, e o tablet vai para o próximo jogador.
 3. Quando todos tiverem jogado, aparece o **pódio** com a pontuação de cada um.
 4. Opcional: **melhor de 3 rodadas**, somando os pontos.
+5. **Ritmo inicial por jogador:** cada um pode começar num BPM diferente (ex.: criança 85, adulto 110). Equilibra a disputa e encurta a partida do adulto, para a criança não esperar demais. Usa o campo `handicap` do jogador.
 
 ### Por que é bom
 
@@ -100,8 +107,9 @@ export class RelaySession {
 1. O tablet fica **deitado na mesa**, com um jogador de cada lado. A tela se divide em duas metades, e **a metade de cima fica girada 180°**, de frente para quem está do outro lado.
 2. **Cada jogador é dono de algumas peças.** Exemplo: Bate!, Puxa! e Selfie! do lado do Jogador 1; Gira!, Martela! e Tacada! do lado do Jogador 2.
 3. O jogo dá **um comando por vez**, como no solo. Só quem tem aquela peça pode responder.
-4. A pontuação é **do time**. Se alguém toca numa peça errada (inclusive uma das suas) ou se o tempo acaba, **o time perde**.
-5. A cada 10 pontos, cada lado ganha uma peça nova, como no modo Ação.
+4. A pontuação é **do time**. O time perde se o tempo acaba ou se **o dono da vez** toca a peça errada.
+   - Tocar uma peça própria **na vez do outro** não é erro: só não conta, e a peça mostra um retorno "não é a sua". Criança pequena antecipa, e o modo não deve criar culpado.
+5. A cada 10 pontos entra **uma** peça nova, **alternando o lado** (até 5 por lado, as 10 ações de toque).
 
 ### Por que é bom
 
@@ -119,6 +127,7 @@ Também usa o **mesmo `Game`** do solo: há um comando ativo por vez e qualquer 
   - cada metade renderiza só as peças do seu dono;
   - o *callout* (palavra do comando) aparece nas duas, na cor do dono e com a seta "👉 sua vez" do lado certo.
 - **Multitoque:** as peças já usam Pointer Events com `setPointerCapture`, então dois dedos em peças diferentes funcionam ao mesmo tempo. Basta garantir `touch-action: none` em toda a tela dividida.
+- **Peças com direção na metade girada:** Gira! e Tacada! dependem do sentido do gesto. Com `rotate(180deg)` no contêiner, os eventos chegam em coordenadas de tela; os componentes precisam converter para o referencial da peça (testar no tablet).
 - **Sem sensores nem microfone:** o `MotionTracker` e o `MicMeter` nunca são ligados neste modo.
 - **Testes:** `assignOwners` (equilíbrio e nenhuma peça repetida) e uma partida simulada com o pool cooperativo.
 
@@ -128,44 +137,79 @@ Também usa o **mesmo `Game`** do solo: há um comando ativo por vez e qualquer 
 
 ### Como se joga
 
-1. Uma única partida, com **um tablet passado de mão em mão**.
-2. De tempos em tempos o jogo diz **"Passa!"** (apito curto e voz). A batida **pausa**, e a tela mostra **"Passa para 🦊 Ana!"**.
-3. Quem recebe o tablet toca em **"Pronto!"**. Há uma contagem curta de 4 batidas, e a partida continua **no mesmo ritmo** em que estava.
-4. **Quem erra é eliminado** e o tablet passa adiante. Vence **o último que sobrar**.
-   - Variante para 2 jogadores: errou, o outro ganha 1 ponto e o jogo recomeça; vence quem fizer 5 pontos primeiro.
-5. Frequência do "Passa!": a cada **5 a 8 acertos** (sorteado), para ninguém prever o momento.
+1. Uma única partida, com **um tablet passado de mão em mão**, de 2 a 4 jogadores, na ordem da tela de jogadores.
+2. A cada **5 a 8 acertos** (sorteado a cada vez, para ninguém prever), o jogo diz **"Passa!"**: apito curto e voz, sempre no **tempo 1 de um compasso**.
+3. O compasso termina, a batida **pausa** e a tela mostra **"Passa para 🦊 Ana!"**, com o avatar grande na cor dela.
+4. Quem recebe o tablet toca em **"Pronto!"**. Há uma contagem de 4 batidas, e a partida continua **no mesmo BPM** em que estava.
+5. **Eliminação direta:** quem erra sai, e o tablet vai para o próximo jogador que ainda está no jogo. Vence **o último que sobrar**.
+   - **Com 2 jogadores**, um erro decide a rodada. A partida é **melhor de 5** (vence quem ganhar 3 rodadas). Cada rodada recomeça em 85 BPM, e quem perdeu a anterior começa a próxima.
+
+### Regras de detalhe
+
+| Situação | O que acontece |
+|---|---|
+| Toque durante a tela de passagem ou a contagem | ignorado |
+| Movimento do tablet durante a passagem | ignorado (detectores desarmados) |
+| Erro de quem acabou de receber, ainda na contagem | impossível: toques na contagem são ignorados |
+| Ação liberada no modo Ação | conta pela **pontuação total** do grupo; quem estiver na vez recebe a ação nova, com o prazo extra de ação nova |
+| Pontuação individual | cada jogador soma os acertos feitos na sua vez (aparece no pódio) |
+| Recorde do modo (`passa`) | a pontuação total da partida |
+
+### Equilíbrio criança × adulto: prazo maior por jogador
+
+O **BPM é o mesmo para todos**, no espírito do brinquedo: a música não muda de andamento a cada passagem. O que muda é o **prazo** na vez de cada um, conforme o `handicap` escolhido na tela de jogadores:
+
+| Handicap | Prazo extra em todos os comandos da sua vez |
+|---|---|
+| Nenhum | 0 |
+| Leve | +1 batida |
+| Forte | +2 batidas |
+
+Exemplo a 120 BPM: janela normal de 1,5 s; com "forte", 2,5 s. Esse prazo soma com os que já existem (ação de sensor, ação nova).
+
+### "Pronto!" com toque simples
+
+- O botão ocupa boa parte da tela e é um toque só.
+- Para evitar que o toque de quem **entrega** o tablet já recomece o jogo, o botão só fica ativo **0,8 s** depois que a tela de passagem aparece. Antes disso, ele aparece apagado.
+- Não há limite de tempo para tocar em "Pronto!": a passagem pode demorar o quanto for preciso.
 
 ### Por que é bom
 
 - É o modo social do Bop It original.
 - Funciona com **todas** as ações, inclusive movimento e grito.
-- Ninguém fica muito tempo parado, porque o tablet circula.
+- Ninguém fica muito tempo parado, porque o tablet circula (uma vez dura uns 15 a 25 s).
 
 ### Implementação
 
 Este modo exige mudanças no motor:
 
-- **Novo evento `pass` no `Game`:** depois de N acertos, em vez de sortear uma ação, o jogo emite `{ type: 'pass', time, to: playerId }` no lugar do próximo comando.
+- **Novo evento `pass` no `Game`:** depois de N acertos, em vez de sortear uma ação, o jogo emite `{ type: 'pass', time }`, alinhado ao próximo tempo 1 do compasso (`beatIndex % 4 === 0`).
 - **Pausa e retomada no `Game`:**
 
 ```ts
-pause(): void;            // para de agendar batidas; o prazo do comando é cancelado
-resume(t: number): void;  // reinicia em t com nova contagem de entrada, mantendo o BPM
+pause(): void;            // para de agendar batidas; não há comando pendente nem prazo correndo
+resume(t: number): void;  // reinicia em t com contagem de 4 batidas, mantendo o BPM
+/** Prazo extra do jogador da vez (handicap), somado ao de cada comando. */
+setTurnExtraBeats(beats: number): void;
 ```
 
-- **Controlador `PassSession`:**
-  - guarda a ordem dos jogadores, quem está ativo e quem foi eliminado;
-  - decide o próximo N (5 a 8);
-  - em `fail`, elimina o jogador da vez e passa o tablet; com 1 jogador restante, vai para o pódio.
+- **Controlador `PassSession`** (`src/engine/session.ts`, junto do `RelaySession`):
+  - ordem dos jogadores, quem está na vez e quem foi eliminado;
+  - sorteia o próximo N (5 a 8) com o `rng` injetável;
+  - pontuação individual por vez;
+  - em `fail`: elimina quem errou; se sobrar 1, fim da rodada. Com 2 jogadores, conta a rodada no melhor de 5 e recomeça com um `Game` novo.
 - **Runner:**
-  - ao receber `pass`, toca o apito e a voz, chama `game.pause()` e coloca `status: 'passing'` no snapshot;
-  - o botão "Pronto!" chama `runner.resume()`, que chama `game.resume(audio.now + 0.15)`;
-  - **os sensores ficam desarmados durante a passagem**, para o movimento de entregar o tablet não ser lido como gesto.
-- **Voz:** "Passa!" entra na lista da tela de gravação, para o seu filho gravar também.
+  - ao receber `pass`, toca o apito e a voz, desarma sensores e microfone, chama `game.pause()` e põe `status: 'passing'` (com o próximo jogador) no snapshot;
+  - "Pronto!" chama `runner.resume()`, que aplica o handicap do jogador (`setTurnExtraBeats`) e chama `game.resume(audio.now + 0.15)` dentro do toque;
+  - em erro, mostra **"🐸 Pedro saiu!"** e, se o jogo continua, já vai para a tela de passagem do próximo.
+- **Telas:** `PassScreen` (passagem, com o botão "Pronto!") e o `PodiumScreen` comum.
+- **Voz:** "Passa!" entra na lista da tela de gravação. O nome do próximo jogador aparece **escrito e com o avatar**; nome falado só se for gravado na tela de jogadores (a voz sintética do Android atrasa).
 - **Testes:**
-  - `pause`/`resume` mantém o BPM e não dispara estouro de tempo durante a pausa;
-  - o evento `pass` aparece depois de N acertos;
-  - a eliminação percorre a lista de jogadores na ordem certa.
+  - o evento `pass` sai depois de N acertos, num tempo 1;
+  - `pause`/`resume` mantém o BPM e não estoura prazo durante a pausa;
+  - o handicap da vez soma batidas ao prazo e é trocado a cada passagem;
+  - a eliminação pula quem já saiu e termina com 1 jogador;
+  - com 2 jogadores, o melhor de 5 termina em 3 vitórias.
 
 ---
 
@@ -178,7 +222,7 @@ resume(t: number): void;  // reinicia em t com nova contagem de entrada, mantend
 3. **Quem fizer certo primeiro ganha o ponto.** A peça brilha na cor dele, e o placar e um som de vitória confirmam.
 4. **Peça errada dá ponto para o adversário.** Se o tempo acabar e ninguém acertar, ninguém pontua.
 5. Vence quem fizer **10 pontos** primeiro. O ritmo acelera a cada 5 pontos somados.
-6. Peças por jogador: começa com **3** (Bate!, Gira!, Puxa!) e chega a **5** com o tempo, porque não cabem mais com a tela dividida ao meio.
+6. Peças por jogador: até **5**, só de **toque simples** (Bate!, Selfie!, Martela!, Estoura!, Canta!). Gestos de arrastar (Gira!, Puxa!, Tacada!, Limpa!) ficam de fora: pioram com peças pequenas na metade da tela.
 
 ### Handicap (pai × filho)
 
@@ -187,10 +231,14 @@ Cada jogador escolhe o nível na tela de jogadores:
 | Nível | Efeito |
 |---|---|
 | Nenhum | regras normais |
-| Leve | o acerto do adversário só conta **250 ms** depois do comando |
-| Forte | o acerto do adversário só conta **500 ms** depois do comando, e peça errada desse jogador não dá ponto ao adversário |
+| Leve | o acerto do adversário só conta **400 ms** depois do comando |
+| Forte | o acerto do adversário só conta **800 ms** depois do comando, e peça errada desse jogador não dá ponto ao adversário |
 
 Na prática, o adulto escolhe "nenhum" e dá "forte" à criança. A vantagem é invisível na tela, então a criança sente que ganhou de verdade.
+
+**Por que valores altos:** um adulto reage a um comando falado em ~0,4–0,5 s; uma criança de 7 anos, escolhendo entre peças, em ~0,9–1,2 s (estimativas). Com só 500 ms de vantagem o adulto ainda venceria quase sempre.
+
+**Em aberto — handicap adaptativo ("elástico"):** em vez de fixo, a vantagem cresce enquanto um lado perde por muito e encolhe quando o placar empata. Decidir depois de testar o fixo.
 
 ### Por que é bom
 
@@ -202,7 +250,7 @@ Na prática, o adulto escolhe "nenhum" e dá "forte" à criança. A vantagem é 
 
 É o modo mais trabalhoso, porque o `Game` atual pressupõe **um único jogador por comando**.
 
-- **Nova classe `DuelGame`** (`src/engine/duel.ts`), com o mesmo relógio e as mesmas batidas do `Game`, mas outra regra de resposta:
+- **Nova classe `DuelGame`** (`src/engine/duel.ts`), com o mesmo relógio e as mesmas batidas do `Game`, mas outra regra de resposta. Vale extrair do `Game` a parte comum (agendar batidas e comandos) para não duplicar o relógio:
 
 ```ts
 input(player: 0 | 1, action: Action, t: number): DuelEvent[];
@@ -233,5 +281,5 @@ input(player: 0 | 1, action: Action, t: number): DuelEvent[];
 
 - **Tamanho das peças na tela dividida:** com metade da tela, as peças ficam menores. É preciso testar no Tab A9 se continuam fáceis de acertar para uma criança, em especial as de arrastar (Gira!, Puxa!, Tacada!).
 - **Toque com a palma da mão:** com o tablet na mesa, a mão apoiada pode encostar numa peça. Talvez seja preciso uma margem morta ao redor da divisa entre as metades.
-- **Áudio no Passa!:** a pausa precisa soar natural. Cortar a batida de repente pode parecer erro, então o ideal é terminar o compasso antes de pausar.
+- **Áudio no Passa!:** a pausa precisa soar natural; por isso o "Passa!" sai num tempo 1 e o compasso termina antes de pausar. Validar no tablet.
 - **Nomes falados:** "Passa para Ana!" exigiria voz sintetizada, com o atraso já conhecido da voz do Android. Uma alternativa é gravar o nome de cada jogador na tela de jogadores, reaproveitando a gravação de voz.
