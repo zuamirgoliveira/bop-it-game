@@ -98,7 +98,7 @@ export function RecordScreen({ onExit }: { onExit: () => void }) {
   }
 
   return (
-    <main className="record">
+    <main className="record-screen">
       <header className="hud">
         <button className="chip" onClick={onExit}>
           ← Voltar

@@ -24,6 +24,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SEL = {
   menu: '.menu',
   config: '.tool-btn',
+  gravar: 'texto=Gravar voz',
   aprender: '.learn-btn',
   classico: '.mode.vox',
   acao: '.mode.acao',
@@ -47,6 +48,13 @@ const CENARIOS = {
     await p.tapSel(SEL.config);
     await sleep(300);
     await p.shot(foto('config'));
+  },
+  async gravar(p, foto) {
+    await p.tapSel(SEL.config);
+    await sleep(300);
+    await p.tapSel(SEL.gravar);
+    await sleep(500);
+    await p.shot(foto('gravar'));
   },
   async aprender(p, foto) {
     await p.tapSel(SEL.aprender);
@@ -81,7 +89,8 @@ const CENARIOS = {
 };
 // [cenário, tamanho da tela, sufixo do arquivo]
 const ROTEIRO = [
-  ['menu', DEITADO, ''], ['menu', EM_PE, '-em-pe'], ['config', DEITADO, ''], ['aprender', DEITADO, ''],
+  ['menu', DEITADO, ''], ['menu', EM_PE, '-em-pe'], ['config', DEITADO, ''], ['gravar', DEITADO, ''],
+  ['aprender', DEITADO, ''],
   ['classico', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'], ['passa', DEITADO, ''],
 ];
 
@@ -183,8 +192,12 @@ async function abrirPagina() {
       writeFileSync(arquivo, Buffer.from(r.data, 'base64'));
       console.log('  ', arquivo);
     },
+    // `sel` é um seletor CSS ou `texto=…` (o primeiro botão cujo texto contém aquilo)
     async rect(sel) {
-      const r = await p.eval(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null;
+      const busca = sel.startsWith('texto=')
+        ? `[...document.querySelectorAll('button, [role=button]')].find((b) => b.textContent.includes(${JSON.stringify(sel.slice(6))}))`
+        : `document.querySelector(${JSON.stringify(sel)})`;
+      const r = await p.eval(`(() => { const e = ${busca}; if (!e) return null;
         const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; })()`);
       if (!r) throw new Error(`elemento não encontrado: ${sel}`);
       return r;

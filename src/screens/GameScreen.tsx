@@ -128,7 +128,7 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
                 </div>
               );
             })}
-            {s.newRecord && <p className="record">🎉 Novo recorde: {s.score}!</p>}
+            {s.newRecord && <p className="new-record">🎉 Novo recorde: {s.score}!</p>}
             <div className="row">
               <button className="big" onClick={() => runner.restart()}>
                 Jogar de novo
@@ -149,7 +149,7 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
               {s.fail.reason !== 'early' && s.fail.expected && <strong> {ACTIONS[s.fail.expected].word}</strong>}
             </p>
             <p className="final">{s.score} pontos</p>
-            {s.newRecord && <p className="record">🎉 Novo recorde!</p>}
+            {s.newRecord && <p className="new-record">🎉 Novo recorde!</p>}
             <div className="row">
               <button className="big" onClick={() => runner.restart()}>
                 Jogar de novo

@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 1.1.
+Item 1.3.
 
 ## Itens
 
@@ -36,8 +36,8 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 
 | Item | O que é | Status |
 |---|---|---|
-| 1.1 | Classe própria para a tela Gravar voz (colisão com `.record`) | pendente |
-| 1.2 | Bola do Puxa! redonda | pendente |
+| 1.1 | Classe própria para a tela Gravar voz (colisão com `.record`) | feito |
+| 1.2 | Bola do Puxa! redonda | feito |
 | 1.3 | Contraste: tinta escura nos botões vivos, contornos mais visíveis, sem "🏆 0" | pendente |
 | 1.4 | Texto mínimo de 16 px; dicas que cabem; nome da peça igual ao comando | pendente |
 | 1.5 | Contagem 4-3-2-1, "Mais rápido!" e retorno de acerto | pendente |
@@ -49,7 +49,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 1.11 | Passa!: "Começar!" fixo, ▲▼ maiores, "Tempo extra" com rótulo, nome no pódio | pendente |
 | 1.12 | Confirmar antes de apagar voz; Sensores longe da criança; rótulos atuais | pendente |
 | 1.13 | Cadeado na peça bloqueada e aviso "Peça nova!" | pendente |
-| 1.14 | `prefers-reduced-motion` cobrindo o Grita! e o botão de gravar | pendente |
+| 1.14 | `prefers-reduced-motion` cobrindo o Grita! e o botão de gravar | feito |
 
 ### Fase 2: o jogo se adapta à pessoa
 
@@ -81,6 +81,9 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 ## Decisões tomadas no caminho
 
 - 18/12/2026: a proposta e o mockup foram aprovados pelo dono; o trabalho segue a ordem das fases.
+- 1.1: as duas classes mudaram de nome, `.new-record` (fim de jogo) e `.record-screen` (Gravar voz), para a colisão não voltar.
+- 1.14: a regra de movimento reduzido fica no **fim** do `styles.css`. Toda animação nova que se repete entra nela.
+- Capturas: cenário `gravar` novo; o script aceita `texto=…` como seletor (botão pelo texto).
 
 ## Pendências que dependem do dono
 

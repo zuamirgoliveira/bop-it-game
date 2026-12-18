@@ -354,6 +354,7 @@ select {
   border: 0.4rem solid #b8860b;
   display: flex;
   justify-content: center;
+  align-items: flex-start;
   padding-top: 0.4rem;
 }
 .handle {
@@ -675,10 +676,6 @@ select {
 @keyframes demo-cradle { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
 @keyframes demo-answer { to { transform: rotate(70deg) translateX(0.5rem); } }
 @keyframes demo-saw { from { transform: translateX(-0.6rem); } to { transform: translateX(0.6rem); } }
-@media (prefers-reduced-motion: reduce) {
-  .motion-card .demo { animation: none; }
-}
-
 /* Grita */
 .cmd-shout { color: #ffd54f; }
 .motion-shout { color: #ffd54f; }
@@ -841,7 +838,7 @@ select {
   font-weight: 900;
   margin: 0.5rem 0;
 }
-.record {
+.new-record {
   font-size: 1.8rem;
   color: var(--yellow);
   margin: 0 0 1rem;
@@ -856,7 +853,7 @@ select {
 }
 
 /* gravar voz */
-.record {
+.record-screen {
   padding: 0 1rem 1rem;
   max-width: 48rem;
   margin: 0 auto;
@@ -1247,4 +1244,18 @@ select {
 .podium-pts {
   color: var(--muted);
   font-size: 0.95rem;
+}
+
+/* ---------- movimento reduzido ----------
+   Fica no fim do arquivo de propósito: precisa vencer as regras de animação
+   acima, que têm a mesma especificidade. Toda animação que se repete entra aqui. */
+@media (prefers-reduced-motion: reduce) {
+  .motion-card .demo,
+  .rec-btn.on {
+    animation: none;
+  }
+  /* o botão de gravar continua mostrando que está gravando, sem pulsar */
+  .rec-btn.on {
+    box-shadow: 0 0 0 0.3rem #fff, 0 0 24px var(--red);
+  }
 }
