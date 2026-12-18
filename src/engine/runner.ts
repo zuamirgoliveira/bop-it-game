@@ -48,6 +48,12 @@ export interface Snapshot {
   pass: PassView | null;
   score: number;
   bpm: number;
+  /** Contagem de entrada na tela (4, 3, 2, 1); 0 fora dela. Muda quando a batida é ouvida. */
+  count: number;
+  /** Nível de velocidade: 1 no início, +1 a cada aceleração. */
+  level: number;
+  /** Incrementa a cada aceleração (para mostrar o "Mais rápido!"). */
+  speedupId: number;
   command: Action | null;
   /** Peças visíveis na tela. */
   pool: Action[];
@@ -82,7 +88,8 @@ export class Runner {
   private listeners = new Set<() => void>();
   private wakeLock: WakeLockSentinel | null = null;
   snap: Snapshot = {
-    status: 'idle', mode: 'vox', pieceSet: 'vox', pass: null, score: 0, bpm: KIDS_CONFIG.startBpm, command: null, pool: CLASSIC_POOL, commandId: 0,
+    status: 'idle', mode: 'vox', pieceSet: 'vox', pass: null, score: 0, bpm: KIDS_CONFIG.startBpm,
+    count: 0, level: 1, speedupId: 0, command: null, pool: CLASSIC_POOL, commandId: 0,
     lastHit: null, hitId: 0, fail: null, best: 0, newRecord: false,
     motionProgress: 0, motionAvailable: false, micAvailable: false,
   };
@@ -130,7 +137,8 @@ export class Runner {
     this.visual = [];
     this.session = null;
     this.set({
-      status: 'countin', mode, pieceSet: mode === 'acao' ? 'acao' : 'vox', pass: null, score: 0, bpm: this.game.bpm, command: null, pool: this.game.pool,
+      status: 'countin', mode, pieceSet: mode === 'acao' ? 'acao' : 'vox', pass: null, score: 0, bpm: this.game.bpm,
+      count: 0, level: 1, command: null, pool: this.game.pool,
       lastHit: null, fail: null, best: getBest(mode), newRecord: false,
     });
     this.enableSensors(mode === 'acao');
@@ -184,7 +192,7 @@ export class Runner {
     this.session = new PassSession(players);
     this.newPassGame(set);
     this.set({
-      status: 'passing', mode: 'passa', pieceSet: set, score: 0, bpm: this.game!.bpm, command: null,
+      status: 'passing', mode: 'passa', pieceSet: set, score: 0, bpm: this.game!.bpm, count: 0, level: 1, command: null,
       pool: this.game!.pool, lastHit: null, fail: null, best: getBest('passa'), newRecord: false,
       pass: this.passView({ reason: 'start', readyAt: 0 }),
     });
@@ -203,7 +211,7 @@ export class Runner {
     g.resume(this.audio.now + 0.15);
     this.visual = [];
     this.set({
-      status: 'countin', command: null, bpm: g.bpm, pool: g.pool, fail: null,
+      status: 'countin', command: null, bpm: g.bpm, count: 0, pool: g.pool, fail: null, lastHit: null,
       pass: this.passView({ reason: null }),
     });
   }
@@ -263,7 +271,10 @@ export class Runner {
     if (!due.length) return;
     this.visual = this.visual.filter((e) => e.time > heard);
     for (const e of due) {
-      if (e.type === 'command') {
+      if (e.type === 'beat') {
+        // contagem 4-3-2-1 na tela, no instante em que cada batida é ouvida
+        if (e.count !== this.snap.count) this.set({ count: e.count });
+      } else if (e.type === 'command') {
         this.set({
           status: 'playing', command: e.action, commandId: this.snap.commandId + 1,
           motionProgress: 0, motionAvailable: this.motion.available,
@@ -366,7 +377,7 @@ export class Runner {
         });
       } else if (e.type === 'speedup') {
         a.speedup(a.now + 0.15);
-        this.set({ bpm: e.bpm });
+        this.set({ bpm: e.bpm, level: this.snap.level + 1, speedupId: this.snap.speedupId + 1 });
       } else if (e.type === 'fail') {
         this.handleFail(e);
       }
@@ -417,7 +428,7 @@ export class Runner {
     if (r.kind === 'round') {
       this.newPassGame(this.snap.pieceSet);
       this.set({
-        status: 'passing', command: null, fail, score: 0, bpm: this.game!.bpm, pool: this.game!.pool,
+        status: 'passing', command: null, fail, score: 0, bpm: this.game!.bpm, level: 1, pool: this.game!.pool,
         pass: this.passView({ reason: 'round', loser: r.loser.id, winner: r.winner.id, readyAt: this.readyIn(OUT_DELAY_MS) }),
       });
       return;

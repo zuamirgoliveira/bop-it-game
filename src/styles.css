@@ -228,21 +228,52 @@ select {
 .score {
   font-size: 3rem;
   font-weight: 900;
+  position: relative;
+}
+/* acerto: o placar dá um pulinho e um "+1" na cor da peça sobe e some */
+.score.bump-0 { animation: bump-a 0.25s ease-out; }
+.score.bump-1 { animation: bump-b 0.25s ease-out; }
+@keyframes bump-a { 40% { scale: 1.2; } }
+@keyframes bump-b { 40% { scale: 1.2; } }
+.plus-one {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  margin-left: 0.3rem;
+  font-size: 1.6rem;
+  pointer-events: none;
+  animation: plus-one 0.7s ease-out forwards;
+}
+@keyframes plus-one {
+  from { translate: 0 0.6rem; }
+  60% { opacity: 1; }
+  to { opacity: 0; translate: 0 -1rem; }
 }
 .best {
   color: var(--muted);
   font-size: 1.2rem;
 }
+/* Área do comando: a 1ª linha (comando, contagem) fica sempre no mesmo lugar;
+   a 2ª (dica de sensor ou "Mais rápido!") aparece embaixo sem empurrar nada. */
 .callout {
-  height: 7rem;
+  --cmd-size: clamp(3rem, 10vmin, 5.5rem);
+  position: relative;
+  height: calc(var(--cmd-size) + 3.25rem);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.25rem;
+  padding-top: 0.6rem;
+}
+.cmd-hint,
+.speedup {
+  position: absolute;
+  bottom: 0.4rem;
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
 }
 .cmd {
-  font-size: clamp(3rem, 10vmin, 5.5rem);
+  font-size: var(--cmd-size);
   line-height: 1;
   font-weight: 900;
   display: flex;
@@ -272,6 +303,42 @@ select {
 .ready {
   font-size: 2rem;
   color: var(--muted);
+  height: var(--cmd-size);
+  display: flex;
+  align-items: center;
+}
+/* contagem de entrada: 4, 3, 2, 1, um número por batida */
+.count {
+  font-size: var(--cmd-size);
+  line-height: 1;
+  font-weight: 900;
+  animation: pop 0.18s ease-out;
+}
+/* faixa "Mais rápido!": dura um compasso, não pisca */
+.speedup {
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--ink);
+  background: var(--yellow);
+  border-radius: 999px;
+  padding: 0.15rem 1rem;
+  animation: pop 0.25s ease-out;
+}
+.speedup small {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-left: 0.3rem;
+}
+/* acerto: a peça dá um pulo com brilho. Duas animações iguais, alternadas
+   a cada acerto, para recomeçar mesmo quando a classe só troca de nome. */
+.slot.hit-0 > .piece { animation: hit-a 0.3s ease-out; }
+.slot.hit-1 > .piece { animation: hit-b 0.3s ease-out; }
+@keyframes hit-a {
+  40% { scale: 1.1; filter: drop-shadow(0 0 24px currentColor) brightness(1.2); }
+}
+@keyframes hit-b {
+  40% { scale: 1.1; filter: drop-shadow(0 0 24px currentColor) brightness(1.2); }
 }
 @keyframes pop {
   from {
@@ -1279,11 +1346,20 @@ select {
    acima, que têm a mesma especificidade. Toda animação que se repete entra aqui. */
 @media (prefers-reduced-motion: reduce) {
   .motion-card .demo,
-  .rec-btn.on {
+  .rec-btn.on,
+  .score.bump-0,
+  .score.bump-1 {
     animation: none;
   }
+  /* acerto sem movimento: só o brilho; o "+1" só some, sem subir */
+  .slot.hit-0 > .piece { animation-name: hit-glow-a; }
+  .slot.hit-1 > .piece { animation-name: hit-glow-b; }
+  .plus-one { animation-name: fade-out; }
   /* o botão de gravar continua mostrando que está gravando, sem pulsar */
   .rec-btn.on {
     box-shadow: 0 0 0 0.3rem #fff, 0 0 24px var(--red);
   }
 }
+@keyframes hit-glow-a { 40% { filter: drop-shadow(0 0 24px currentColor) brightness(1.2); } }
+@keyframes hit-glow-b { 40% { filter: drop-shadow(0 0 24px currentColor) brightness(1.2); } }
+@keyframes fade-out { to { opacity: 0; } }

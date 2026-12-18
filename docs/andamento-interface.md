@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 1.5.
+Item 1.6.
 
 ## Itens
 
@@ -40,7 +40,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 1.2 | Bola do Puxa! redonda | feito |
 | 1.3 | Contraste: tinta escura nos botões vivos, contornos mais visíveis, sem "🏆 0" | feito |
 | 1.4 | Texto mínimo de 16 px; dicas que cabem; nome da peça igual ao comando | feito |
-| 1.5 | Contagem 4-3-2-1, "Mais rápido!" e retorno de acerto | pendente |
+| 1.5 | Contagem 4-3-2-1, "Mais rápido!" e retorno de acerto | feito |
 | 1.6 | Erro que ensina e botão "Treinar esta peça" | pendente |
 | 1.7 | Toques ignorados enquanto uma ação de sensor está ativa | pendente |
 | 1.8 | Orientação travada durante a partida | pendente |
@@ -88,6 +88,8 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 - Capturas: cenário `recordes` (menu com recordes salvos). O script espera o Chrome fechar antes de apagar o perfil temporário.
 - 1.4: a dica das ações de sensor ("Incline como um copo!") **saiu do cartão** e aparece embaixo do comando, em 20 px, quando a ação é pedida. No cartão não cabia texto legível (97 × 71 px no Ação). O cartão mostra o ícone e a barra; sem sensor, diz "Toque!" e o comando diz "Toque no cartão!". O rótulo de cada peça é `ACTIONS[a].word` ("Gira!"), sem caixa alta.
 - Capturas: cenário lento `acaoLonga`, só sob pedido (`node scripts/capturas.mjs acaoLonga`). Ele joga o Ação sozinho, fotografa aos 10 pontos e no primeiro comando de sensor.
+- 1.5: o evento `beat` ganhou `count` (4, 3, 2, 1 na contagem; 0 fora dela), e o runner passa a tratar as batidas da contagem em `flushVisual`. Snapshot novo: `count`, `level` (nível de velocidade) e `speedupId`. A área do comando tem duas linhas fixas: o comando em cima e, embaixo, a dica de sensor **ou** a faixa "Mais rápido!" (a dica tem prioridade). A faixa dura um compasso. No acerto, a peça dá um pulo com brilho, o placar pula e um "+1" na cor da peça sobe; com movimento reduzido, só brilho e esmaecer.
+- No Ação, aos 10, 20, 30… pontos, a aceleração e a peça nova chegam juntas: o 1.13 precisa decidir como mostrar as duas.
 
 ## Pendências que dependem do dono
 

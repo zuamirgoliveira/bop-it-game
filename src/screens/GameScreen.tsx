@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ACTIONS, ALL_ACTIONS, Action } from '../engine/actions';
 import { PassView, runner } from '../engine/runner';
 import type { Player } from '../engine/players';
@@ -34,6 +34,11 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
   }, []);
 
   const cmd = s.command ? ACTIONS[s.command] : null;
+  // "Mais rápido!" fica na tela por um compasso (4 batidas no BPM novo)
+  const fast = useRecent(s.speedupId, (4 * 60 * 1000) / s.bpm);
+  // retorno de acerto: a classe alterna a cada acerto para a animação recomeçar
+  const hitOn = s.status === 'playing' && s.lastHit !== null;
+  const hitCls = `hit-${s.hitId % 2}`;
   // ações de sensor: a instrução vai embaixo do comando; sem sensor, o cartão vira botão
   const sensorOk = s.command === 'shout' ? s.micAvailable : s.motionAvailable;
   const all = s.pieceSet === 'acao';
@@ -50,20 +55,41 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
             {turn.avatar} {turn.name}
           </div>
         ) : null}
-        <div className="score">{s.score}</div>
+        <div className={`score ${hitOn ? `bump-${s.hitId % 2}` : ''}`}>
+          {s.score}
+          {hitOn && (
+            <span className={`plus-one cmd-${s.lastHit}`} key={s.hitId} aria-hidden="true">
+              +1
+            </span>
+          )}
+        </div>
         {/* o lugar fica, para o placar não mudar de posição; "🏆 0" não aparece */}
         <div className="best">{s.best > 0 ? `🏆 ${s.best}` : ''}</div>
       </header>
 
-      <div className="callout" key={s.commandId}>
-        {s.status === 'countin' && <span className="ready">Prepare-se…</span>}
+      <div className="callout">
+        {/* contagem de entrada: um número por batida, no instante em que ela é ouvida */}
+        {s.status === 'countin' &&
+          (s.count > 0 ? (
+            <span className="count" key={`n${s.count}`}>
+              {s.count}
+            </span>
+          ) : (
+            <span className="ready">Prepare-se…</span>
+          ))}
         {cmd && (
-          <span className={`cmd cmd-${s.command}`}>
+          <span className={`cmd cmd-${s.command}`} key={s.commandId}>
             <span className="cmd-icon">{cmd.icon}</span>
             {cmd.word}
           </span>
         )}
-        {cmd?.hint && <span className="cmd-hint">{sensorOk ? cmd.hint : 'Toque no cartão!'}</span>}
+        {cmd?.hint ? (
+          <span className="cmd-hint">{sensorOk ? cmd.hint : 'Toque no cartão!'}</span>
+        ) : fast ? (
+          <span className="speedup" key={`s${s.speedupId}`}>
+            ⏩ Mais rápido! <small>Velocidade {s.level}</small>
+          </span>
+        ) : null}
       </div>
 
       <section className={`board ${all ? 'all' : ''}`}>
@@ -105,7 +131,11 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
           }
           })();
           return (
-            <div key={a} className={`slot ${locked ? 'locked' : ''}`} aria-disabled={locked || undefined}>
+            <div
+              key={a}
+              className={`slot ${locked ? 'locked' : ''} ${hitOn && s.lastHit === a ? hitCls : ''}`}
+              aria-disabled={locked || undefined}
+            >
               {piece}
             </div>
           );
@@ -225,4 +255,20 @@ function PassOverlay({ pass, fail }: { pass: PassView; fail: { reason: keyof typ
       </div>
     </div>
   );
+}
+
+/**
+ * Verdadeiro durante `ms` depois que `id` muda: avisos que duram um compasso.
+ * O valor de `id` na montagem não acende (é de uma partida anterior).
+ */
+function useRecent(id: number, ms: number) {
+  const first = useRef(id);
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (id === first.current) return;
+    setOn(true);
+    const t = window.setTimeout(() => setOn(false), ms);
+    return () => clearTimeout(t);
+  }, [id, ms]);
+  return on;
 }

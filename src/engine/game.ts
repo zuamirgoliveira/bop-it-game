@@ -64,7 +64,8 @@ export const CLASSIC_CONFIG: GameConfig = { ...KIDS_CONFIG, minWindowBeats: 2.5,
 export type FailReason = 'wrong' | 'timeout' | 'early';
 
 export type GameEvent =
-  | { type: 'beat'; time: number; index: number; spb: number; countin: boolean }
+  /** `count`: na contagem de entrada, quantas batidas faltam contando esta (4, 3, 2, 1); fora dela, 0. */
+  | { type: 'beat'; time: number; index: number; spb: number; countin: boolean; count: number }
   | { type: 'pass'; time: number }
   | { type: 'command'; time: number; action: Action }
   | { type: 'hit'; time: number; action: Action; reaction: number }
@@ -185,7 +186,8 @@ export class Game {
     while (this.nextBeatTime < horizon && this.beatIndex < this.stopBeat) {
       const time = this.nextBeatTime;
       const countin = this.beatIndex < this.countInEnd;
-      out.push({ type: 'beat', time, index: this.beatIndex, spb: this.spb, countin });
+      const count = countin ? this.countInEnd - this.beatIndex : 0;
+      out.push({ type: 'beat', time, index: this.beatIndex, spb: this.spb, countin, count });
 
       const ready =
         !this.paused &&

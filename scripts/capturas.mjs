@@ -73,12 +73,19 @@ const CENARIOS = {
     await p.tapSel(SEL.classico);
     await sleep(700);
     await p.shot(foto('classico-contagem'));
-    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.comando)})`, 10000);
+    await proximoComando(p);
     await sleep(150);
     await p.shot(foto('classico-comando'));
     await jogar(p);
     await sleep(200);
     await p.shot(foto('classico-acerto'));
+    // o 5º acerto acelera
+    for (let i = 0; i < 4; i++) {
+      await proximoComando(p);
+      await jogar(p);
+    }
+    await sleep(300);
+    await p.shot(foto('classico-mais-rapido'));
     await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.fim)})`, 15000);
     await sleep(500);
     await p.shot(foto('classico-fim'));
@@ -92,12 +99,9 @@ const CENARIOS = {
   // joga o Ação sozinho até liberar peças e aparecer um comando de sensor (lento: ~1 min)
   async acaoLonga(p, foto) {
     await p.tapSel(SEL.acao);
-    const novo = `(() => { const c = document.querySelector(${JSON.stringify(SEL.comando)}); return !!c && !c.__visto; })()`;
     let liberou = false;
     for (let i = 0; i < 70; i++) {
-      await p.waitFor(`${novo} || !!document.querySelector(${JSON.stringify(SEL.fim)})`, 12000);
-      if (await p.eval(`!!document.querySelector(${JSON.stringify(SEL.fim)})`)) throw new Error(`perdeu com ${i} acertos`);
-      await p.eval(`document.querySelector(${JSON.stringify(SEL.comando)}).__visto = true`);
+      await proximoComando(p);
       await sleep(120);
       if (!liberou && i >= 10) {
         liberou = true;
@@ -257,6 +261,15 @@ async function abrirPagina() {
     },
   };
   return p;
+}
+
+/** Espera um comando que ainda não foi visto (cada comando novo é um elemento novo). */
+async function proximoComando(p) {
+  const c = `document.querySelector(${JSON.stringify(SEL.comando)})`;
+  const fim = `!!document.querySelector(${JSON.stringify(SEL.fim)})`;
+  await p.waitFor(`(() => { const c = ${c}; return (!!c && !c.__visto) || ${fim}; })()`, 12000);
+  if (await p.eval(fim)) throw new Error('a partida acabou antes do esperado');
+  await p.eval(`${c}.__visto = true`);
 }
 
 /** Faz o gesto certo para o comando que está na tela. */

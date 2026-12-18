@@ -19,6 +19,9 @@ describe('Game', () => {
     const g = new Game(KIDS_CONFIG, () => 0);
     g.start(0);
     const ev = run(g, 0, 4 * g.spb);
+    // a contagem que aparece na tela: 4, 3, 2, 1
+    const counts = ev.flatMap((e) => (e.type === 'beat' && e.countin ? [e.count] : []));
+    expect(counts).toEqual([4, 3, 2, 1]);
     const cmd = ev.find((e) => e.type === 'command');
     expect(cmd).toMatchObject({ action: 'bop' });
     expect(cmd!.time).toBeCloseTo(4 * (60 / 85));
@@ -298,8 +301,8 @@ describe('Passa! (motor)', () => {
     const t = pass.time + 20;
     g.resume(t);
     const ev = run(g, t, t + 10);
-    const countin = ev.filter((e) => e.type === 'beat' && e.countin);
-    expect(countin.length).toBe(4);
+    const countin = ev.flatMap((e) => (e.type === 'beat' && e.countin ? [e.count] : []));
+    expect(countin).toEqual([4, 3, 2, 1]);
     expect(g.bpm).toBe(bpm);
     const c = ev.find((e) => e.type === 'command') as Cmd;
     expect(c.time).toBeCloseTo(t + 4 * g.spb);
