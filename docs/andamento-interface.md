@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 1.3.
+Item 1.4.
 
 ## Itens
 
@@ -38,7 +38,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 |---|---|---|
 | 1.1 | Classe própria para a tela Gravar voz (colisão com `.record`) | feito |
 | 1.2 | Bola do Puxa! redonda | feito |
-| 1.3 | Contraste: tinta escura nos botões vivos, contornos mais visíveis, sem "🏆 0" | pendente |
+| 1.3 | Contraste: tinta escura nos botões vivos, contornos mais visíveis, sem "🏆 0" | feito |
 | 1.4 | Texto mínimo de 16 px; dicas que cabem; nome da peça igual ao comando | pendente |
 | 1.5 | Contagem 4-3-2-1, "Mais rápido!" e retorno de acerto | pendente |
 | 1.6 | Erro que ensina e botão "Treinar esta peça" | pendente |
@@ -84,6 +84,8 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 - 1.1: as duas classes mudaram de nome, `.new-record` (fim de jogo) e `.record-screen` (Gravar voz), para a colisão não voltar.
 - 1.14: a regra de movimento reduzido fica no **fim** do `styles.css`. Toda animação nova que se repete entra nela.
 - Capturas: cenário `gravar` novo; o script aceita `texto=…` como seletor (botão pelo texto).
+- 1.3: variáveis `--ink` (tinta escura sobre cor viva) e `--line` (contorno de controles, `#7a68a8`). O card Passa! clareou de `#9b5de5` para `#a774ee`, para a tinta escura dar 5,5:1 também no texto pequeno. Os cards ganharam uma linha que explica o modo ("3 peças", "15 peças / mexe o tablet", "2 a 4 pessoas"); o recorde some enquanto for 0, no menu e no placar da partida.
+- Capturas: cenário `recordes` (menu com recordes salvos). O script espera o Chrome fechar antes de apagar o perfil temporário.
 
 ## Pendências que dependem do dono
 

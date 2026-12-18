@@ -49,7 +49,8 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
           </div>
         ) : null}
         <div className="score">{s.score}</div>
-        <div className="best">🏆 {s.best}</div>
+        {/* o lugar fica, para o placar não mudar de posição; "🏆 0" não aparece */}
+        <div className="best">{s.best > 0 ? `🏆 ${s.best}` : ''}</div>
       </header>
 
       <div className="callout" key={s.commandId}>

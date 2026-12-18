@@ -44,6 +44,14 @@ const CENARIOS = {
   async menu(p, foto) {
     await p.shot(foto('menu'));
   },
+  // menu de quem já jogou: recordes salvos
+  async recordes(p, foto) {
+    await p.eval(`localStorage.setItem('bopit.best', JSON.stringify({ vox: 23, acao: 41, passa: 35 }))`);
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`);
+    await sleep(300);
+    await p.shot(foto('menu-recordes'));
+  },
   async config(p, foto) {
     await p.tapSel(SEL.config);
     await sleep(300);
@@ -89,7 +97,7 @@ const CENARIOS = {
 };
 // [cenário, tamanho da tela, sufixo do arquivo]
 const ROTEIRO = [
-  ['menu', DEITADO, ''], ['menu', EM_PE, '-em-pe'], ['config', DEITADO, ''], ['gravar', DEITADO, ''],
+  ['menu', DEITADO, ''], ['menu', EM_PE, '-em-pe'], ['recordes', DEITADO, ''], ['config', DEITADO, ''], ['gravar', DEITADO, ''],
   ['aprender', DEITADO, ''],
   ['classico', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'], ['passa', DEITADO, ''],
 ];
@@ -272,7 +280,7 @@ mkdirSync(pasta, { recursive: true });
 const perfil = mkdtempSync(join(tmpdir(), 'bate-capturas-'));
 
 subir('npx', ['vite', 'preview', '--port', String(PORTA_APP), '--strictPort', '--host', '127.0.0.1']);
-subir(process.env.CHROME ?? 'google-chrome', [
+const chrome = subir(process.env.CHROME ?? 'google-chrome', [
   '--headless=new', `--remote-debugging-port=${PORTA_CDP}`, `--user-data-dir=${perfil}`, '--mute-audio',
   '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
   '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', 'about:blank',
@@ -302,7 +310,14 @@ try {
   }
 } finally {
   encerrar();
-  rmSync(perfil, { recursive: true, force: true });
+  // o Chrome ainda grava no perfil enquanto fecha: espera ele sair antes de apagar
+  if (chrome.exitCode === null && chrome.signalCode === null)
+    await Promise.race([new Promise((r) => chrome.once('exit', r)), sleep(5000)]);
+  try {
+    rmSync(perfil, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  } catch (e) {
+    console.log(`   aviso: não consegui apagar o perfil temporário ${perfil} (${e.code})`);
+  }
 }
 console.log(`\nCapturas em ${pasta}${falhas ? ` (${falhas} cenário(s) com falha)` : ''}`);
 process.exit(falhas ? 1 : 0);
