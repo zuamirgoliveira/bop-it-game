@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { PieceSet } from '../engine/runner';
 import {
-  AVATARS, HELP, Help, MAX_PLAYERS, MIN_PLAYERS, Player, loadPlayers, newPlayer, savePlayers,
+  AVATARS, HELP, HELP_ORDER, MAX_PLAYERS, MIN_PLAYERS, Player, loadPlayers, newPlayer, savePlayers,
 } from '../engine/players';
 import { Emoji } from '../components/a11y';
 
@@ -65,66 +65,88 @@ export function PassSetupScreen({
         <span />
       </header>
 
-      <section className="pass-sets" aria-label="Peças">
-        <button className={`pass-set ${set === 'vox' ? 'on' : ''}`} aria-pressed={set === 'vox'} onClick={() => setSet('vox')}>
-          <Emoji>🗣️</Emoji> Clássico <small>3 peças</small>
-        </button>
-        <button className={`pass-set ${set === 'acao' ? 'on' : ''}`} aria-pressed={set === 'acao'} onClick={() => setSet('acao')}>
-          <Emoji>⚡</Emoji> Ação <small>todas as peças</small>
-        </button>
-      </section>
+      {/* a lista rola; o "Começar!" fica sempre à vista no rodapé */}
+      <div className="pass-body">
+        <section className="pass-sets" role="group" aria-label="Peças">
+          <button className={`pass-set ${set === 'vox' ? 'on' : ''}`} aria-pressed={set === 'vox'} onClick={() => setSet('vox')}>
+            {set === 'vox' && <Check />}
+            <Emoji>🗣️</Emoji> Clássico <small>3 peças</small>
+          </button>
+          <button className={`pass-set ${set === 'acao' ? 'on' : ''}`} aria-pressed={set === 'acao'} onClick={() => setSet('acao')}>
+            {set === 'acao' && <Check />}
+            <Emoji>⚡</Emoji> Ação <small>todas as peças</small>
+          </button>
+        </section>
 
-      <ol className="pass-players">
-        {players.map((p, i) => (
-          <li key={p.id} className="pass-player" style={{ borderColor: p.color }}>
-            <span className="pass-order">{i + 1}º</span>
-            <button className="pass-avatar" style={{ background: p.color }} onClick={() => update(p.id, { avatar: nextAvatar(p) })}
-              aria-label="Trocar bicho">
-              {p.avatar}
-            </button>
-            <input
-              className="pass-name"
-              value={p.name}
-              maxLength={12}
-              onChange={(e) => update(p.id, { name: e.target.value })}
-              aria-label={`Nome do jogador ${i + 1}`}
-            />
-            <div className="pass-help" role="group" aria-label={`Ajuda de ${p.name}`}>
-              {(Object.keys(HELP) as Help[]).map((h) => (
-                <button key={h} className={p.help === h ? 'on' : ''} onClick={() => update(p.id, { help: h })}
-                  title={HELP[h].label} aria-label={HELP[h].label} aria-pressed={p.help === h}>
-                  {HELP[h].icon}
+        <ol className="pass-players">
+          {players.map((p, i) => (
+            <li key={p.id} className="pass-player" style={{ borderColor: p.color }}>
+              <div className="pass-row">
+                <span className="pass-order">{i + 1}º</span>
+                <button className="pass-avatar" style={{ background: p.color }} onClick={() => update(p.id, { avatar: nextAvatar(p) })}
+                  aria-label={`Trocar o bicho de ${p.name}`}>
+                  {p.avatar}
                 </button>
-              ))}
-            </div>
-            <div className="pass-move">
-              <button onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Subir ${p.name}`}>▲</button>
-              <button onClick={() => move(i, 1)} disabled={i === players.length - 1} aria-label={`Descer ${p.name}`}>▼</button>
-            </div>
-            {players.length > MIN_PLAYERS && (
-              <button className="pass-remove" onClick={() => setPlayers((ps) => ps.filter((x) => x.id !== p.id))}
-                aria-label={`Remover ${p.name}`}>
-                ✕
-              </button>
-            )}
-          </li>
-        ))}
-      </ol>
+                <input
+                  className="pass-name"
+                  value={p.name}
+                  maxLength={12}
+                  onChange={(e) => update(p.id, { name: e.target.value })}
+                  aria-label={`Nome do jogador ${i + 1}`}
+                />
+                <div className="pass-move">
+                  <button onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Subir ${p.name}`}>▲</button>
+                  <button onClick={() => move(i, 1)} disabled={i === players.length - 1} aria-label={`Descer ${p.name}`}>▼</button>
+                </div>
+                {players.length > MIN_PLAYERS && (
+                  <button className="pass-remove" onClick={() => setPlayers((ps) => ps.filter((x) => x.id !== p.id))}
+                    aria-label={`Remover ${p.name}`}>
+                    ✕
+                  </button>
+                )}
+              </div>
+              <div className="pass-help" role="group" aria-label={`Tempo extra de ${p.name}`}>
+                <span className="pass-help-label" aria-hidden="true">
+                  Tempo extra
+                </span>
+                <div className="pass-help-opts">
+                  {HELP_ORDER.map((h) => (
+                    <button key={h} className={p.help === h ? 'on' : ''} aria-pressed={p.help === h}
+                      onClick={() => update(p.id, { help: h })}>
+                      {p.help === h && <Check />}
+                      {HELP[h].icon && <Emoji>{HELP[h].icon}</Emoji>} {HELP[h].label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ol>
 
-      <p className="pass-legend">
-        Ajuda: 🐢 muita (+2 batidas) · 🐇 pouca (+1) · ⚡ sem ajuda
-      </p>
+        <p className="pass-legend">
+          Tempo extra dá mais batidas para cada comando: <Emoji>🐢</Emoji> Bastante, +2 · <Emoji>🐇</Emoji> Um pouco, +1
+        </p>
+      </div>
 
-      <div className="row">
+      <footer className="pass-foot">
         {players.length < MAX_PLAYERS && (
-          <button className="chip" onClick={() => setPlayers((ps) => [...ps, newPlayer(ps.length, ps)])}>
+          <button className="chip pass-add" onClick={() => setPlayers((ps) => [...ps, newPlayer(ps.length, ps)])}>
             <Emoji>＋</Emoji> Jogador
           </button>
         )}
         <button className="big" onClick={start}>
           Começar!
         </button>
-      </div>
+      </footer>
     </main>
+  );
+}
+
+/** Marca da opção escolhida: além da cor, um ✓ (quem não distingue cores também vê). */
+function Check() {
+  return (
+    <span className="check" aria-hidden="true">
+      ✓
+    </span>
   );
 }

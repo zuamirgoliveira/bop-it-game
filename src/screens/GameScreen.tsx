@@ -233,8 +233,8 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
 
       {s.status === 'over' && s.pass?.ranking && revealed && (
         <Dialog className="podium" labelledBy="podium-title">
-            <p className="fail" id="podium-title">
-              <Emoji>🏆</Emoji> Venceu
+            <p className="podium-title" id="podium-title">
+              <Emoji>🏆</Emoji> {byId(s.pass, s.pass.ranking[0]).name} venceu!
             </p>
             {s.pass.ranking.map((id, i) => {
               const p = byId(s.pass!, id);
@@ -255,9 +255,15 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
                 </div>
               );
             })}
-            {s.newRecord && (
+            {/* o recorde do Passa! é a soma dos acertos de todos: dito por extenso */}
+            {s.newRecord ? (
               <p className="new-record">
-                <Emoji>🎉</Emoji> Novo recorde: {s.score}!
+                <Emoji>🎉</Emoji> Novo recorde do grupo: {s.score} acertos juntos!
+              </p>
+            ) : (
+              <p className="end-best">
+                Juntos: {s.score} {s.score === 1 ? 'acerto' : 'acertos'}
+                {s.best > 0 && ` · recorde do grupo: ${s.best}`}
               </p>
             )}
             <div className="row">

@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 1.11.
+Item 1.12.
 
 ## Itens
 
@@ -46,7 +46,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 1.8 | Orientação travada durante a partida | feito |
 | 1.9 | Pausa (botão, Voltar do Android, segundo plano) e saída com confirmação | feito |
 | 1.10 | Semântica para leitor de tela e teclado | feito |
-| 1.11 | Passa!: "Começar!" fixo, ▲▼ maiores, "Tempo extra" com rótulo, nome no pódio | pendente |
+| 1.11 | Passa!: "Começar!" fixo, ▲▼ maiores, "Tempo extra" com rótulo, nome no pódio | feito |
 | 1.12 | Confirmar antes de apagar voz; Sensores longe da criança; rótulos atuais | pendente |
 | 1.13 | Cadeado na peça bloqueada e aviso "Peça nova!" | pendente |
 | 1.14 | `prefers-reduced-motion` cobrindo o Grita! e o botão de gravar | feito |
@@ -98,6 +98,8 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 - Capturas: cenário `pausa` (botão, Continuar, Voltar e Sair). O script confere que a entrada do Voltar sai do histórico.
 - 1.10: `src/components/a11y.tsx` concentra a semântica das peças. `pieceA11y(ação, onAct, locked)` dá papel de botão, nome igual ao comando ("Gira!") e a descrição do gesto (`GESTURE`: "arraste em círculo"). **Enter e Espaço fazem o gesto inteiro**, o que também serve a acionadores que mandam teclas. Peça bloqueada sai da ordem de foco. `src/components/Dialog.tsx` é o diálogo único (fim de jogo, pausa, pódio, passagem, configurações): `role="dialog"`, foco no botão marcado com `data-autofocus`, Tab preso e foco devolvido ao fechar. Na passagem, o foco vai ao "Pronto!" quando ele libera. O comando é anunciado numa região `aria-live="assertive"` (com a dica, se for de sensor); o placar, a cada 5 pontos, e o "Mais rápido!", numa `polite`. A área visual do comando ficou `aria-hidden`, para não ler duas vezes. Estados: `aria-pressed` em Clássico/Ação, ajuda do Passa! e chips do Aprender; o Som é `role="switch"` e ganhou "Ligado/Desligado" escrito. Emojis ao lado de texto vão em `<Emoji>` (`aria-hidden`); "🏆 23" é lido "Recorde: 23". Foco visível: anel amarelo de 4 px (`--focus: #ffd23f`). No teclado do computador, Espaço/Enter num botão aciona o botão e não vira Bate!.
 - **Fica para o 3.7 (acionadores):** o toque duplo do TalkBack e a seleção do Acesso por interruptor geram um clique, e as peças de arrastar não respondem a clique. Tratar sem testar no aparelho arrisca contar o gesto duas vezes (o Bate! dispara no *pointerdown*), o que no jogo vira erro.
+- 1.11: na configuração do Passa!, só a lista rola e o "Começar!" fica num rodapé fixo. Cada jogador ocupa duas linhas: nome com ▲▼ e ✕ de 48 px lado a lado; embaixo, "Tempo extra" com 🐢 Bastante · 🐇 Um pouco · Nenhum, nessa ordem em todo lugar (`HELP_ORDER` em players.ts). O ⚡ saiu do "Nenhum", para não confundir com o modo Ação. A opção escolhida ganha um ✓ no canto, além da cor, também em Clássico/Ação. O pódio diz "🏆 Ana venceu!" e explica o recorde: "Juntos: 23 acertos · recorde do grupo: 35". Degraus e confete ficam para o 3.5.
+- Capturas: cenários `passa` (agora também com 4 jogadores e em pé) e `passaPodio` (3 jogadores, dois erram, pódio).
 - Capturas: cenário `teclado`. Lê a árvore de acessibilidade (papel, nome e gesto das peças), faz Bate!, Gira! e Puxa! só com Enter, abre a pausa com Espaço, confere o Tab preso no diálogo e o foco em "Jogar de novo" no fim.
 
 ## Pendências que dependem do dono

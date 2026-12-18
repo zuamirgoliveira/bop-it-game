@@ -35,6 +35,8 @@ const SEL = {
   treinar: 'texto=Treinar',
   comecar: 'texto=Começar',
   pronto: 'texto=Pronto',
+  maisJogador: '.pass-add',
+  podio: '.podium',
   pausar: 'texto=Pausar',
   continuar: 'texto=Continuar',
   sair: 'texto=Sair da partida',
@@ -191,6 +193,27 @@ const CENARIOS = {
     await p.tapSel(SEL.passa);
     await sleep(400);
     await p.shot(foto('passa-config'));
+    // com 4 jogadores a lista rola, e o "Começar!" continua à vista
+    await p.tapSel(SEL.maisJogador);
+    await p.tapSel(SEL.maisJogador);
+    await sleep(300);
+    await p.shot(foto('passa-config-4'));
+  },
+  // Passa! com 3 jogadores: dois erram e saem; o pódio diz quem venceu
+  async passaPodio(p, foto) {
+    await p.tapSel(SEL.passa);
+    await sleep(400);
+    await p.tapSel(SEL.maisJogador);
+    await p.tapSel(SEL.comecar);
+    for (let i = 0; i < 2; i++) {
+      await p.waitFor(`document.querySelector('.pass-ready')?.disabled === false`, 8000);
+      await p.tapSel(SEL.pronto);
+      await proximoComando(p);
+      await errar(p);
+    }
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.podio)})`, 8000);
+    await sleep(300);
+    await p.shot(foto('passa-podio'));
   },
   // leitor de tela e teclado: papel, nome e gesto das peças, região viva do comando,
   // Enter faz o gesto inteiro, foco preso nos diálogos
@@ -250,8 +273,8 @@ const CENARIOS = {
 const ROTEIRO = [
   ['menu', DEITADO, ''], ['menu', EM_PE, '-em-pe'], ['recordes', DEITADO, ''], ['config', DEITADO, ''], ['gravar', DEITADO, ''],
   ['aprender', DEITADO, ''],
-  ['classico', DEITADO, ''], ['erro', DEITADO, ''], ['pausa', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passaJogo', DEITADO, ''],
-  ['teclado', DEITADO, ''],
+  ['classico', DEITADO, ''], ['erro', DEITADO, ''], ['pausa', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passa', EM_PE, '-em-pe'], ['passaJogo', DEITADO, ''],
+  ['passaPodio', DEITADO, ''], ['teclado', DEITADO, ''],
 ];
 
 // Cenários lentos: só rodam quando pedidos pelo nome (ex.: node scripts/capturas.mjs acaoLonga).
@@ -402,6 +425,15 @@ async function proximoComando(p) {
   await p.waitFor(`(() => { const c = ${c}; return (!!c && !c.__visto) || ${fim}; })()`, 12000);
   if (await p.eval(fim)) throw new Error('a partida acabou antes do esperado');
   await p.eval(`${c}.__visto = true`);
+}
+
+/** Erra de propósito: toca o Bate! se pediram o Puxa!; senão, puxa a alavanca. */
+async function errar(p) {
+  const pull = await p.eval(`!!document.querySelector(${JSON.stringify(SEL.comando)})?.classList.contains('cmd-pull')`);
+  if (pull) return p.tapSel(PECA.bop);
+  const r = await p.rect(PECA.pull);
+  const [cx, cy] = [r.x + r.w / 2, r.y + r.h / 2];
+  await p.arrastar([[cx, cy], [cx, cy + 25], [cx, cy + 50], [cx, cy + 80]], 160);
 }
 
 /** Faz o gesto certo para o comando que está na tela. */

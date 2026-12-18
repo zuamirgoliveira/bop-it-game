@@ -3,7 +3,7 @@
  * Os últimos usados ficam no localStorage para não precisar digitar toda vez.
  */
 
-/** Ajuda (handicap): prazo extra em todos os comandos da vez do jogador. */
+/** Tempo extra (no código, "ajuda"; no documento, handicap): prazo a mais em todos os comandos da vez do jogador. */
 export type Help = 'nenhuma' | 'pouca' | 'muita';
 
 export interface Player {
@@ -21,11 +21,14 @@ export const COLORS = ['#ff9f1c', '#2ec4b6', '#e71d36', '#9b5de5'];
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 4;
 
+/** Rótulos de "Tempo extra". Sem ⚡ no "Nenhum", para não confundir com o modo Ação. */
 export const HELP: Record<Help, { label: string; icon: string; extraBeats: number }> = {
-  nenhuma: { label: 'Sem ajuda', icon: '⚡', extraBeats: 0 },
-  pouca: { label: 'Pouca ajuda', icon: '🐇', extraBeats: 1 },
-  muita: { label: 'Muita ajuda', icon: '🐢', extraBeats: 2 },
+  nenhuma: { label: 'Nenhum', icon: '', extraBeats: 0 },
+  pouca: { label: 'Um pouco', icon: '🐇', extraBeats: 1 },
+  muita: { label: 'Bastante', icon: '🐢', extraBeats: 2 },
 };
+/** Ordem na tela, igual em todo lugar: do mais tempo para o nenhum. */
+export const HELP_ORDER: Help[] = ['muita', 'pouca', 'nenhuma'];
 
 export function newPlayer(index: number, taken: Player[] = []): Player {
   const avatar = AVATARS.find((a) => !taken.some((p) => p.avatar === a)) ?? AVATARS[index % AVATARS.length];
