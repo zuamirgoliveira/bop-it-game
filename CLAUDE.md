@@ -168,7 +168,7 @@ A gravação na tela [RecordScreen](src/screens/RecordScreen.tsx) captura **PCM 
 | Ação (`acao`) | voz | **todas as 15**, desde o início | movimento + microfone |
 | Passa! (`passa`) | voz | conjunto escolhido (Clássico ou Ação) | se Ação |
 
-No modo Ação, só as ações **liberadas** são pedidas: as 3 clássicas desde o início e mais uma a cada 10 pontos (`UNLOCK_EVERY`, `actionModePool`), acumulando até todas aos 120 pontos. A velocidade usa `ACTION_CONFIG`: +5 BPM a cada **10** acertos (teto aos 110 pontos), para crescer junto com as peças. Peças ainda não liberadas aparecem **apagadas** (`.slot.locked`) e o toque nelas é **ignorado**. A ordem de liberação é sorteada a cada partida dentro de 3 níveis (`EXTRA_TIERS`: fáceis → médias → difíceis).
+No modo Ação, só as ações **liberadas** são pedidas: as 3 clássicas desde o início e mais uma a cada 10 pontos (`UNLOCK_EVERY`, `actionModePool`), acumulando até todas aos 120 pontos. A velocidade usa `ACTION_CONFIG`: +5 BPM a cada **10** acertos (teto aos 110 pontos), para crescer junto com as peças. Peças ainda não liberadas viram um **encaixe vazio com cadeado** (`LockedSocket`); só a próxima da fila mostra quanto falta ("faltam 4", `snap.nextPiece`). Ao liberar, a peça "acorda" (balança e acende) e a faixa "Peça nova!" fica um compasso (`snap.unlocked`/`unlockId`); como a aceleração vem no mesmo acerto, a faixa diz também "mais rápido". A ordem de liberação é sorteada a cada partida dentro de 3 níveis (`EXTRA_TIERS`: fáceis → médias → difíceis).
 
 ### Passa! (multijogador, um tablet)
 
@@ -210,11 +210,11 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
 
 1. **[actions.ts](src/engine/actions.ts):** acrescentar o id ao tipo `Action` e a entrada em `ACTIONS`, com `word`, `icon`, `key` de teste no teclado e `hint` se for de sensor. Depois colocar o id num nível de `EXTRA_TIERS`. A grade da tela tem 15 posições; se passar disso, ajuste o layout `.board.all`.
 2. **[audio.ts](src/engine/audio.ts):** criar um `case` em `actionSfx` com o som da peça.
-3. **Componente da peça** em `components/`, com as props `{ onAct, active, locked }`:
+3. **Componente da peça** em `components/`, com as props `{ onAct, active }`:
    - use Pointer Events com `setPointerCapture` (o multitoque funciona sozinho);
    - dispare `onAct()` **uma vez** por gesto completo;
    - dê retorno visual a cada etapa do gesto;
-   - no elemento do gesto, espalhe `{...pieceA11y(id, onAct, locked)}` e ponha `<GestureDesc action={id} />`; escreva o gesto em `GESTURE` ([a11y.tsx](src/components/a11y.tsx)). Enter e Espaço fazem o gesto inteiro.
+   - no elemento do gesto, espalhe `{...pieceA11y(id, onAct)}` e ponha `<GestureDesc action={id} />`; escreva o gesto em `GESTURE` ([a11y.tsx](src/components/a11y.tsx)). Enter e Espaço fazem o gesto inteiro.
 4. **Ligar a peça** no `switch` de [GameScreen.tsx](src/screens/GameScreen.tsx) **e** no de [TutorialScreen.tsx](src/screens/TutorialScreen.tsx), e escrever a instrução em `HOWTO` na tela Aprender.
 5. **Se for de sensor:** criar o detector em `motion.ts` (ou `mic.ts`), registrá-lo em `createDetector` / `isMotion` e dar prazo extra em `KIDS_CONFIG.extraBeats`.
 6. **Estilos** em `styles.css`: `.cmd-<id>` (cor do comando) e o tamanho da peça dentro de `.board.all`.

@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 1.13.
+Fase 1 concluída. Próximo: item 2.1 (perfis de jogador em todos os modos, com recordes próprios).
 
 ## Itens
 
@@ -48,7 +48,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 1.10 | Semântica para leitor de tela e teclado | feito |
 | 1.11 | Passa!: "Começar!" fixo, ▲▼ maiores, "Tempo extra" com rótulo, nome no pódio | feito |
 | 1.12 | Confirmar antes de apagar voz; Sensores longe da criança; rótulos atuais | feito |
-| 1.13 | Cadeado na peça bloqueada e aviso "Peça nova!" | pendente |
+| 1.13 | Cadeado na peça bloqueada e aviso "Peça nova!" | feito |
 | 1.14 | `prefers-reduced-motion` cobrindo o Grita! e o botão de gravar | feito |
 
 ### Fase 2: o jogo se adapta à pessoa
@@ -89,7 +89,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 - 1.4: a dica das ações de sensor ("Incline como um copo!") **saiu do cartão** e aparece embaixo do comando, em 20 px, quando a ação é pedida. No cartão não cabia texto legível (97 × 71 px no Ação). O cartão mostra o ícone e a barra; sem sensor, diz "Toque!" e o comando diz "Toque no cartão!". O rótulo de cada peça é `ACTIONS[a].word` ("Gira!"), sem caixa alta.
 - Capturas: cenário lento `acaoLonga`, só sob pedido (`node scripts/capturas.mjs acaoLonga`). Ele joga o Ação sozinho, fotografa aos 10 pontos e no primeiro comando de sensor.
 - 1.5: o evento `beat` ganhou `count` (4, 3, 2, 1 na contagem; 0 fora dela), e o runner passa a tratar as batidas da contagem em `flushVisual`. Snapshot novo: `count`, `level` (nível de velocidade) e `speedupId`. A área do comando tem duas linhas fixas: o comando em cima e, embaixo, a dica de sensor **ou** a faixa "Mais rápido!" (a dica tem prioridade). A faixa dura um compasso. No acerto, a peça dá um pulo com brilho, o placar pula e um "+1" na cor da peça sobe; com movimento reduzido, só brilho e esmaecer.
-- No Ação, aos 10, 20, 30… pontos, a aceleração e a peça nova chegam juntas: o 1.13 precisa decidir como mostrar as duas.
+- No Ação, aos 10, 20, 30… pontos, a aceleração e a peça nova chegam juntas: resolvido no 1.13 (uma faixa só).
 - 1.6: depois de um erro, por `FAIL_REVEAL_MS` (1,2 s), a peça certa pulsa com "Era esta!" e a tocada ganha um ✕ (classes `.slot.reveal` e `.slot.miss`, desenhadas com `::after`). Só depois vem o cartão; no Passa!, a passagem, e o "Pronto!" espera a revelação mais os 1,5 s de antes. O cartão explica ("Você puxou. Era 🔴 Bate!"; no *early*, "Calma! Espere ouvir o comando 👂"), troca "0 pontos" por "Tente de novo!", mostra o recorde e quanto faltou, e oferece "🎓 Treinar <peça>", que abre o Aprender já nela (`TutorialScreen` recebe `initial`). Botão secundário novo, `.btn2` (≥ 56 px). O som de erro mais suave fica para o 2.8.
 - Capturas: cenários `erro` (peça errada, cartão e Treinar) e `passaJogo` (Passa! com erro e passagem).
 - 1.7: regra em `touchIgnored` (actions.ts, com teste). Com o sensor funcionando, durante Bebe!, Nina!, Atende!, Serra! e Grita!, o toque numa peça é ignorado. Sem o sensor, o cartão vira botão e o toque volta a valer. O runner marca a origem: `input(ação, 'sensor')` vem do detector. **Efeito para quem joga:** segurar o tablet com as duas mãos e encostar numa peça não encerra mais a partida, o que ajuda criança pequena e idoso. A regra de ouro do `CLAUDE.md` foi atualizada.
@@ -102,6 +102,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 - Capturas: cenários `passa` (agora também com 4 jogadores e em pé) e `passaPodio` (3 jogadores, dois erram, pódio).
 - 1.12: apagar uma voz abre o diálogo "Apagar a voz de "Bate!"?", com o foco no Cancelar (o botão seguro) e o Voltar do Android cancelando. O Sensores ficou atrás de um `HoldButton` ("segure 2 s", com barra que enche; no teclado, segurar Enter). É o mesmo mecanismo que o 2.9 vai usar para a Área dos adultos. Os rótulos dos traços saem do catálogo (ações de movimento + "parado"): sumiram penteia, chicoteia, martela e tacada.
 - Capturas: cenário `gravar` testa a confirmação com uma voz de mentira gravada no IndexedDB (Cancelar, Voltar e Apagar); cenário `sensores` confere que um toque não abre e que segurar abre.
+- 1.13: no Ação, a peça bloqueada deixou de ser a própria peça apagada e virou um encaixe vazio com cadeado (`LockedSocket` no GameScreen). Só a próxima da fila tem borda tracejada e "faltam N". O runner informa `nextPiece` (pela ordem de liberação da partida), `unlocked` e `unlockId`. Ao liberar, a peça balança e acende por um compasso (com movimento reduzido, só acende), e a faixa branca "✨ Peça nova: 👆 Peteleco!" ocupa a 2ª linha do comando. **Decisão do item 1.5 resolvida:** no Ação, a aceleração vem no mesmo acerto da peça nova, então a faixa diz "· mais rápido" junto, em vez de uma esconder a outra. A dica de sensor continua com prioridade nessa linha. O leitor de tela ouve "Peça nova: Peteleco!". A prop `locked` das peças saiu (peça bloqueada não é mais desenhada).
 - Capturas: cenário `teclado`. Lê a árvore de acessibilidade (papel, nome e gesto das peças), faz Bate!, Gira! e Puxa! só com Enter, abre a pausa com Espaço, confere o Tab preso no diálogo e o foco em "Jogar de novo" no fim.
 
 ## Pendências que dependem do dono

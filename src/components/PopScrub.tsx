@@ -10,7 +10,7 @@ const POP_GAP_MS = 1200;
  * Estoura!: 3 toques no balão, com até 1,2 s entre eles.
  * O balão cresce a cada toque e estoura no terceiro, soltando confete.
  */
-export function BalloonPop({ onAct, active, locked }: PieceProps) {
+export function BalloonPop({ onAct, active }: PieceProps) {
   const st = useRef({ taps: 0, last: -Infinity });
   const [taps, setTaps] = useState(0);
   const [popped, setPopped] = useState(0);
@@ -43,7 +43,7 @@ export function BalloonPop({ onAct, active, locked }: PieceProps) {
             setTaps(0);
           }, POP_GAP_MS);
         }}
-        {...pieceA11y('pop', onAct, locked)}
+        {...pieceA11y('pop', onAct)}
       >
         {popped > 0 && (
           <span className="confetti" key={popped}>
@@ -75,7 +75,7 @@ const PICTURES = ['🌈', '⭐', '🐶', '🚀', '🦄', '🍦'];
  * Limpa!: esfregar a janela suja. A sujeira some onde o dedo passa (canvas)
  * e conta quando 60% da janela estiver limpa; depois suja de novo.
  */
-export function ScrubWindow({ onAct, active, locked: blocked }: PieceProps) {
+export function ScrubWindow({ onAct, active }: PieceProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const cleaned = useRef(new Set<number>());
   const last = useRef<{ x: number; y: number } | null>(null);
@@ -162,7 +162,7 @@ export function ScrubWindow({ onAct, active, locked: blocked }: PieceProps) {
           if (e.currentTarget.hasPointerCapture(e.pointerId)) scrub(e.clientX, e.clientY);
         }}
         onPointerUp={() => (last.current = null)}
-        {...pieceA11y('scrub', onAct, blocked)}
+        {...pieceA11y('scrub', onAct)}
       >
         <span className="window-picture">{PICTURES[round % PICTURES.length]}</span>
         <canvas ref={canvas} className="dirt" />

@@ -3,7 +3,7 @@ import { ACTIONS } from '../engine/actions';
 import { GestureDesc, pieceA11y } from './a11y';
 
 /** Bate!: dispara no pointerdown, sem esperar soltar. */
-export function BopButton({ onBop, active, locked }: { onBop: () => void; active: boolean; locked?: boolean }) {
+export function BopButton({ onBop, active }: { onBop: () => void; active: boolean }) {
   const [down, setDown] = useState(false);
   return (
     <button
@@ -16,7 +16,7 @@ export function BopButton({ onBop, active, locked }: { onBop: () => void; active
       onPointerUp={() => setDown(false)}
       onPointerLeave={() => setDown(false)}
       onPointerCancel={() => setDown(false)}
-      {...pieceA11y('bop', onBop, locked)}
+      {...pieceA11y('bop', onBop)}
     >
       <span className="label" aria-hidden="true">
         {ACTIONS.bop.word}
@@ -29,7 +29,7 @@ export function BopButton({ onBop, active, locked }: { onBop: () => void; active
 const TWIST_DEG = 40;
 
 /** Gira!: arraste em arco; dispara ao acumular ≥ 40° em qualquer sentido. */
-export function TwistKnob({ onTwist, active, locked }: { onTwist: () => void; active: boolean; locked?: boolean }) {
+export function TwistKnob({ onTwist, active }: { onTwist: () => void; active: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const st = useRef({ last: 0, acc: 0, fired: false, base: 0 });
   const [angle, setAngle] = useState(0);
@@ -63,7 +63,7 @@ export function TwistKnob({ onTwist, active, locked }: { onTwist: () => void; ac
       }}
       onPointerUp={() => setAngle(0)}
       onPointerCancel={() => setAngle(0)}
-      {...pieceA11y('twist', onTwist, locked)}
+      {...pieceA11y('twist', onTwist)}
     >
       <div className="knob" style={{ transform: `rotate(${angle}deg)` }}>
         <div className="knob-grip" />
@@ -79,7 +79,7 @@ export function TwistKnob({ onTwist, active, locked }: { onTwist: () => void; ac
 const PULL_PX = 55;
 
 /** Puxa!: arraste para baixo ≥ 55 px; a alavanca volta com mola ao soltar. */
-export function PullLever({ onPull, active, locked }: { onPull: () => void; active: boolean; locked?: boolean }) {
+export function PullLever({ onPull, active }: { onPull: () => void; active: boolean }) {
   const st = useRef({ y0: 0, fired: false });
   const [dy, setDy] = useState(0);
 
@@ -101,7 +101,7 @@ export function PullLever({ onPull, active, locked }: { onPull: () => void; acti
       }}
       onPointerUp={() => setDy(0)}
       onPointerCancel={() => setDy(0)}
-      {...pieceA11y('pull', onPull, locked)}
+      {...pieceA11y('pull', onPull)}
     >
       <div className="track">
         <div className="handle" style={{ transform: `translateY(${dy}px)` }} />

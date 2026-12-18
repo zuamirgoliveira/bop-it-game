@@ -14,7 +14,6 @@ export function MotionCard({
   active,
   progress,
   sensor,
-  locked,
 }: PieceProps & { action: Action; progress: number; sensor: boolean }) {
   const def = ACTIONS[action];
   return (
@@ -26,7 +25,7 @@ export function MotionCard({
           e.preventDefault();
           onAct();
         }}
-        {...pieceA11y(action, sensor ? () => {} : onAct, locked)}
+        {...pieceA11y(action, sensor ? () => {} : onAct)}
       >
         <span className={`motion-icon ${active ? 'demo' : ''}`}>{def.icon}</span>
         {!sensor && <span className="motion-hint">Toque!</span>}
@@ -45,12 +44,10 @@ export function MotionCard({
 export interface PieceProps {
   onAct: () => void;
   active: boolean;
-  /** Modo Ação: peça ainda não liberada (fora da ordem de foco). */
-  locked?: boolean;
 }
 
 /** Selfie!: toque no disparador; a lente pisca (só a peça, sem flash de tela inteira). */
-export function SelfieCamera({ onAct, active, locked }: PieceProps) {
+export function SelfieCamera({ onAct, active }: PieceProps) {
   const [flash, setFlash] = useState(0);
   return (
     <div className={`piece selfie ${active ? 'active' : ''}`}>
@@ -61,7 +58,7 @@ export function SelfieCamera({ onAct, active, locked }: PieceProps) {
           setFlash((f) => f + 1);
           onAct();
         }}
-        {...pieceA11y('selfie', onAct, locked)}
+        {...pieceA11y('selfie', onAct)}
       >
         <span className="lens" key={flash} />
       </button>
@@ -76,7 +73,7 @@ export function SelfieCamera({ onAct, active, locked }: PieceProps) {
 const HAMMER_GAP_MS = 800;
 
 /** Martela!: 2 toques no prego com até 800 ms entre eles. Um toque só não conta. */
-export function HammerNail({ onAct, active, locked }: PieceProps) {
+export function HammerNail({ onAct, active }: PieceProps) {
   const last = useRef(-Infinity);
   const [depth, setDepth] = useState(0);
   return (
@@ -97,7 +94,7 @@ export function HammerNail({ onAct, active, locked }: PieceProps) {
             setTimeout(() => setDepth((d) => (d === 1 ? 0 : d)), HAMMER_GAP_MS);
           }
         }}
-        {...pieceA11y('hammer', onAct, locked)}
+        {...pieceA11y('hammer', onAct)}
       >
         <span className="nail" style={{ transform: `translateY(${depth * 12}px)` }} />
         <span className="wood" />
@@ -119,7 +116,7 @@ export function HammerNail({ onAct, active, locked }: PieceProps) {
 const SING_HOLD_MS = 350;
 
 /** Canta!: segurar o microfone até a barra encher (350 ms). */
-export function SingMic({ onAct, active, locked }: PieceProps) {
+export function SingMic({ onAct, active }: PieceProps) {
   const [holding, setHolding] = useState(false);
   const timer = useRef<number>();
   const release = () => {
@@ -143,7 +140,7 @@ export function SingMic({ onAct, active, locked }: PieceProps) {
         onPointerUp={release}
         onPointerLeave={release}
         onPointerCancel={release}
-        {...pieceA11y('sing', onAct, locked)}
+        {...pieceA11y('sing', onAct)}
       >
         🎤
         <span className="hold-bar" />
@@ -159,7 +156,7 @@ export function SingMic({ onAct, active, locked }: PieceProps) {
 const GOLF_PX = 60;
 
 /** Tacada!: puxar o taco para trás (esquerda) ≥ 60 px e soltar. */
-export function GolfClub({ onAct, active, locked }: PieceProps) {
+export function GolfClub({ onAct, active }: PieceProps) {
   const st = useRef({ x0: 0 });
   const [back, setBack] = useState(0);
   const [swing, setSwing] = useState(false);
@@ -184,7 +181,7 @@ export function GolfClub({ onAct, active, locked }: PieceProps) {
       }}
       onPointerUp={end}
       onPointerCancel={() => setBack(0)}
-      {...pieceA11y('golf', onAct, locked)}
+      {...pieceA11y('golf', onAct)}
     >
       <div className="green">
         <div
@@ -205,7 +202,7 @@ const FLICK_PX = 40;
 const FLICK_MS = 250;
 
 /** Peteleco!: deslize rápido para cima (≥ 40 px em até 250 ms). Arrastar devagar não conta. */
-export function FlickPad({ onAct, active, locked }: PieceProps) {
+export function FlickPad({ onAct, active }: PieceProps) {
   const st = useRef({ y0: 0, t0: 0, fired: false });
   const [shot, setShot] = useState(0);
   return (
@@ -231,7 +228,7 @@ export function FlickPad({ onAct, active, locked }: PieceProps) {
           onAct();
         }
       }}
-      {...pieceA11y('flick', onAct, locked)}
+      {...pieceA11y('flick', onAct)}
     >
       <div className="flick-pad">
         <span className="flick-ball" key={shot} />

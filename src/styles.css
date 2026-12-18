@@ -1274,10 +1274,58 @@ select {
 .slot {
   display: contents;
 }
-.slot.locked > * {
-  opacity: 0.25;
-  filter: grayscale(1);
-  pointer-events: none;
+/* Ação: peça bloqueada = encaixe vazio com cadeado; só a próxima diz quanto falta */
+.socket {
+  width: var(--s);
+  aspect-ratio: 1;
+  border-radius: 24%;
+  border: 3px solid #4a3a73;
+  background: #1d1236;
+  color: #6f61a3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+}
+.socket svg {
+  width: 36%;
+}
+.socket.next {
+  border-style: dashed;
+  border-color: var(--line);
+  color: var(--muted);
+}
+.socket.next svg {
+  width: 26%;
+}
+/* "faltam" em cima, o número grande embaixo */
+.socket-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.05;
+}
+.socket-left strong {
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: var(--fg);
+}
+/* peça recém-liberada: balança e acende (o retorno de acerto tem prioridade) */
+.slot.woke:not(.hit-0):not(.hit-1) > * {
+  animation: wake 0.8s ease-out 2;
+}
+@keyframes wake {
+  20% { rotate: -8deg; filter: drop-shadow(0 0 14px var(--focus)); }
+  40% { rotate: 7deg; }
+  60% { rotate: -4deg; filter: drop-shadow(0 0 14px var(--focus)); }
+  80% { rotate: 2deg; }
+}
+/* faixa "Peça nova!": branca, para não confundir com o amarelo do "Mais rápido!" */
+.speedup.unlock {
+  background: #fff;
 }
 
 /* ---------- Passa! ---------- */
@@ -1594,6 +1642,8 @@ select {
   .slot.hit-0 > .piece { animation-name: hit-glow-a; }
   .slot.hit-1 > .piece { animation-name: hit-glow-b; }
   .plus-one { animation-name: fade-out; }
+  /* peça nova: acende sem balançar */
+  .slot.woke:not(.hit-0):not(.hit-1) > * { animation-name: wake-glow; }
   /* o botão de gravar continua mostrando que está gravando, sem pulsar */
   .rec-btn.on {
     box-shadow: 0 0 0 0.3rem #fff, 0 0 24px var(--red);
@@ -1602,3 +1652,4 @@ select {
 @keyframes hit-glow-a { 40% { filter: drop-shadow(0 0 24px currentColor) brightness(1.2); } }
 @keyframes hit-glow-b { 40% { filter: drop-shadow(0 0 24px currentColor) brightness(1.2); } }
 @keyframes fade-out { to { opacity: 0; } }
+@keyframes wake-glow { 20%, 60% { filter: drop-shadow(0 0 14px var(--focus)); } }

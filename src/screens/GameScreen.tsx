@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ACTIONS, ALL_ACTIONS, Action } from '../engine/actions';
+import { ACTIONS, ALL_ACTIONS, Action, CLASSIC_POOL, UNLOCK_EVERY } from '../engine/actions';
 import { FAIL_REVEAL_MS, PassView, Snapshot, runner } from '../engine/runner';
 import type { Player } from '../engine/players';
 import { BopButton, PullLever, TwistKnob } from '../components/Pieces';
@@ -74,8 +74,14 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
   }, []);
 
   const cmd = s.command ? ACTIONS[s.command] : null;
-  // "Mais rápido!" fica na tela por um compasso (4 batidas no BPM novo)
-  const fast = useRecent(s.speedupId, (4 * 60 * 1000) / s.bpm);
+  // avisos que ficam na tela por um compasso (4 batidas no BPM atual)
+  const compasso = (4 * 60 * 1000) / s.bpm;
+  const fast = useRecent(s.speedupId, compasso);
+  // Ação: peça recém-liberada ("Peça nova!"), que também "acorda" na grade
+  const fresh = useRecent(s.unlockId, compasso);
+  const newPiece = fresh && s.unlocked ? ACTIONS[s.unlocked] : null;
+  // pontos que faltam para liberar a próxima peça
+  const left = UNLOCK_EVERY * (s.pool.length - CLASSIC_POOL.length + 1) - s.score;
   // retorno de acerto: a classe alterna a cada acerto para a animação recomeçar
   const hitOn = s.status === 'playing' && s.lastHit !== null;
   const hitCls = `hit-${s.hitId % 2}`;
@@ -135,6 +141,7 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
       </div>
       <div className="sr-only" aria-live="polite">
         {s.status === 'playing' && s.score > 0 && s.score % 5 === 0 && <span key={s.score}>{s.score} pontos. </span>}
+        {newPiece && <span key={`u${s.unlockId}`}>Peça nova: {newPiece.word} </span>}
         {fast && <span key={s.speedupId}>Mais rápido!</span>}
       </div>
 
@@ -156,6 +163,12 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
         )}
         {cmd?.hint ? (
           <span className="cmd-hint">{sensorOk ? cmd.hint : 'Toque no cartão!'}</span>
+        ) : newPiece ? (
+          // no Ação, a peça nova e a aceleração chegam no mesmo acerto: uma faixa só
+          <span className="speedup unlock" key={`u${s.unlockId}`}>
+            ✨ Peça nova: {newPiece.icon} {newPiece.word}
+            {fast && <small>· mais rápido</small>}
+          </span>
         ) : fast ? (
           <span className="speedup" key={`s${s.speedupId}`}>
             ⏩ Mais rápido! <small>Velocidade {s.level}</small>
@@ -165,17 +178,22 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
 
       <section className={`board ${all ? 'all' : ''}`}>
         {(all ? ALL_ACTIONS : s.pool).map((a) => {
-          // modo Ação: peça ainda não liberada fica apagada e não reage ao toque
-          const locked = all && !s.pool.includes(a);
-          const p = { onAct: () => input(a), active: s.command === a, locked };
+          // modo Ação: peça ainda não liberada é um encaixe vazio com cadeado
+          if (all && !s.pool.includes(a))
+            return (
+              <div key={a} className="slot locked">
+                <LockedSocket next={a === s.nextPiece} left={left} />
+              </div>
+            );
+          const p = { onAct: () => input(a), active: s.command === a };
           const piece = (() => {
           switch (a) {
             case 'twist':
-              return <TwistKnob key={a} onTwist={p.onAct} active={p.active} locked={locked} />;
+              return <TwistKnob key={a} onTwist={p.onAct} active={p.active} />;
             case 'bop':
-              return <BopButton key={a} onBop={p.onAct} active={p.active} locked={locked} />;
+              return <BopButton key={a} onBop={p.onAct} active={p.active} />;
             case 'pull':
-              return <PullLever key={a} onPull={p.onAct} active={p.active} locked={locked} />;
+              return <PullLever key={a} onPull={p.onAct} active={p.active} />;
             case 'selfie':
               return <SelfieCamera key={a} {...p} />;
             case 'hammer':
@@ -204,7 +222,7 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
           return (
             <div
               key={a}
-              className={`slot ${locked ? 'locked' : ''} ${hitOn && s.lastHit === a ? hitCls : ''} ${failCls(a)}`}
+              className={`slot ${fresh && s.unlocked === a ? 'woke' : ''} ${hitOn && s.lastHit === a ? hitCls : ''} ${failCls(a)}`}
             >
               {piece}
             </div>
@@ -323,6 +341,33 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
 }
 
 const byId = (pass: PassView, id: string): Player => pass.players.find((p) => p.id === id)!;
+
+/**
+ * Encaixe de uma peça ainda bloqueada (Ação): vazio, com cadeado, sem disputar atenção.
+ * Só a próxima a liberar diz quanto falta, uma meta clara.
+ */
+function LockedSocket({ next, left }: { next: boolean; left: number }) {
+  const text = left === 1 ? 'falta 1' : `faltam ${left}`;
+  return (
+    <div
+      className={`socket ${next ? 'next' : ''}`}
+      role={next ? 'img' : undefined}
+      aria-label={next ? `Próxima peça: ${text} ${left === 1 ? 'ponto' : 'pontos'}` : undefined}
+      aria-hidden={next ? undefined : true}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+        <rect x="4.5" y="11" width="15" height="10" rx="2.5" fill="currentColor" />
+      </svg>
+      {next && (
+        <span className="socket-left">
+          {left === 1 ? 'falta' : 'faltam'}
+          <strong>{left}</strong>
+        </span>
+      )}
+    </div>
+  );
+}
 
 /** Tela de passagem do Passa!: quem pega o tablet toca em "Pronto!". */
 function PassOverlay({ pass, fail }: { pass: PassView; fail: Fail | null }) {

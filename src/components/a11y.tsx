@@ -23,21 +23,19 @@ export const GESTURE: Record<Action, string> = {
 /**
  * Semântica de uma peça, para pôr no elemento que recebe o gesto: botão com o nome
  * do comando ("Gira!") e a descrição do gesto. No teclado (ou num acionador que
- * manda teclas), Enter e Espaço fazem o gesto inteiro de uma vez. Peça bloqueada
- * sai da ordem de foco.
+ * manda teclas), Enter e Espaço fazem o gesto inteiro de uma vez.
  */
-export function pieceA11y(action: Action, onAct: () => void, locked = false) {
+export function pieceA11y(action: Action, onAct: () => void) {
   return {
     role: 'button',
-    tabIndex: locked ? -1 : 0,
+    tabIndex: 0,
     'aria-label': ACTIONS[action].word,
     'aria-describedby': `gesto-${action}`,
-    'aria-disabled': locked || undefined,
     onKeyDown: (e: KeyboardEvent) => {
       if (e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
       e.preventDefault();
       e.stopPropagation(); // senão o atalho global de teclado também dispara
-      if (!locked) onAct();
+      onAct();
     },
   };
 }

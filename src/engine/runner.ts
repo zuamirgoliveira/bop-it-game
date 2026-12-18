@@ -61,8 +61,13 @@ export interface Snapshot {
   /** Incrementa a cada aceleração (para mostrar o "Mais rápido!"). */
   speedupId: number;
   command: Action | null;
-  /** Peças visíveis na tela. */
+  /** Peças em jogo (no Ação, as liberadas; as outras aparecem bloqueadas). */
   pool: Action[];
+  /** Ação: a próxima peça a liberar (null quando não há mais, ou fora do Ação). */
+  nextPiece: Action | null;
+  /** Ação: a última peça liberada e um contador que muda a cada liberação ("Peça nova!"). */
+  unlocked: Action | null;
+  unlockId: number;
   /** Incrementa a cada novo comando (para reiniciar animações). */
   commandId: number;
   lastHit: Action | null;
@@ -95,11 +100,14 @@ export class Runner {
   private wakeLock: WakeLockSentinel | null = null;
   snap: Snapshot = {
     status: 'idle', mode: 'vox', pieceSet: 'vox', pass: null, score: 0, bpm: KIDS_CONFIG.startBpm,
-    count: 0, level: 1, speedupId: 0, command: null, pool: CLASSIC_POOL, commandId: 0,
+    count: 0, level: 1, speedupId: 0, command: null, pool: CLASSIC_POOL, nextPiece: null, unlocked: null, unlockId: 0,
+    commandId: 0,
     lastHit: null, hitId: 0, fail: null, best: 0, newRecord: false,
     motionProgress: 0, motionAvailable: false, micAvailable: false,
   };
   private session: PassSession | null = null;
+  /** Ordem de liberação das peças da partida (só no Ação). */
+  private order: Action[] | null = null;
   private lastPass: { players: Player[]; set: PieceSet } | null = null;
   /** De onde veio a pausa: a partida volta com contagem; a passagem volta como estava. */
   private pausedFrom: 'play' | 'passing' = 'play';
@@ -151,6 +159,7 @@ export class Runner {
     this.stopTimer();
     // modo Ação: ordem de liberação nova a cada partida (fáceis primeiro)
     const order = createUnlockOrder();
+    this.order = mode === 'acao' ? order : null;
     this.game = new Game(
       mode === 'acao' ? { ...ACTION_CONFIG, pool: (score) => actionModePool(score, order) } : CLASSIC_CONFIG,
     );
@@ -159,7 +168,7 @@ export class Runner {
     this.session = null;
     this.set({
       status: 'countin', mode, pieceSet: mode === 'acao' ? 'acao' : 'vox', pass: null, score: 0, bpm: this.game.bpm,
-      count: 0, level: 1, command: null, pool: this.game.pool,
+      count: 0, level: 1, command: null, ...this.pieces(),
       lastHit: null, fail: null, best: getBest(mode), newRecord: false,
     });
     this.enableSensors(mode === 'acao');
@@ -174,6 +183,12 @@ export class Runner {
     } else this.motion.disable();
   }
 
+  /** Peças em jogo e, no Ação, a próxima a liberar. */
+  private pieces(): Pick<Snapshot, 'pool' | 'nextPiece'> {
+    const pool = this.game!.pool;
+    return { pool, nextPiece: this.order?.[pool.length - CLASSIC_POOL.length] ?? null };
+  }
+
   /** "Jogar de novo": repete o último modo (no Passa!, com os mesmos jogadores). */
   restart() {
     if (this.snap.mode === 'passa' && this.lastPass) this.startPass(this.lastPass.players, this.lastPass.set);
@@ -184,6 +199,7 @@ export class Runner {
 
   private passConfig(set: PieceSet): GameConfig {
     const order = createUnlockOrder();
+    this.order = set === 'acao' ? order : null;
     const base = set === 'acao' ? { ...ACTION_CONFIG, pool: (score: number) => actionModePool(score, order) } : CLASSIC_CONFIG;
     return { ...base, passEveryBeats: PASS_EVERY_BEATS };
   }
@@ -215,7 +231,7 @@ export class Runner {
     this.newPassGame(set);
     this.set({
       status: 'passing', mode: 'passa', pieceSet: set, score: 0, bpm: this.game!.bpm, count: 0, level: 1, command: null,
-      pool: this.game!.pool, lastHit: null, fail: null, best: getBest('passa'), newRecord: false,
+      ...this.pieces(), lastHit: null, fail: null, best: getBest('passa'), newRecord: false,
       pass: this.passView({ reason: 'start', readyAt: 0 }),
     });
     this.enableSensors(set === 'acao');
@@ -233,7 +249,7 @@ export class Runner {
     g.resume(this.audio.now + 0.15);
     this.visual = [];
     this.set({
-      status: 'countin', command: null, bpm: g.bpm, count: 0, pool: g.pool, fail: null, lastHit: null,
+      status: 'countin', command: null, bpm: g.bpm, count: 0, ...this.pieces(), fail: null, lastHit: null,
       pass: this.passView({ reason: null }),
     });
   }
@@ -274,7 +290,7 @@ export class Runner {
     }
     g.resume(this.audio.now + 0.15);
     this.visual = [];
-    this.set({ status: 'countin', command: null, count: 0, lastHit: null, pool: g.pool });
+    this.set({ status: 'countin', command: null, count: 0, lastHit: null, ...this.pieces() });
   }
 
   stop() {
@@ -436,8 +452,11 @@ export class Runner {
       if (e.type === 'hit') {
         a.actionSfx(action, a.now, 0.7);
         this.session?.hit();
+        // Ação: o acerto que fecha 10 pontos libera uma peça (a última do pool)
+        const grew = this.game.pool.length > this.snap.pool.length;
         this.set({
-          score: this.game.score, command: null, pool: this.game.pool,
+          score: this.game.score, command: null, ...this.pieces(),
+          ...(grew ? { unlocked: this.game.pool[this.game.pool.length - 1], unlockId: this.snap.unlockId + 1 } : {}),
           lastHit: action, hitId: this.snap.hitId + 1,
           ...(this.session ? { pass: this.passView({ reason: null }) } : {}),
         });
@@ -495,7 +514,7 @@ export class Runner {
     if (r.kind === 'round') {
       this.newPassGame(this.snap.pieceSet);
       this.set({
-        status: 'passing', command: null, fail, score: 0, bpm: this.game!.bpm, level: 1, pool: this.game!.pool,
+        status: 'passing', command: null, fail, score: 0, bpm: this.game!.bpm, level: 1, ...this.pieces(),
         pass: this.passView({
           reason: 'round', loser: r.loser.id, winner: r.winner.id, readyAt: this.readyIn(FAIL_REVEAL_MS + OUT_DELAY_MS),
         }),
