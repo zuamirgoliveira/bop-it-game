@@ -15,11 +15,11 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 2. Ler a seção [Próximo passo](#próximo-passo) e a tabela de itens abaixo.
 3. Conferir se o último commit está saudável: `npx tsc -b && npm test && npm run build`.
 4. Para achar o commit de um item: `git log --oneline --grep="(1.5)"`.
-5. Capturas de tela para comparar antes e depois: [scripts/capturas.mjs](../scripts/capturas.mjs) (quando existir; item 0.2).
+5. Capturas de tela para comparar antes e depois: `npm run capturas` (ou `node scripts/capturas.mjs menu acao` depois de um build). Saem em `capturas/<data-hora>/`, fora do git. As de referência, antes da reforma, foram tiradas do commit `fca4144`.
 
 ## Próximo passo
 
-Item 0.2.
+Item 1.1.
 
 ## Itens
 
@@ -30,7 +30,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | Item | O que é | Status |
 |---|---|---|
 | 0.1 | Branch, este arquivo, público ampliado no `CLAUDE.md`, paleta e mockup na proposta | feito |
-| 0.2 | Script de capturas de tela em `scripts/` (Chrome headless, sem dependências) | pendente |
+| 0.2 | Script de capturas de tela em `scripts/` (Chrome headless, sem dependências) | feito |
 
 ### Fase 1: correções e ganhos rápidos
 

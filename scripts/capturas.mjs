@@ -1,0 +1,295 @@
+// Capturas de tela da interface, para comparar antes e depois de cada mudança.
+//
+// Uso:  npm run capturas                     → faz o build e captura todos os cenários
+//       node scripts/capturas.mjs menu acao  → só alguns cenários (precisa de dist/ pronto)
+// Saída: capturas/<data-hora>/*.png (fora do git).
+//
+// Sobe `vite preview` e um Chrome headless com perfil novo (o service worker de um perfil
+// reaproveitado serviria a versão antiga). Simula toque e sensores pelo protocolo CDP.
+// Requer Node 22 (WebSocket nativo) e o Google Chrome (ou CHROME=/caminho/do/navegador).
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const PORTA_APP = 4179;
+const PORTA_CDP = 9339;
+const URL_APP = `http://127.0.0.1:${PORTA_APP}/`;
+// Galaxy Tab A9: 1340 × 800 px físicos; hipótese de DPR 4/3 (confirmar no aparelho).
+const DEITADO = [1005, 600];
+const EM_PE = [600, 1005];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Seletores dos cenários: atualize aqui quando a interface mudar.
+const SEL = {
+  menu: '.menu',
+  config: '.tool-btn',
+  aprender: '.learn-btn',
+  classico: '.mode.vox',
+  acao: '.mode.acao',
+  passa: '.mode.passa',
+  comando: '.callout .cmd',
+  fim: '.overlay',
+};
+// Onde fazer o gesto de cada ação.
+const PECA = {
+  bop: '.piece.bop', twist: '.piece.twist .knob', pull: '.piece.pull .handle', selfie: '.camera',
+  hammer: '.nail-pad', sing: '.mic', golf: '.piece.golf .green', pop: '.balloon-pad', scrub: '.window',
+  flick: '.flick-pad', drink: '.motion-drink .motion-card', cradle: '.motion-cradle .motion-card',
+  answer: '.motion-answer .motion-card', saw: '.motion-saw .motion-card', shout: '.motion-shout .motion-card',
+};
+
+const CENARIOS = {
+  async menu(p, foto) {
+    await p.shot(foto('menu'));
+  },
+  async config(p, foto) {
+    await p.tapSel(SEL.config);
+    await sleep(300);
+    await p.shot(foto('config'));
+  },
+  async aprender(p, foto) {
+    await p.tapSel(SEL.aprender);
+    await sleep(500);
+    await p.shot(foto('aprender'));
+  },
+  async classico(p, foto) {
+    await p.tapSel(SEL.classico);
+    await sleep(700);
+    await p.shot(foto('classico-contagem'));
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.comando)})`, 10000);
+    await sleep(150);
+    await p.shot(foto('classico-comando'));
+    await jogar(p);
+    await sleep(200);
+    await p.shot(foto('classico-acerto'));
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.fim)})`, 15000);
+    await sleep(500);
+    await p.shot(foto('classico-fim'));
+  },
+  async acao(p, foto) {
+    await p.tapSel(SEL.acao);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.comando)})`, 10000);
+    await sleep(150);
+    await p.shot(foto('acao-comando'));
+  },
+  async passa(p, foto) {
+    await p.tapSel(SEL.passa);
+    await sleep(400);
+    await p.shot(foto('passa-config'));
+  },
+};
+// [cenário, tamanho da tela, sufixo do arquivo]
+const ROTEIRO = [
+  ['menu', DEITADO, ''], ['menu', EM_PE, '-em-pe'], ['config', DEITADO, ''], ['aprender', DEITADO, ''],
+  ['classico', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'], ['passa', DEITADO, ''],
+];
+
+// ---------- processos ----------
+const filhos = [];
+function subir(cmd, args, opts = {}) {
+  const f = spawn(cmd, args, { stdio: 'ignore', detached: true, ...opts });
+  filhos.push(f);
+  return f;
+}
+function encerrar() {
+  for (const f of filhos) {
+    try {
+      process.kill(-f.pid);
+    } catch {}
+  }
+}
+process.on('exit', encerrar);
+process.on('SIGINT', () => process.exit(130));
+
+async function esperarUrl(url, ms = 20000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    try {
+      if ((await fetch(url)).ok) return;
+    } catch {}
+    await sleep(200);
+  }
+  throw new Error(`não respondeu: ${url}`);
+}
+
+// ---------- driver CDP mínimo ----------
+async function abrirPagina() {
+  const t = await (await fetch(`http://127.0.0.1:${PORTA_CDP}/json/new?about:blank`, { method: 'PUT' })).json();
+  const ws = new WebSocket(t.webSocketDebuggerUrl);
+  await new Promise((res, rej) => ((ws.onopen = res), (ws.onerror = rej)));
+  let id = 0;
+  const pendentes = new Map();
+  const ouvintes = new Map();
+  ws.onmessage = (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.id !== undefined) {
+      const p = pendentes.get(m.id);
+      pendentes.delete(m.id);
+      if (p) m.error ? p.rej(new Error(m.error.message)) : p.res(m.result);
+    } else (ouvintes.get(m.method) ?? []).forEach((f) => f(m.params));
+  };
+  const send = (method, params = {}) =>
+    new Promise((res, rej) => {
+      pendentes.set(++id, { res, rej });
+      ws.send(JSON.stringify({ id, method, params }));
+    });
+  const on = (method, f) => ouvintes.set(method, [...(ouvintes.get(method) ?? []), f]);
+  const erros = [];
+  on('Runtime.exceptionThrown', (p) => erros.push(p.exceptionDetails.exception?.description ?? p.exceptionDetails.text));
+  await send('Page.enable');
+  await send('Runtime.enable');
+
+  const p = {
+    erros,
+    send,
+    async fechar() {
+      await fetch(`http://127.0.0.1:${PORTA_CDP}/json/close/${t.id}`).catch(() => {});
+      ws.close();
+    },
+    async tela([w, h]) {
+      await send('Emulation.setDeviceMetricsOverride', {
+        width: w, height: h, deviceScaleFactor: 4 / 3, mobile: true,
+        screenOrientation: w > h ? { type: 'landscapePrimary', angle: 90 } : { type: 'portraitPrimary', angle: 0 },
+      });
+      await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+      // sensores simulados: tablet parado, levemente inclinado (os cartões de movimento aparecem)
+      for (const type of ['accelerometer', 'linear-acceleration', 'gyroscope', 'gravity'])
+        await send('Emulation.setSensorOverrideEnabled', { enabled: true, type });
+      const g = { xyz: { x: 0.3, y: 9.6, z: 1.2 } };
+      await send('Emulation.setSensorOverrideReadings', { type: 'accelerometer', reading: g });
+      await send('Emulation.setSensorOverrideReadings', { type: 'gravity', reading: g });
+    },
+    async ir(url) {
+      const carregou = new Promise((r) => on('Page.loadEventFired', r));
+      await send('Page.navigate', { url });
+      await carregou;
+    },
+    async eval(expr) {
+      const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true, userGesture: true });
+      if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+      return r.result.value;
+    },
+    async waitFor(expr, ms = 10000) {
+      const t0 = Date.now();
+      while (Date.now() - t0 < ms) {
+        if (await p.eval(expr).catch(() => false)) return;
+        await sleep(40);
+      }
+      throw new Error(`tempo esgotado esperando: ${expr}`);
+    },
+    async shot(arquivo) {
+      const r = await send('Page.captureScreenshot', { format: 'png' });
+      writeFileSync(arquivo, Buffer.from(r.data, 'base64'));
+      console.log('  ', arquivo);
+    },
+    async rect(sel) {
+      const r = await p.eval(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null;
+        const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; })()`);
+      if (!r) throw new Error(`elemento não encontrado: ${sel}`);
+      return r;
+    },
+    toque: (type, pts) =>
+      send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i + 1, radiusX: 4, radiusY: 4, force: 1 })) }),
+    async tap(x, y, segura = 40) {
+      await p.toque('touchStart', [[x, y]]);
+      await sleep(segura);
+      await p.toque('touchEnd', []);
+    },
+    async tapSel(sel, segura) {
+      const r = await p.rect(sel);
+      await p.tap(r.x + r.w / 2, r.y + r.h / 2, segura);
+    },
+    async arrastar(pts, ms = 250) {
+      await p.toque('touchStart', [pts[0]]);
+      for (const pt of pts.slice(1)) {
+        await sleep(ms / (pts.length - 1));
+        await p.toque('touchMove', [pt]);
+      }
+      await sleep(20);
+      await p.toque('touchEnd', []);
+    },
+  };
+  return p;
+}
+
+/** Faz o gesto certo para o comando que está na tela. */
+async function jogar(p) {
+  const acao = await p.eval(`(() => { const c = document.querySelector(${JSON.stringify(SEL.comando)});
+    const k = c && [...c.classList].find((x) => x.startsWith('cmd-')); return k ? k.slice(4) : null; })()`);
+  if (!acao || !PECA[acao]) return null;
+  const r = await p.rect(PECA[acao]);
+  const [cx, cy] = [r.x + r.w / 2, r.y + r.h / 2];
+  if (acao === 'twist') {
+    const raio = Math.min(r.w, r.h) * 0.35;
+    const pts = [];
+    for (let a = -90; a <= -10; a += 8) pts.push([cx + raio * Math.cos((a * Math.PI) / 180), cy + raio * Math.sin((a * Math.PI) / 180)]);
+    await p.arrastar(pts, 200);
+  } else if (acao === 'pull') await p.arrastar([[cx, cy], [cx, cy + 25], [cx, cy + 50], [cx, cy + 80]], 160);
+  else if (acao === 'golf') await p.arrastar([[cx + 30, cy], [cx, cy], [cx - 30, cy], [cx - 60, cy]], 200);
+  else if (acao === 'flick') await p.arrastar([[cx, cy + 25], [cx, cy], [cx, cy - 30]], 60);
+  else if (acao === 'hammer' || acao === 'pop') {
+    for (let i = 0; i < (acao === 'pop' ? 3 : 2); i++) {
+      await p.tap(cx, cy);
+      await sleep(110);
+    }
+  } else if (acao === 'sing') await p.tap(cx, cy, 450);
+  else if (acao === 'scrub') {
+    const pts = [];
+    for (let i = 0; i < 7; i++) pts.push([r.x + 4, r.y + (r.h * (i + 0.5)) / 7], [r.x + r.w - 4, r.y + (r.h * (i + 0.5)) / 7]);
+    await p.arrastar(pts, 500);
+  } else await p.tap(cx, cy);
+  return acao;
+}
+
+// ---------- execução ----------
+const pedidos = process.argv.slice(2);
+const roteiro = pedidos.length ? ROTEIRO.filter(([c]) => pedidos.includes(c)) : ROTEIRO;
+if (!roteiro.length) {
+  console.error(`Cenários: ${Object.keys(CENARIOS).join(', ')}`);
+  process.exit(1);
+}
+if (!existsSync('dist/index.html')) {
+  console.error('Faça o build antes (npm run build) ou use npm run capturas.');
+  process.exit(1);
+}
+const carimbo = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+const pasta = join('capturas', carimbo);
+mkdirSync(pasta, { recursive: true });
+const perfil = mkdtempSync(join(tmpdir(), 'bate-capturas-'));
+
+subir('npx', ['vite', 'preview', '--port', String(PORTA_APP), '--strictPort', '--host', '127.0.0.1']);
+subir(process.env.CHROME ?? 'google-chrome', [
+  '--headless=new', `--remote-debugging-port=${PORTA_CDP}`, `--user-data-dir=${perfil}`, '--mute-audio',
+  '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
+  '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', 'about:blank',
+]);
+let falhas = 0;
+try {
+  await esperarUrl(URL_APP);
+  await esperarUrl(`http://127.0.0.1:${PORTA_CDP}/json/version`);
+  for (const [nome, tam, sufixo] of roteiro) {
+    console.log(`${nome}${sufixo}`);
+    const p = await abrirPagina();
+    try {
+      await p.tela(tam);
+      await p.ir(URL_APP);
+      await p.eval('localStorage.clear()');
+      await p.ir(URL_APP);
+      await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`);
+      await sleep(300);
+      await CENARIOS[nome](p, (arq) => join(pasta, `${arq}${sufixo}.png`));
+      if (p.erros.length) console.log('   erros na página:', p.erros.join(' | '));
+    } catch (e) {
+      falhas++;
+      console.log('   falhou:', e.message);
+    } finally {
+      await p.fechar();
+    }
+  }
+} finally {
+  encerrar();
+  rmSync(perfil, { recursive: true, force: true });
+}
+console.log(`\nCapturas em ${pasta}${falhas ? ` (${falhas} cenário(s) com falha)` : ''}`);
+process.exit(falhas ? 1 : 0);
