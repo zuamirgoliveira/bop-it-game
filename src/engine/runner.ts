@@ -131,6 +131,7 @@ export class Runner {
     await this.ensureAudio();
     this.audio!.setMuted(getSettings().muted);
     this.requestWakeLock();
+    this.lockOrientation();
 
     this.stopTimer();
     // modo Ação: ordem de liberação nova a cada partida (fáceis primeiro)
@@ -192,6 +193,7 @@ export class Runner {
     await this.ensureAudio();
     this.audio!.setMuted(getSettings().muted);
     this.requestWakeLock();
+    this.lockOrientation();
     this.stopTimer();
     this.lastPass = { players, set };
     this.session = new PassSession(players);
@@ -231,6 +233,7 @@ export class Runner {
     this.mic.disarm();
     this.wakeLock?.release().catch(() => {});
     this.wakeLock = null;
+    this.unlockOrientation();
     this.set({ status: 'idle', command: null });
   }
 
@@ -328,6 +331,9 @@ export class Runner {
   async practice(action: Action, onProgress: (p: number) => void, onDone: () => void) {
     await this.ensureAudio();
     this.stopPractice();
+    // mexer o tablet no treino também não deve girar a tela
+    if (isMotion(action)) this.lockOrientation();
+    else this.unlockOrientation();
     if (isMotion(action)) {
       this.motion.enable();
       this.motion.arm(action, onProgress, onDone);
@@ -345,6 +351,7 @@ export class Runner {
   endPractice() {
     this.stopPractice();
     this.motion.disable();
+    this.unlockOrientation();
   }
 
   private armMic() {
@@ -414,6 +421,7 @@ export class Runner {
     });
     this.wakeLock?.release().catch(() => {});
     this.wakeLock = null;
+    this.unlockOrientation();
   }
 
   /** Passa!: quem errou sai (3–4) ou perde a rodada (2); no fim, o pódio. */
@@ -456,11 +464,34 @@ export class Runner {
     });
     this.wakeLock?.release().catch(() => {});
     this.wakeLock = null;
+    this.unlockOrientation();
   }
 
   private stopTimer() {
     if (this.timer !== undefined) clearInterval(this.timer);
     this.timer = undefined;
+  }
+
+  /**
+   * Trava a tela na orientação atual (exige tela cheia ou o app instalado). Assim,
+   * virar o tablet no Atende! ou incliná-lo no Bebe! não gira a interface no meio
+   * da jogada. Fora da partida a tela volta a girar (WCAG 1.3.4).
+   */
+  lockOrientation() {
+    const o = screen.orientation as (ScreenOrientation & { lock?: (t: OrientationType) => Promise<void> }) | undefined;
+    try {
+      o?.lock?.(o.type).catch(() => {}); // sem tela cheia ou sem suporte: segue sem travar
+    } catch {
+      /* sem suporte */
+    }
+  }
+
+  private unlockOrientation() {
+    try {
+      screen.orientation?.unlock();
+    } catch {
+      /* sem suporte */
+    }
   }
 
   private async requestWakeLock() {

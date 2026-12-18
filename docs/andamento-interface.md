@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 1.8.
+Item 1.9.
 
 ## Itens
 
@@ -43,7 +43,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 1.5 | Contagem 4-3-2-1, "Mais rápido!" e retorno de acerto | feito |
 | 1.6 | Erro que ensina e botão "Treinar esta peça" | feito |
 | 1.7 | Toques ignorados enquanto uma ação de sensor está ativa | feito |
-| 1.8 | Orientação travada durante a partida | pendente |
+| 1.8 | Orientação travada durante a partida | feito |
 | 1.9 | Pausa (botão, Voltar do Android, segundo plano) e saída com confirmação | pendente |
 | 1.10 | Semântica para leitor de tela e teclado | pendente |
 | 1.11 | Passa!: "Começar!" fixo, ▲▼ maiores, "Tempo extra" com rótulo, nome no pódio | pendente |
@@ -93,9 +93,10 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 - 1.6: depois de um erro, por `FAIL_REVEAL_MS` (1,2 s), a peça certa pulsa com "Era esta!" e a tocada ganha um ✕ (classes `.slot.reveal` e `.slot.miss`, desenhadas com `::after`). Só depois vem o cartão; no Passa!, a passagem, e o "Pronto!" espera a revelação mais os 1,5 s de antes. O cartão explica ("Você puxou. Era 🔴 Bate!"; no *early*, "Calma! Espere ouvir o comando 👂"), troca "0 pontos" por "Tente de novo!", mostra o recorde e quanto faltou, e oferece "🎓 Treinar <peça>", que abre o Aprender já nela (`TutorialScreen` recebe `initial`). Botão secundário novo, `.btn2` (≥ 56 px). O som de erro mais suave fica para o 2.8.
 - Capturas: cenários `erro` (peça errada, cartão e Treinar) e `passaJogo` (Passa! com erro e passagem).
 - 1.7: regra em `touchIgnored` (actions.ts, com teste). Com o sensor funcionando, durante Bebe!, Nina!, Atende!, Serra! e Grita!, o toque numa peça é ignorado. Sem o sensor, o cartão vira botão e o toque volta a valer. O runner marca a origem: `input(ação, 'sensor')` vem do detector. **Efeito para quem joga:** segurar o tablet com as duas mãos e encostar numa peça não encerra mais a partida, o que ajuda criança pequena e idoso. A regra de ouro do `CLAUDE.md` foi atualizada.
+- 1.8: `runner.lockOrientation()` trava na orientação exata do momento (`screen.orientation.type`, inclusive o lado) ao começar a partida e no treino de gestos de mexer o tablet. A tela volta a girar no fim da partida, ao sair e ao trocar para uma peça de toque no Aprender. O `App` pede a trava de novo depois que a tela cheia é concedida (no navegador, a trava exige tela cheia; no app instalado, não). **Falta validar no tablet:** o Chrome headless não gira a tela.
 
 ## Pendências que dependem do dono
 
 - **Vozes padrão empacotadas** (proposta, 7.10): muda o princípio de não ter arquivos de som.
-- **Validação no tablet** de cada fase antes de ir para a `main`.
+- **Validação no tablet** de cada fase antes de ir para a `main`. Pontos que só o aparelho confirma: a trava de orientação (1.8).
 - **Testes com pessoas** do público (proposta, seção 11).
