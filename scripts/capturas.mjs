@@ -25,6 +25,9 @@ const SEL = {
   menu: '.menu',
   config: '.tool-btn',
   gravar: 'texto=Gravar voz',
+  sensores: 'texto=Sensores',
+  apagarBate: '[aria-label="Apagar a voz de Bate!"]',
+  confirmar: '.confirm-card',
   aprender: '.learn-btn',
   classico: '.mode.vox',
   acao: '.mode.acao',
@@ -68,11 +71,55 @@ const CENARIOS = {
     await p.shot(foto('config'));
   },
   async gravar(p, foto) {
+    // uma voz de mentira (silêncio) no Bate!, para testar o apagar
+    await p.eval(`new Promise((res, rej) => { const r = indexedDB.open('bopit', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('voices');
+      r.onerror = () => rej(r.error);
+      r.onsuccess = () => { const t = r.result.transaction('voices', 'readwrite');
+        t.objectStore('voices').put({ pcm: new Float32Array(4800), sampleRate: 48000 }, 'bop');
+        t.oncomplete = () => { r.result.close(); res(true); }; t.onerror = () => rej(t.error); }; })`);
     await p.tapSel(SEL.config);
     await sleep(300);
     await p.tapSel(SEL.gravar);
     await sleep(500);
     await p.shot(foto('gravar'));
+    const aberto = `!!document.querySelector(${JSON.stringify(SEL.confirmar)})`;
+    // apagar pede confirmação; o Cancelar mantém a voz
+    await p.tapSel(SEL.apagarBate);
+    await p.waitFor(aberto, 2000);
+    await sleep(200);
+    await p.shot(foto('gravar-apagar'));
+    await p.tapSel('texto=Cancelar');
+    await p.waitFor(`!${aberto}`, 2000);
+    // o Voltar do Android fecha a confirmação e fica na tela
+    await p.tapSel(SEL.apagarBate);
+    await p.waitFor(aberto, 2000);
+    await p.eval('history.back()');
+    await p.waitFor(`!${aberto}`, 2000);
+    if (!(await p.eval(`!!document.querySelector('.record-screen')`))) throw new Error('o Voltar saiu da tela Gravar voz');
+    // agora apaga de verdade
+    await p.tapSel(SEL.apagarBate);
+    await p.waitFor(aberto, 2000);
+    await p.tapSel('texto=Apagar');
+    await p.waitFor(`document.querySelector('.voice-row.cmd-bop .voice-status')?.textContent.includes('sem gravação')`, 3000);
+  },
+  // Sensores é tela técnica: um toque não abre; segurando 2 s, abre
+  async sensores(p, foto) {
+    await p.tapSel(SEL.config);
+    await sleep(300);
+    const r = await p.rect(SEL.sensores);
+    const [x, y] = [r.x + r.w / 2, r.y + r.h / 2];
+    await p.tap(x, y);
+    await sleep(400);
+    if (await p.eval(`!!document.querySelector('.sensors')`)) throw new Error('um toque abriu os Sensores');
+    await p.toque('touchStart', [[x, y]]);
+    await sleep(1000);
+    await p.shot(foto('sensores-segurando'));
+    await sleep(1300);
+    await p.toque('touchEnd', []);
+    await p.waitFor(`!!document.querySelector('.sensors')`, 2000);
+    await sleep(300);
+    await p.shot(foto('sensores'));
   },
   async aprender(p, foto) {
     await p.tapSel(SEL.aprender);
@@ -272,6 +319,7 @@ const CENARIOS = {
 // [cenário, tamanho da tela, sufixo do arquivo]
 const ROTEIRO = [
   ['menu', DEITADO, ''], ['menu', EM_PE, '-em-pe'], ['recordes', DEITADO, ''], ['config', DEITADO, ''], ['gravar', DEITADO, ''],
+  ['sensores', DEITADO, ''],
   ['aprender', DEITADO, ''],
   ['classico', DEITADO, ''], ['erro', DEITADO, ''], ['pausa', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passa', EM_PE, '-em-pe'], ['passaJogo', DEITADO, ''],
   ['passaPodio', DEITADO, ''], ['teclado', DEITADO, ''],

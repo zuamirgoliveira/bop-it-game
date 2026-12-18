@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { getSettings, saveSettings } from '../engine/storage';
 import { Dialog } from './Dialog';
 import { Emoji } from './a11y';
+import { HoldButton } from './HoldButton';
 
 export function SettingsModal({
   onClose,
@@ -72,12 +73,12 @@ export function SettingsModal({
           <Emoji>›</Emoji>
         </button>
 
-        <button className="settings-item" onClick={onSensors}>
+        {/* tela técnica (calibração): só abre segurando, longe do toque da criança */}
+        <HoldButton className="settings-item" onDone={onSensors}>
           <span>
-            <Emoji>📡</Emoji> Sensores
+            <Emoji>📡</Emoji> Sensores <small className="settings-tech">técnico</small>
           </span>
-          <Emoji>›</Emoji>
-        </button>
+        </HoldButton>
     </Dialog>
   );
 }

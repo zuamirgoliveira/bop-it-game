@@ -1,4 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { ACTIONS, ALL_ACTIONS, isMotion } from '../engine/actions';
+
+/** Rótulos dos traços: as ações de movimento do catálogo ("bebe", "nina"…) e "parado". */
+const TRACE_LABELS = [
+  ...ALL_ACTIONS.filter(isMotion).map((a) => ACTIONS[a].word.replace('!', '').toLowerCase()),
+  'parado',
+];
 
 interface Sample {
   t: number;
@@ -23,7 +30,7 @@ export function SensorsScreen({ onExit }: { onExit: () => void }) {
   const [hz, setHz] = useState(0);
   const [peak, setPeak] = useState(0);
   const [rec, setRec] = useState<string | null>(null);
-  const [label, setLabel] = useState('nina');
+  const [label, setLabel] = useState(TRACE_LABELS[0]);
   const recording = useRef<Sample[] | null>(null);
 
   useEffect(() => {
@@ -98,7 +105,7 @@ Pico de aceleração:     ${peak.toFixed(1)} m/s²`}
           Zerar pico
         </button>
         <select className="chip" value={label} onChange={(e) => setLabel(e.target.value)}>
-          {['nina', 'bebe', 'atende', 'serra', 'penteia', 'chicoteia', 'martela', 'tacada', 'parado'].map((l) => (
+          {TRACE_LABELS.map((l) => (
             <option key={l}>{l}</option>
           ))}
         </select>

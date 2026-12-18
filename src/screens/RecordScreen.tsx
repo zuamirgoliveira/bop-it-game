@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { ACTIONS, VOICE_KEYS, VoiceKey, voiceWord } from '../engine/actions';
 import { runner } from '../engine/runner';
 import { deleteVoice, getVoice, processRecording, saveVoice, toBuffer } from '../engine/voices';
+import { Layer, openLayer } from '../back';
+import { Dialog } from '../components/Dialog';
+import { Emoji } from '../components/a11y';
 
 const MAX_MS = 2000;
 
@@ -97,13 +100,32 @@ export function RecordScreen({ onExit }: { onExit: () => void }) {
     setHas((h) => ({ ...h, [action]: false }));
   }
 
+  // apagar pede confirmação (o Voltar do Android cancela)
+  const [confirm, setConfirm] = useState<VoiceKey | null>(null);
+  const confirmLayer = useRef<Layer | null>(null);
+  const askRemove = (action: VoiceKey) => {
+    confirmLayer.current = openLayer(() => {
+      confirmLayer.current = null;
+      setConfirm(null);
+      return 'close';
+    });
+    setConfirm(action);
+  };
+  const closeConfirm = () => {
+    confirmLayer.current?.close();
+    confirmLayer.current = null;
+    setConfirm(null);
+  };
+
   return (
     <main className="record-screen">
       <header className="hud">
         <button className="chip" onClick={onExit}>
-          ← Voltar
+          <Emoji>←</Emoji> Voltar
         </button>
-        <h2>🎤 Gravar comandos</h2>
+        <h2>
+          <Emoji>🎤</Emoji> Gravar comandos
+        </h2>
       </header>
       <p className="hint">Toque em gravar e fale o comando bem alto e rápido!</p>
 
@@ -113,27 +135,63 @@ export function RecordScreen({ onExit }: { onExit: () => void }) {
           return (
             <li key={a} className={`voice-row cmd-${a}`}>
               <span className="voice-word">
-                {a === 'pass' ? '👥' : ACTIONS[a].icon} {voiceWord(a)}
+                <Emoji>{a === 'pass' ? '👥' : ACTIONS[a].icon}</Emoji> {voiceWord(a)}
               </span>
               <button
                 className={`rec-btn ${rec ? 'on' : ''}`}
                 disabled={!!busy && busy.action !== a}
                 onClick={() => (rec ? stop() : start(a))}
               >
-                {rec ? '⏹ Parar' : busy?.action === a ? '…' : '⏺ Gravar'}
+                {rec ? (
+                  <>
+                    <Emoji>⏹</Emoji> Parar
+                  </>
+                ) : busy?.action === a ? (
+                  '…'
+                ) : (
+                  <>
+                    <Emoji>⏺</Emoji> Gravar
+                  </>
+                )}
               </button>
               <button className="chip" disabled={!has[a] || !!busy} onClick={() => play(a)}>
-                ▶ Ouvir
+                <Emoji>▶</Emoji> Ouvir
               </button>
-              <button className="chip" disabled={!has[a] || !!busy} onClick={() => remove(a)} aria-label="Apagar">
+              <button className="chip" disabled={!has[a] || !!busy} onClick={() => askRemove(a)}
+                aria-label={`Apagar a voz de ${voiceWord(a)}`}>
                 🗑
               </button>
-              <span className="voice-status">{has[a] ? '✅' : '—'}</span>
+              <span className="voice-status">
+                <Emoji>{has[a] ? '✅' : '—'}</Emoji>
+                <span className="sr-only">{has[a] ? 'gravada' : 'sem gravação'}</span>
+              </span>
             </li>
           );
         })}
       </ul>
       {error && <p className="error">{error}</p>}
+
+      {confirm && (
+        <Dialog className="confirm-card" labelledBy="confirm-title" describedBy="confirm-desc">
+          <h2 id="confirm-title">Apagar a voz de “{voiceWord(confirm)}”?</h2>
+          <p id="confirm-desc">O jogo volta a usar a voz do tablet neste comando.</p>
+          <div className="row">
+            <button className="btn2" data-autofocus onClick={closeConfirm}>
+              Cancelar
+            </button>
+            <button
+              className="btn-danger"
+              onClick={() => {
+                const a = confirm;
+                closeConfirm();
+                void remove(a);
+              }}
+            >
+              <Emoji>🗑</Emoji> Apagar
+            </button>
+          </div>
+        </Dialog>
+      )}
     </main>
   );
 }

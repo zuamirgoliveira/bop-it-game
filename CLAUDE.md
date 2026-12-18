@@ -53,6 +53,7 @@ src/
     PopScrub.tsx           # Estoura! (balão) e Limpa! (janela com canvas)
     SettingsModal.tsx      # modal 🔧: som, atraso, gravar voz, sensores
     Dialog.tsx             # diálogo acessível: role, foco no botão principal, Tab preso
+    HoldButton.tsx         # botão "segure 2 s": protege o que é de adulto ou técnico
     a11y.tsx               # semântica das peças (pieceA11y, GESTURE) e Emoji decorativo
   screens/
     Menu.tsx               # tela inicial: Clássico, Ação, Passa! + 🎓 Aprender + 🔧
@@ -221,7 +222,7 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
 
 ## Interface
 
-- **Fluxo das telas:** Menu → (Clássico | Ação; Beat oculto) → GameScreen; Menu → Passa! → PassSetupScreen → GameScreen (passagem e pódio são sobreposições); Menu → 🎓 Aprender; Menu → 🔧 modal → Gravar voz / Sensores. O fim de jogo leva ao Aprender já na peça que falhou ("Treinar").
+- **Fluxo das telas:** Menu → (Clássico | Ação; Beat oculto) → GameScreen; Menu → Passa! → PassSetupScreen → GameScreen (passagem e pódio são sobreposições); Menu → 🎓 Aprender; Menu → 🔧 modal → Gravar voz / Sensores (este só segurando 2 s, `HoldButton`). O fim de jogo leva ao Aprender já na peça que falhou ("Treinar").
 - **Voltar do Android** ([back.ts](src/back.ts)): cada tela fora do menu e cada diálogo abre uma camada (`openLayer`). Na partida, o Voltar pausa (e, pausada, continua); nas outras telas, volta ao menu; num diálogo, fecha. Abra e feche camadas nos toques, nunca em efeitos (o StrictMode os repete).
 - A área de jogo usa `touch-action: none` e `user-select: none`, para arrastar uma peça não rolar a página.
 - **Leitor de tela e teclado:** cada peça é um botão com o nome do comando e o gesto como descrição; Enter e Espaço fazem o gesto inteiro. O comando é anunciado numa região `aria-live` (a área visual do comando fica `aria-hidden`), e o placar a cada 5 pontos. Sobreposições usam `<Dialog>`, com `data-autofocus` no botão principal. Emoji ao lado de texto vai em `<Emoji>` (o leitor de tela não lê). Foco visível: anel amarelo de 4 px (`--focus`).
