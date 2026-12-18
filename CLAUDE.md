@@ -2,10 +2,11 @@
 
 Versão digital, para uso pessoal, de um jogo no estilo **Bop It!**. O jogo dá um comando de voz (ou o som de uma peça) no ritmo de uma batida; o jogador precisa fazer a ação certa antes do prazo. O andamento acelera conforme os acertos, e o primeiro erro encerra a partida.
 
-- **Público:** uma criança de 7 anos. Textos curtos, ícones grandes, gestos tolerantes.
+- **Público:** crianças típicas e atípicas, adultos de todas as idades e idosos. Textos curtos, ícones grandes, gestos tolerantes e ajustes por jogador (ver [docs/proposta-interface.md](docs/proposta-interface.md)).
 - **Aparelho-alvo:** tablet **Samsung Galaxy Tab A9**, Android, Chrome. **Não há suporte a iOS** (decisão do dono do projeto: nada de contornos para Safari).
 - **Idioma:** tudo em **português do Brasil**: interface, comentários do código, mensagens de commit.
-- **Produção:** `https://bpit.raiamantasi.com.br` (VPS própria; ver [Deploy](#deploy)).
+- **Produção:** `https://bpit.raiamantasi.com.br` (VPS própria; ver [Deploy](#deploy)). Em **lançamento controlado**, já usado por várias pessoas: nada vai para a `main` sem validação do dono.
+- **Reforma da interface em andamento** na branch `feat/interface-acessivel`. Próximo passo e como retomar: [docs/andamento-interface.md](docs/andamento-interface.md).
 
 ## Comandos
 
@@ -58,6 +59,8 @@ src/
     RecordScreen.tsx       # grava a voz do jogador para cada comando
     SensorsScreen.tsx      # diagnóstico ao vivo dos sensores + gravação de traços JSON
 docs/modo-jogo.md          # especificação dos 4 modos multijogador (ainda não implementados)
+docs/proposta-interface.md # estudo de UX, UI e acessibilidade e roteiro da reforma da interface
+docs/andamento-interface.md # andamento da reforma: status de cada item e como retomar
 scripts/make-icons.mjs     # gera os PNGs do ícone (desenho procedural, sem dependências)
 icon.config.json           # versão do ícone, usada no nome dos arquivos (ver "Trocar o ícone")
 public/icon-v2.svg         # ícone vetorial (mesmo desenho dos PNGs)
@@ -257,8 +260,8 @@ Os PNGs são gerados no build e **não vão para o git** (`public/icon-*.png` es
 
 - **Commit e push só quando o dono do projeto pedir.** Como cada push na `main` vai direto para produção, peça confirmação antes. Mensagens de commit em português, no formato `feat:` / `fix:`.
 - Antes de dar uma mudança por pronta: `npx tsc -b`, `npm test` e `npm run build`.
-- Limiares de gesto e de dificuldade são **estimativas** até serem validadas no tablet. Ao mudá-los, explique ao dono o efeito para a criança.
-- Mantenha os gestos **distintos entre si** e **tolerantes**: o jogador tem 7 anos.
+- Limiares de gesto e de dificuldade são **estimativas** até serem validadas no tablet. Ao mudá-los, explique ao dono o efeito para quem joga (criança, adulto, idoso).
+- Mantenha os gestos **distintos entre si** e **tolerantes**: entre os jogadores há crianças pequenas, pessoas com deficiência e idosos.
 
 ## Riscos conhecidos e pendências
 

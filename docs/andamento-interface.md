@@ -1,0 +1,89 @@
+# Andamento da reforma da interface
+
+Registro da implementação da [proposta de interface](proposta-interface.md). Serve para retomar o trabalho de onde parou, por qualquer pessoa ou sessão.
+
+## Regras
+
+- **Branch:** `feat/interface-acessivel`. Ela **só vai para a `main` depois da validação do dono**: o jogo está em produção, em lançamento controlado, e todo push na `main` publica.
+- **Commits:** um por item (ou grupo pequeno de itens), sempre com o app funcionando: `npx tsc -b`, `npm test` e `npm run build` passando. A mensagem cita o código do item, por exemplo `feat: contagem 4-3-2-1 na tela (1.5)`.
+- **Este arquivo** é atualizado no mesmo commit do item: status, decisões e próximo passo.
+- Push só quando o dono pedir (push numa branch que não é a `main` não publica nada).
+
+## Como retomar
+
+1. `git switch feat/interface-acessivel` e `git log --oneline main..` para ver o que já foi feito.
+2. Ler a seção [Próximo passo](#próximo-passo) e a tabela de itens abaixo.
+3. Conferir se o último commit está saudável: `npx tsc -b && npm test && npm run build`.
+4. Para achar o commit de um item: `git log --oneline --grep="(1.5)"`.
+5. Capturas de tela para comparar antes e depois: [scripts/capturas.mjs](../scripts/capturas.mjs) (quando existir; item 0.2).
+
+## Próximo passo
+
+Item 0.2.
+
+## Itens
+
+Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa de uma escolha sua), **fora do código** (depende de pessoas ou de gravações).
+
+### 0. Preparação
+
+| Item | O que é | Status |
+|---|---|---|
+| 0.1 | Branch, este arquivo, público ampliado no `CLAUDE.md`, paleta e mockup na proposta | feito |
+| 0.2 | Script de capturas de tela em `scripts/` (Chrome headless, sem dependências) | pendente |
+
+### Fase 1: correções e ganhos rápidos
+
+| Item | O que é | Status |
+|---|---|---|
+| 1.1 | Classe própria para a tela Gravar voz (colisão com `.record`) | pendente |
+| 1.2 | Bola do Puxa! redonda | pendente |
+| 1.3 | Contraste: tinta escura nos botões vivos, contornos mais visíveis, sem "🏆 0" | pendente |
+| 1.4 | Texto mínimo de 16 px; dicas que cabem; nome da peça igual ao comando | pendente |
+| 1.5 | Contagem 4-3-2-1, "Mais rápido!" e retorno de acerto | pendente |
+| 1.6 | Erro que ensina e botão "Treinar esta peça" | pendente |
+| 1.7 | Toques ignorados enquanto uma ação de sensor está ativa | pendente |
+| 1.8 | Orientação travada durante a partida | pendente |
+| 1.9 | Pausa (botão, Voltar do Android, segundo plano) e saída com confirmação | pendente |
+| 1.10 | Semântica para leitor de tela e teclado | pendente |
+| 1.11 | Passa!: "Começar!" fixo, ▲▼ maiores, "Tempo extra" com rótulo, nome no pódio | pendente |
+| 1.12 | Confirmar antes de apagar voz; Sensores longe da criança; rótulos atuais | pendente |
+| 1.13 | Cadeado na peça bloqueada e aviso "Peça nova!" | pendente |
+| 1.14 | `prefers-reduced-motion` cobrindo o Grita! e o botão de gravar | pendente |
+
+### Fase 2: o jogo se adapta à pessoa
+
+| Item | O que é | Status |
+|---|---|---|
+| 2.1 | Perfis de jogador em todos os modos, com recordes próprios | pendente |
+| 2.2 | Ajudas por perfil e predefinições Começando, Normal e Desafio | pendente |
+| 2.3 | Vidas e modo Tranquilo | pendente |
+| 2.4 | Escolher peças, modo um toque, sensores por toque, ordem fixa | pendente |
+| 2.5 | Batida visível contínua e barra de prazo opcional | pendente |
+| 2.6 | Mão animada no 1º pedido de cada peça; setas e progresso em todas | pendente |
+| 2.7 | Aprender como trilha: grupos, estrelas, "Próxima", minidesafio, instrução falada | pendente |
+| 2.8 | Volumes separados, som suave, velocidade da voz sintética | pendente |
+| 2.9 | Área dos adultos, calibração do atraso por toque, gravação em sequência, nomes falados | pendente |
+| 2.10 | Pré-permissão do microfone | pendente |
+
+### Fase 3: identidade e encanto
+
+| Item | O que é | Status |
+|---|---|---|
+| 3.1 | Tokens de design e cores das ações num só lugar (paleta nova) | pendente |
+| 3.2 | Fontes empacotadas e ícones SVG | pendente |
+| 3.3 | Peças redesenhadas em SVG e tabuleiro de encaixes | pendente |
+| 3.4 | Temas Alto contraste, Calmo e Claro; animações reduzidas | pendente |
+| 3.5 | Comemorações, figurinhas e personagem opcional | pendente |
+| 3.6 | Modos Revezamento, Cooperativo e Duelo | pendente |
+| 3.7 | Acionadores, menus narrados, jogar sem olhar, Libras | pendente |
+
+## Decisões tomadas no caminho
+
+- 18/12/2026: a proposta e o mockup foram aprovados pelo dono; o trabalho segue a ordem das fases.
+
+## Pendências que dependem do dono
+
+- **Vozes padrão empacotadas** (proposta, 7.10): muda o princípio de não ter arquivos de som.
+- **Validação no tablet** de cada fase antes de ir para a `main`.
+- **Testes com pessoas** do público (proposta, seção 11).
