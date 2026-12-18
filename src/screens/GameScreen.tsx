@@ -86,8 +86,8 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
   return (
     <main className="game">
       <header className="hud">
-        <button className="chip" onClick={onExit} aria-label="Sair">
-          ✕
+        <button className="btn2 pause-btn" onClick={() => runner.pause()}>
+          ⏸ Pausar
         </button>
         {turn ? (
           <div className="turn" style={{ background: turn.color }}>
@@ -182,6 +182,23 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
       </section>
 
       {s.status === 'passing' && s.pass && (!failing || revealed) && <PassOverlay pass={s.pass} fail={s.fail} />}
+
+      {s.status === 'paused' && (
+        <div className="overlay">
+          <div className="card pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+            <h2 id="pause-title">⏸ Pausado</h2>
+            <button className="big" onClick={() => runner.continuePlay()}>
+              ▶ Continuar
+            </button>
+            <button className="btn2" onClick={() => runner.restart()}>
+              ↺ Recomeçar
+            </button>
+            <button className="btn2" onClick={onExit}>
+              🏠 Sair da partida
+            </button>
+          </div>
+        </div>
+      )}
 
       {s.status === 'over' && s.pass?.ranking && revealed && (
         <div className="overlay">

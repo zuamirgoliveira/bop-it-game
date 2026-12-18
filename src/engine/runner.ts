@@ -45,7 +45,8 @@ export interface PassView {
 }
 
 export interface Snapshot {
-  status: 'idle' | 'countin' | 'playing' | 'passing' | 'over';
+  /** `paused`: pausa pedida (botão, Voltar, app em segundo plano), por cima da partida ou da passagem. */
+  status: 'idle' | 'countin' | 'playing' | 'passing' | 'paused' | 'over';
   mode: Mode;
   /** Peças em jogo: no Passa! é o conjunto escolhido; nos outros, o próprio modo. */
   pieceSet: PieceSet;
@@ -100,8 +101,22 @@ export class Runner {
   };
   private session: PassSession | null = null;
   private lastPass: { players: Player[]; set: PieceSet } | null = null;
+  /** De onde veio a pausa: a partida volta com contagem; a passagem volta como estava. */
+  private pausedFrom: 'play' | 'passing' = 'play';
   private motion = new MotionTracker();
   private mic = new MicMeter();
+
+  constructor() {
+    if (typeof document === 'undefined') return;
+    // app em segundo plano (ligação, notificação, botão de início): pausa
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.pause();
+    });
+    // saiu da tela cheia no meio da partida (no navegador, o 1º Voltar faz isso): pausa
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement) this.pause();
+    });
+  }
 
   subscribe = (fn: () => void) => {
     this.listeners.add(fn);
@@ -225,6 +240,41 @@ export class Runner {
 
   private readyIn(ms: number) {
     return performance.now() + ms;
+  }
+
+  /** Pausa a partida (ou a passagem do Passa!). Fora de jogo, não faz nada. */
+  pause() {
+    const st = this.snap.status;
+    if (!this.game) return;
+    if (st === 'passing') {
+      this.pausedFrom = 'passing';
+      this.set({ status: 'paused' });
+      return;
+    }
+    if (st !== 'playing' && st !== 'countin') return;
+    this.pausedFrom = 'play';
+    this.game.handoff(); // para a música já; o comando em aberto é descartado
+    this.motion.disarm();
+    this.mic.disarm();
+    this.visual = [];
+    this.set({ status: 'paused', command: null, count: 0 });
+  }
+
+  /** "Continuar": volta com contagem de 4, no mesmo BPM. Chamar dentro do toque. */
+  continuePlay() {
+    const g = this.game;
+    if (!g || !this.audio || this.snap.status !== 'paused') return;
+    this.audio.unlock();
+    this.requestWakeLock();
+    this.immersive();
+    if (this.pausedFrom === 'passing') {
+      // de volta à passagem; o "Pronto!" espera um pouco, como sempre
+      this.set({ status: 'passing', pass: this.snap.pass && { ...this.snap.pass, readyAt: this.readyIn(READY_DELAY_MS) } });
+      return;
+    }
+    g.resume(this.audio.now + 0.15);
+    this.visual = [];
+    this.set({ status: 'countin', command: null, count: 0, lastHit: null, pool: g.pool });
   }
 
   stop() {
@@ -371,7 +421,7 @@ export class Runner {
   /** `source`: de onde veio a ação (toque/teclado ou o detector de sensor/microfone). */
   input(action: Action, source: 'touch' | 'sensor' = 'touch') {
     const st = this.snap.status;
-    if (!this.game || !this.audio || st === 'over' || st === 'idle' || st === 'passing') return;
+    if (!this.game || !this.audio || st === 'over' || st === 'idle' || st === 'passing' || st === 'paused') return;
     // regra de ouro estendida: durante uma ação de sensor, toque não vira erro
     if (source === 'touch' && touchIgnored(this.snap.command, { motion: this.motion.available, mic: this.mic.available }))
       return;
@@ -470,6 +520,14 @@ export class Runner {
   private stopTimer() {
     if (this.timer !== undefined) clearInterval(this.timer);
     this.timer = undefined;
+  }
+
+  /** Tela cheia e, com ela concedida, a orientação travada. Chamar dentro do toque. */
+  immersive() {
+    const fs = document.fullscreenElement ? undefined : document.documentElement.requestFullscreen?.();
+    Promise.resolve(fs)
+      .catch(() => {})
+      .then(() => this.lockOrientation());
   }
 
   /**

@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 1.9.
+Item 1.10.
 
 ## Itens
 
@@ -44,7 +44,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 1.6 | Erro que ensina e botão "Treinar esta peça" | feito |
 | 1.7 | Toques ignorados enquanto uma ação de sensor está ativa | feito |
 | 1.8 | Orientação travada durante a partida | feito |
-| 1.9 | Pausa (botão, Voltar do Android, segundo plano) e saída com confirmação | pendente |
+| 1.9 | Pausa (botão, Voltar do Android, segundo plano) e saída com confirmação | feito |
 | 1.10 | Semântica para leitor de tela e teclado | pendente |
 | 1.11 | Passa!: "Começar!" fixo, ▲▼ maiores, "Tempo extra" com rótulo, nome no pódio | pendente |
 | 1.12 | Confirmar antes de apagar voz; Sensores longe da criança; rótulos atuais | pendente |
@@ -94,9 +94,11 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 - Capturas: cenários `erro` (peça errada, cartão e Treinar) e `passaJogo` (Passa! com erro e passagem).
 - 1.7: regra em `touchIgnored` (actions.ts, com teste). Com o sensor funcionando, durante Bebe!, Nina!, Atende!, Serra! e Grita!, o toque numa peça é ignorado. Sem o sensor, o cartão vira botão e o toque volta a valer. O runner marca a origem: `input(ação, 'sensor')` vem do detector. **Efeito para quem joga:** segurar o tablet com as duas mãos e encostar numa peça não encerra mais a partida, o que ajuda criança pequena e idoso. A regra de ouro do `CLAUDE.md` foi atualizada.
 - 1.8: `runner.lockOrientation()` trava na orientação exata do momento (`screen.orientation.type`, inclusive o lado) ao começar a partida e no treino de gestos de mexer o tablet. A tela volta a girar no fim da partida, ao sair e ao trocar para uma peça de toque no Aprender. O `App` pede a trava de novo depois que a tela cheia é concedida (no navegador, a trava exige tela cheia; no app instalado, não). **Falta validar no tablet:** o Chrome headless não gira a tela.
+- 1.9: o ✕ que saía na hora virou "⏸ Pausar", que abre o diálogo Continuar / Recomeçar / Sair da partida; sair exige dois toques. Status `paused` no runner, por cima da partida ou da passagem (`pausedFrom`). A partida pausa sozinha em segundo plano e ao sair da tela cheia; o Continuar pede a tela cheia de novo. Para o Voltar do Android, o módulo `src/back.ts` (com testes) mantém **uma** entrada no histórico enquanto houver camadas: na partida, pausa ou continua; nas outras telas, volta ao menu; no diálogo de configurações, fecha.
+- Capturas: cenário `pausa` (botão, Continuar, Voltar e Sair). O script confere que a entrada do Voltar sai do histórico.
 
 ## Pendências que dependem do dono
 
 - **Vozes padrão empacotadas** (proposta, 7.10): muda o princípio de não ter arquivos de som.
-- **Validação no tablet** de cada fase antes de ir para a `main`. Pontos que só o aparelho confirma: a trava de orientação (1.8).
+- **Validação no tablet** de cada fase antes de ir para a `main`. Pontos que só o aparelho confirma: a trava de orientação (1.8); o Voltar e a pausa ao trocar de app, no navegador e no app instalado (1.9).
 - **Testes com pessoas** do público (proposta, seção 11).

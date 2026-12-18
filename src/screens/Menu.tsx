@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Mode } from '../engine/runner';
 import { getBest } from '../engine/storage';
 import { SettingsModal } from '../components/SettingsModal';
+import { Layer, openLayer } from '../back';
 
 export function Menu({
   onPlay,
@@ -17,10 +18,30 @@ export function Menu({
   onTutorial: () => void;
 }) {
   const [settings, setSettings] = useState(false);
+  // o diálogo fecha com o Voltar do Android
+  const modal = useRef<Layer | null>(null);
+  const openSettings = () => {
+    modal.current = openLayer(() => {
+      modal.current = null;
+      setSettings(false);
+      return 'close';
+    });
+    setSettings(true);
+  };
+  const closeSettings = () => {
+    modal.current?.close();
+    modal.current = null;
+    setSettings(false);
+  };
+  /** Vai para outra tela: ela abre a camada dela antes de o diálogo fechar a sua. */
+  const leaveTo = (go: () => void) => () => {
+    go();
+    closeSettings();
+  };
 
   return (
     <main className="menu">
-      <button className="tool-btn" onClick={() => setSettings(true)} aria-label="Configurações">
+      <button className="tool-btn" onClick={openSettings} aria-label="Configurações">
         🔧
       </button>
 
@@ -58,7 +79,7 @@ export function Menu({
       </button>
 
       {settings && (
-        <SettingsModal onClose={() => setSettings(false)} onRecord={onRecord} onSensors={onSensors} />
+        <SettingsModal onClose={closeSettings} onRecord={leaveTo(onRecord)} onSensors={leaveTo(onSensors)} />
       )}
     </main>
   );

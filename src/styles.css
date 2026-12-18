@@ -959,6 +959,24 @@ select {
   font-weight: 800;
 }
 
+/* pausa */
+.pause-btn {
+  padding: 0.5rem 1.1rem;
+  font-size: 1.1rem;
+  white-space: nowrap;
+}
+.pause-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.9rem;
+  min-width: min(22rem, 100%);
+}
+.pause-card h2 {
+  margin: 0 0 0.25rem;
+  font-size: 2rem;
+}
+
 /* fim de partida */
 .end-card {
   display: flex;

@@ -35,6 +35,10 @@ const SEL = {
   treinar: 'texto=Treinar',
   comecar: 'texto=Começar',
   pronto: 'texto=Pronto',
+  pausar: 'texto=Pausar',
+  continuar: 'texto=Continuar',
+  sair: 'texto=Sair da partida',
+  pausado: '.pause-card',
 };
 // Onde fazer o gesto de cada ação.
 const PECA = {
@@ -121,6 +125,30 @@ const CENARIOS = {
     await sleep(700);
     await p.shot(foto('erro-treinar'));
   },
+  // pausa pelo botão, continua, pausa pelo Voltar do Android e sai
+  async pausa(p, foto) {
+    const pausado = `!!document.querySelector(${JSON.stringify(SEL.pausado)})`;
+    await p.tapSel(SEL.classico);
+    await proximoComando(p);
+    await p.tapSel(SEL.pausar);
+    await p.waitFor(pausado, 3000);
+    await sleep(200);
+    await p.shot(foto('pausa'));
+    await p.tapSel(SEL.continuar);
+    await sleep(1200); // contagem no meio (cada número entra com animação: evitar a troca)
+    await p.shot(foto('pausa-continua'));
+    await proximoComando(p);
+    await p.eval('history.back()'); // o Voltar do Android
+    await p.waitFor(pausado, 3000);
+    await sleep(200);
+    await p.shot(foto('pausa-voltar'));
+    await p.tapSel(SEL.sair);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`, 3000);
+    await sleep(300);
+    // de volta ao menu, a entrada do Voltar saiu do histórico: o próximo Voltar fecha o app
+    if (await p.eval('!!history.state?.bate')) throw new Error('entrada do Voltar sobrou no histórico');
+    await p.shot(foto('pausa-saiu'));
+  },
   // Passa! com 2 jogadores: vez, erro de propósito no 1º comando e passagem
   async passaJogo(p, foto) {
     await p.tapSel(SEL.passa);
@@ -169,7 +197,7 @@ const CENARIOS = {
 const ROTEIRO = [
   ['menu', DEITADO, ''], ['menu', EM_PE, '-em-pe'], ['recordes', DEITADO, ''], ['config', DEITADO, ''], ['gravar', DEITADO, ''],
   ['aprender', DEITADO, ''],
-  ['classico', DEITADO, ''], ['erro', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passaJogo', DEITADO, ''],
+  ['classico', DEITADO, ''], ['erro', DEITADO, ''], ['pausa', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passaJogo', DEITADO, ''],
 ];
 
 // Cenários lentos: só rodam quando pedidos pelo nome (ex.: node scripts/capturas.mjs acaoLonga).

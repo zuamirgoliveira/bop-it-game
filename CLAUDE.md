@@ -34,6 +34,7 @@ Pela rede local (`http://`), toque e áudio funcionam, mas **sensores, microfone
 ```
 src/
   main.tsx, App.tsx        # entrada; App alterna as telas (menu, game, tutorial, record, sensors)
+  back.ts                  # botão Voltar do Android: camadas (telas, diálogos) no histórico
   engine/                  # motor do jogo — TypeScript puro, fora do ciclo do React
     actions.ts             # catálogo de ações, ordem de liberação, saco embaralhado
     game.ts                # máquina de estados rítmica (testável com relógio falso)
@@ -117,6 +118,8 @@ Singleton exportado como `runner`. Responsabilidades:
 - **Agendamento** (`tick` a cada 25 ms, com lookahead de 120 ms): repassa as batidas e os comandos ao `AudioEngine`. No modo **Beat**, o comando é o som da peça; nos outros, a voz.
 - **Fila visual:** o comando só aparece na tela quando seu som é ouvido. Nesse momento, se for ação de sensor, **arma o detector** daquela ação.
 - **`input(action)`**: repassa ao `Game` e toca o efeito de confirmação. Em qualquer resultado (acerto ou erro), desarma os detectores.
+- **Pausa** (`pause` / `continuePlay`): status `paused`, por cima da partida ou da passagem do Passa!. Reaproveita `handoff`/`resume`: a música para na hora, o comando em aberto é descartado e a volta tem contagem de 4 no mesmo BPM. Pausa sozinha quando o app vai para segundo plano (`visibilitychange`) ou sai da tela cheia.
+- **Tela cheia e orientação** (`immersive`, `lockOrientation`): a partida trava a tela na orientação em que o tablet estava; no fim ou ao sair, ela volta a girar.
 - **Treino** (`practice` / `stopPractice` / `endPractice`): usa os mesmos detectores na tela Aprender, sem `Game`.
 
 ### Áudio ([audio.ts](src/engine/audio.ts))
@@ -215,7 +218,8 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
 
 ## Interface
 
-- **Fluxo das telas:** Menu → (Clássico | Ação; Beat oculto) → GameScreen; Menu → Passa! → PassSetupScreen → GameScreen (passagem e pódio são sobreposições); Menu → 🎓 Aprender; Menu → 🔧 modal → Gravar voz / Sensores.
+- **Fluxo das telas:** Menu → (Clássico | Ação; Beat oculto) → GameScreen; Menu → Passa! → PassSetupScreen → GameScreen (passagem e pódio são sobreposições); Menu → 🎓 Aprender; Menu → 🔧 modal → Gravar voz / Sensores. O fim de jogo leva ao Aprender já na peça que falhou ("Treinar").
+- **Voltar do Android** ([back.ts](src/back.ts)): cada tela fora do menu e cada diálogo abre uma camada (`openLayer`). Na partida, o Voltar pausa (e, pausada, continua); nas outras telas, volta ao menu; num diálogo, fecha. Abra e feche camadas nos toques, nunca em efeitos (o StrictMode os repete).
 - A área de jogo usa `touch-action: none` e `user-select: none`, para arrastar uma peça não rolar a página.
 - **Layout:** com 3 peças, linha deitada ou grade 2×2 em pé. No modo Ação, grade **5×3 deitado / 3×5 em pé**, com o Bate! fixo na célula central (`.board.all`).
 - **Cores:** cada ação tem uma cor própria (`.cmd-<id>`), usada no comando, na peça e na tela Aprender.
