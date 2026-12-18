@@ -911,6 +911,8 @@ select {
 .overlay {
   position: fixed;
   inset: 0;
+  /* acima das peças (a peça revelada no erro sobe para z-index 2) */
+  z-index: 10;
   background: rgb(0 0 0 / 0.6);
   display: grid;
   place-items: center;
@@ -945,6 +947,81 @@ select {
   padding: 1rem 2rem;
   font-size: 1.5rem;
   font-weight: 800;
+}
+/* botão secundário: preenchido, contorno visível, ≥ 56 px de altura */
+.btn2 {
+  min-height: 3.5rem;
+  background: #3b2a63;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 0.75rem 1.5rem;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+/* fim de partida */
+.end-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 36rem;
+}
+.end-card .fail strong {
+  white-space: nowrap;
+}
+.final.again {
+  font-size: 2.5rem;
+}
+.end-best {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+  color: var(--muted);
+}
+.end-home {
+  margin-top: 0.5rem;
+}
+
+/* erro: a peça certa pulsa com "Era esta!"; a peça tocada ganha um ✕ */
+.slot.reveal > .piece {
+  z-index: 2;
+  filter: drop-shadow(0 0 0.4rem #fff) drop-shadow(0 0 1.5rem currentColor);
+  animation: reveal 0.3s ease-in-out 4 alternate;
+}
+@keyframes reveal {
+  to { scale: 1.1; }
+}
+.slot.reveal > .piece::after,
+.slot.miss > .piece::after {
+  position: absolute;
+  pointer-events: none;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  border-radius: 999px;
+}
+.slot.reveal > .piece::after {
+  content: 'Era esta!';
+  top: 0;
+  left: 50%;
+  translate: -50% -110%;
+  font-size: 1.25rem;
+  padding: 0.15rem 0.8rem;
+  color: var(--ink);
+  background: #fff;
+}
+.slot.miss > .piece::after {
+  content: '✕';
+  top: -0.5rem;
+  right: -0.5rem;
+  width: 2.2rem;
+  height: 2.2rem;
+  display: grid;
+  place-items: center;
+  font-size: 1.25rem;
+  color: #fff;
+  background: var(--ink);
+  border: 2px solid #fff;
 }
 
 /* gravar voz */
@@ -1352,6 +1429,7 @@ select {
     animation: none;
   }
   /* acerto sem movimento: só o brilho; o "+1" só some, sem subir */
+  .slot.reveal > .piece { animation: none; }
   .slot.hit-0 > .piece { animation-name: hit-glow-a; }
   .slot.hit-1 > .piece { animation-name: hit-glow-b; }
   .plus-one { animation-name: fade-out; }

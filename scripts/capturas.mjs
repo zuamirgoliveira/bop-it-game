@@ -30,7 +30,11 @@ const SEL = {
   acao: '.mode.acao',
   passa: '.mode.passa',
   comando: '.callout .cmd',
+  revela: '.slot.reveal',
   fim: '.overlay',
+  treinar: 'texto=Treinar',
+  comecar: 'texto=Começar',
+  pronto: 'texto=Pronto',
 };
 // Onde fazer o gesto de cada ação.
 const PECA = {
@@ -86,7 +90,11 @@ const CENARIOS = {
     }
     await sleep(300);
     await p.shot(foto('classico-mais-rapido'));
-    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.fim)})`, 15000);
+    // sem tocar: perde por tempo; antes do cartão, a peça certa aparece ("Era esta!")
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.revela)})`, 15000);
+    await sleep(300);
+    await p.shot(foto('classico-revela'));
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.fim)})`, 5000);
     await sleep(500);
     await p.shot(foto('classico-fim'));
   },
@@ -95,6 +103,42 @@ const CENARIOS = {
     await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.comando)})`, 10000);
     await sleep(150);
     await p.shot(foto('acao-comando'));
+  },
+  // peça errada no 1º comando (Bate!): revelação, cartão que explica e "Treinar"
+  async erro(p, foto) {
+    await p.tapSel(SEL.classico);
+    await proximoComando(p);
+    const r = await p.rect(PECA.pull);
+    const [cx, cy] = [r.x + r.w / 2, r.y + r.h / 2];
+    await p.arrastar([[cx, cy], [cx, cy + 25], [cx, cy + 50], [cx, cy + 80]], 160);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.revela)})`, 3000);
+    await sleep(300);
+    await p.shot(foto('erro-revela'));
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.fim)})`, 5000);
+    await sleep(400);
+    await p.shot(foto('erro-cartao'));
+    await p.tapSel(SEL.treinar);
+    await sleep(700);
+    await p.shot(foto('erro-treinar'));
+  },
+  // Passa! com 2 jogadores: vez, erro de propósito no 1º comando e passagem
+  async passaJogo(p, foto) {
+    await p.tapSel(SEL.passa);
+    await sleep(400);
+    await p.tapSel(SEL.comecar);
+    await sleep(800);
+    await p.shot(foto('passa-vez'));
+    await p.tapSel(SEL.pronto);
+    await proximoComando(p);
+    const r = await p.rect(PECA.pull);
+    const [cx, cy] = [r.x + r.w / 2, r.y + r.h / 2];
+    await p.arrastar([[cx, cy], [cx, cy + 25], [cx, cy + 50], [cx, cy + 80]], 160);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.revela)})`, 3000);
+    await sleep(300);
+    await p.shot(foto('passa-revela'));
+    await p.waitFor(`!!document.querySelector('.pass-overlay')`, 5000);
+    await sleep(300);
+    await p.shot(foto('passa-rodada'));
   },
   // joga o Ação sozinho até liberar peças e aparecer um comando de sensor (lento: ~1 min)
   async acaoLonga(p, foto) {
@@ -125,7 +169,7 @@ const CENARIOS = {
 const ROTEIRO = [
   ['menu', DEITADO, ''], ['menu', EM_PE, '-em-pe'], ['recordes', DEITADO, ''], ['config', DEITADO, ''], ['gravar', DEITADO, ''],
   ['aprender', DEITADO, ''],
-  ['classico', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'], ['passa', DEITADO, ''],
+  ['classico', DEITADO, ''], ['erro', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passaJogo', DEITADO, ''],
 ];
 
 // Cenários lentos: só rodam quando pedidos pelo nome (ex.: node scripts/capturas.mjs acaoLonga).

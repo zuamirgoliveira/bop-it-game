@@ -28,8 +28,8 @@ const HOWTO: Record<Action, string> = {
 
 const usesSensor = (a: Action) => isMotion(a) || a === 'shout';
 
-export function TutorialScreen({ onExit }: { onExit: () => void }) {
-  const [action, setAction] = useState<Action>('bop');
+export function TutorialScreen({ onExit, initial }: { onExit: () => void; initial?: Action }) {
+  const [action, setAction] = useState<Action>(initial ?? 'bop');
   const [hits, setHits] = useState(0);
   const [progress, setProgress] = useState(0);
   const [sensor, setSensor] = useState(true);
@@ -83,6 +83,14 @@ export function TutorialScreen({ onExit }: { onExit: () => void }) {
     },
     [],
   );
+
+  // veio do "Treinar" do fim de jogo: fala o comando, arma o sensor e mostra o chip
+  // (só na montagem)
+  useEffect(() => {
+    if (!initial) return;
+    select(initial);
+    document.querySelector('.tut-chip.on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, []);
 
   const p = { onAct: () => success(action), active: true };
   const piece = (() => {

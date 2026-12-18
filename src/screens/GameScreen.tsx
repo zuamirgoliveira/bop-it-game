@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ACTIONS, ALL_ACTIONS, Action } from '../engine/actions';
-import { PassView, runner } from '../engine/runner';
+import { FAIL_REVEAL_MS, PassView, Snapshot, runner } from '../engine/runner';
 import type { Player } from '../engine/players';
 import { BopButton, PullLever, TwistKnob } from '../components/Pieces';
 import {
@@ -8,13 +8,43 @@ import {
 } from '../components/TouchExtras';
 import { BalloonPop, ScrubWindow } from '../components/PopScrub';
 
-const FAIL_TEXT = {
-  wrong: 'Ops! Era',
-  timeout: 'Demorou! Era',
-  early: 'Calma! Espere o comando',
+type Fail = NonNullable<Snapshot['fail']>;
+
+/** O que a pessoa fez, para explicar o erro: "Você girou. Era Bate!". */
+const DID: Record<Action, string> = {
+  bop: 'Você bateu.',
+  twist: 'Você girou.',
+  pull: 'Você puxou.',
+  selfie: 'Você tirou selfie.',
+  hammer: 'Você martelou.',
+  sing: 'Você cantou.',
+  golf: 'Você deu a tacada.',
+  pop: 'Você estourou o balão.',
+  scrub: 'Você limpou a janela.',
+  flick: 'Você deu um peteleco.',
+  drink: 'Você bebeu.',
+  cradle: 'Você ninou.',
+  answer: 'Você atendeu.',
+  saw: 'Você serrou.',
+  shout: 'Você gritou.',
 };
 
-export function GameScreen({ onExit }: { onExit: () => void }) {
+/** Frase do erro, que ensina em vez de só dizer que errou. */
+function FailLine({ fail }: { fail: Fail }) {
+  if (fail.reason === 'early' || !fail.expected) return <>Calma! Espere ouvir o comando 👂</>;
+  const exp = ACTIONS[fail.expected];
+  const before = fail.reason === 'wrong' && fail.got ? DID[fail.got] : 'Demorou!';
+  return (
+    <>
+      {before} Era{' '}
+      <strong className={`cmd-${fail.expected}`}>
+        {exp.icon} {exp.word}
+      </strong>
+    </>
+  );
+}
+
+export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (a: Action) => void }) {
   const s = useSyncExternalStore(runner.subscribe, runner.getSnapshot);
   const input = (a: Action) => runner.input(a);
 
@@ -39,10 +69,19 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
   // retorno de acerto: a classe alterna a cada acerto para a animação recomeçar
   const hitOn = s.status === 'playing' && s.lastHit !== null;
   const hitCls = `hit-${s.hitId % 2}`;
+  // erro: antes do cartão, a peça certa pulsa ("Era esta!") e a tocada ganha um ✕
+  const failing = s.status === 'over' || s.status === 'passing' ? s.fail : null;
+  const revealed = useAfter(failing, FAIL_REVEAL_MS);
+  // Passa!: durante a revelação, o chip mostra quem errou (o snapshot já aponta o próximo)
+  const turnId = failing && !revealed && s.pass?.loser ? s.pass.loser : s.pass?.current;
+  const turn = s.pass?.players.find((p) => p.id === turnId);
+  const failCls = (a: Action) =>
+    !failing
+      ? ''
+      : `${failing.reason !== 'early' && failing.expected === a ? 'reveal' : ''} ${failing.got === a ? 'miss' : ''}`;
   // ações de sensor: a instrução vai embaixo do comando; sem sensor, o cartão vira botão
   const sensorOk = s.command === 'shout' ? s.micAvailable : s.motionAvailable;
   const all = s.pieceSet === 'acao';
-  const turn = s.pass?.players.find((p) => p.id === s.pass!.current);
 
   return (
     <main className="game">
@@ -133,7 +172,7 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
           return (
             <div
               key={a}
-              className={`slot ${locked ? 'locked' : ''} ${hitOn && s.lastHit === a ? hitCls : ''}`}
+              className={`slot ${locked ? 'locked' : ''} ${hitOn && s.lastHit === a ? hitCls : ''} ${failCls(a)}`}
               aria-disabled={locked || undefined}
             >
               {piece}
@@ -142,9 +181,9 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
         })}
       </section>
 
-      {s.status === 'passing' && s.pass && <PassOverlay pass={s.pass} fail={s.fail} />}
+      {s.status === 'passing' && s.pass && (!failing || revealed) && <PassOverlay pass={s.pass} fail={s.fail} />}
 
-      {s.status === 'over' && s.pass?.ranking && (
+      {s.status === 'over' && s.pass?.ranking && revealed && (
         <div className="overlay">
           <div className="card podium">
             <p className="fail">🏆 Venceu</p>
@@ -165,33 +204,52 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
             {s.newRecord && <p className="new-record">🎉 Novo recorde: {s.score}!</p>}
             <div className="row">
               <button className="big" onClick={() => runner.restart()}>
-                Jogar de novo
+                ▶ Jogar de novo
               </button>
-              <button className="chip" onClick={onExit}>
-                Menu
+              <button className="btn2" onClick={onExit}>
+                🏠 Início
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {s.status === 'over' && s.fail && !s.pass && (
+      {s.status === 'over' && s.fail && !s.pass && revealed && (
         <div className="overlay">
-          <div className="card">
+          <div className="card end-card">
             <p className="fail">
-              {FAIL_TEXT[s.fail.reason]}
-              {s.fail.reason !== 'early' && s.fail.expected && <strong> {ACTIONS[s.fail.expected].word}</strong>}
+              <FailLine fail={s.fail} />
             </p>
-            <p className="final">{s.score} pontos</p>
-            {s.newRecord && <p className="new-record">🎉 Novo recorde!</p>}
+            {/* mostrar o progresso, não o fracasso: sem "0 pontos" em destaque */}
+            {s.score > 0 ? (
+              <p className="final">
+                {s.score} {s.score === 1 ? 'ponto' : 'pontos'}
+              </p>
+            ) : (
+              <p className="final again">Tente de novo!</p>
+            )}
+            {s.newRecord ? (
+              <p className="new-record">🎉 Novo recorde!</p>
+            ) : s.score > 0 && s.best === s.score ? (
+              <p className="end-best">Igualou seu recorde!</p>
+            ) : s.best > s.score ? (
+              <p className="end-best">
+                Seu recorde: {s.best} · faltaram {s.best - s.score}
+              </p>
+            ) : null}
             <div className="row">
               <button className="big" onClick={() => runner.restart()}>
-                Jogar de novo
+                ▶ Jogar de novo
               </button>
-              <button className="chip" onClick={onExit}>
-                Menu
-              </button>
+              {s.fail.reason !== 'early' && s.fail.expected && (
+                <button className="btn2" onClick={() => onTrain(s.fail!.expected!)}>
+                  🎓 Treinar {ACTIONS[s.fail.expected].word}
+                </button>
+              )}
             </div>
+            <button className="btn2 end-home" onClick={onExit}>
+              🏠 Início
+            </button>
           </div>
         </div>
       )}
@@ -202,7 +260,7 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
 const byId = (pass: PassView, id: string): Player => pass.players.find((p) => p.id === id)!;
 
 /** Tela de passagem do Passa!: quem pega o tablet toca em "Pronto!". */
-function PassOverlay({ pass, fail }: { pass: PassView; fail: { reason: keyof typeof FAIL_TEXT; expected?: Action } | null }) {
+function PassOverlay({ pass, fail }: { pass: PassView; fail: Fail | null }) {
   const next = byId(pass, pass.current);
   const [ready, setReady] = useState(() => performance.now() >= pass.readyAt);
   useEffect(() => {
@@ -215,8 +273,7 @@ function PassOverlay({ pass, fail }: { pass: PassView; fail: { reason: keyof typ
 
   const loser = pass.loser ? byId(pass, pass.loser) : null;
   const winner = pass.winner ? byId(pass, pass.winner) : null;
-  const failLine =
-    fail && fail.reason !== 'early' && fail.expected ? `${FAIL_TEXT[fail.reason]} ${ACTIONS[fail.expected].word}` : fail ? FAIL_TEXT[fail.reason] : '';
+  const failLine = fail ? <FailLine fail={fail} /> : null;
 
   return (
     <div className="overlay pass-overlay">
@@ -271,4 +328,15 @@ function useRecent(id: number, ms: number) {
     return () => clearTimeout(t);
   }, [id, ms]);
   return on;
+}
+
+/** Verdadeiro depois de `ms` desde que `key` apareceu (a revelação do erro terminou). */
+function useAfter(key: object | null, ms: number) {
+  const [done, setDone] = useState<object | null>(null);
+  useEffect(() => {
+    if (!key) return;
+    const t = window.setTimeout(() => setDone(key), ms);
+    return () => clearTimeout(t);
+  }, [key, ms]);
+  return key !== null && done === key;
 }

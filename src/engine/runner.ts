@@ -16,7 +16,12 @@ export type PieceSet = 'vox' | 'acao';
 export const PASS_EVERY_BEATS: [number, number] = [24, 32];
 /** "Pronto!" só aceita toque depois disto (evita o toque de quem entrega o tablet). */
 export const READY_DELAY_MS = 800;
-/** Depois de um erro, tempo para ver quem saiu antes de liberar o "Pronto!". */
+/**
+ * Depois de um erro, a tela mostra a peça certa ("Era esta!") por este tempo
+ * antes do cartão de fim ou de passagem.
+ */
+export const FAIL_REVEAL_MS = 1200;
+/** Depois da revelação do erro, tempo para ver quem saiu antes de liberar o "Pronto!". */
 const OUT_DELAY_MS = 1500;
 
 export interface PassView {
@@ -421,7 +426,7 @@ export class Runner {
       this.game!.handoff(); // segue no mesmo ritmo com o próximo
       this.set({
         status: 'passing', command: null, fail,
-        pass: this.passView({ reason: 'out', loser: r.out.id, readyAt: this.readyIn(OUT_DELAY_MS) }),
+        pass: this.passView({ reason: 'out', loser: r.out.id, readyAt: this.readyIn(FAIL_REVEAL_MS + OUT_DELAY_MS) }),
       });
       return;
     }
@@ -429,7 +434,9 @@ export class Runner {
       this.newPassGame(this.snap.pieceSet);
       this.set({
         status: 'passing', command: null, fail, score: 0, bpm: this.game!.bpm, level: 1, pool: this.game!.pool,
-        pass: this.passView({ reason: 'round', loser: r.loser.id, winner: r.winner.id, readyAt: this.readyIn(OUT_DELAY_MS) }),
+        pass: this.passView({
+          reason: 'round', loser: r.loser.id, winner: r.winner.id, readyAt: this.readyIn(FAIL_REVEAL_MS + OUT_DELAY_MS),
+        }),
       });
       return;
     }

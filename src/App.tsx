@@ -6,11 +6,14 @@ import { RecordScreen } from './screens/RecordScreen';
 import { TutorialScreen } from './screens/TutorialScreen';
 import { PassSetupScreen } from './screens/PassSetupScreen';
 import { Mode, runner } from './engine/runner';
+import type { Action } from './engine/actions';
 
 type Screen = 'menu' | 'game' | 'sensors' | 'record' | 'tutorial' | 'passSetup';
 
 export function App() {
   const [screen, setScreen] = useState<Screen>('menu');
+  /** Peça em que o Aprender abre (vinda do "Treinar" do fim de jogo). */
+  const [learn, setLearn] = useState<Action>();
 
   const play = (mode: Mode) => {
     // start() roda dentro do toque: libera o áudio no Android/Chrome
@@ -25,6 +28,11 @@ export function App() {
         onExit={() => {
           runner.stop();
           setScreen('menu');
+        }}
+        onTrain={(a) => {
+          runner.stop();
+          setLearn(a);
+          setScreen('tutorial');
         }}
       />
     );
@@ -41,8 +49,11 @@ export function App() {
     );
   if (screen === 'sensors') return <SensorsScreen onExit={() => setScreen('menu')} />;
   if (screen === 'record') return <RecordScreen onExit={() => setScreen('menu')} />;
-  if (screen === 'tutorial') return <TutorialScreen onExit={() => setScreen('menu')} />;
+  if (screen === 'tutorial') return <TutorialScreen initial={learn} onExit={() => setScreen('menu')} />;
   return <Menu onPlay={play} onPass={() => setScreen('passSetup')} onSensors={() => setScreen('sensors')} onRecord={() => setScreen('record')}
-      onTutorial={() => setScreen('tutorial')}
+      onTutorial={() => {
+        setLearn(undefined);
+        setScreen('tutorial');
+      }}
     />;
 }
