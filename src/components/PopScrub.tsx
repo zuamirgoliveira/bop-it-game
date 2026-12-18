@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ACTIONS } from '../engine/actions';
 import type { PieceProps } from './TouchExtras';
 
 const POP_TAPS = 3;
@@ -55,7 +56,7 @@ export function BalloonPop({ onAct, active }: PieceProps) {
         </span>
         <span className="pop-hint">{taps > 0 ? `${POP_TAPS - taps}!` : '3×'}</span>
       </button>
-      <span className="label">ESTOURA</span>
+      <span className="label">{ACTIONS.pop.word}</span>
     </div>
   );
 }
@@ -165,7 +166,7 @@ export function ScrubWindow({ onAct, active }: PieceProps) {
           <span style={{ width: `${Math.min(1, pct / SCRUB_DONE) * 100}%` }} />
         </span>
       </div>
-      <span className="label">LIMPA</span>
+      <span className="label">{ACTIONS.scrub.word}</span>
     </div>
   );
 }

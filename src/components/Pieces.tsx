@@ -1,4 +1,5 @@
 import { useRef, useState, PointerEvent } from 'react';
+import { ACTIONS } from '../engine/actions';
 
 /** Bate!: dispara no pointerdown, sem esperar soltar. */
 export function BopButton({ onBop, active }: { onBop: () => void; active: boolean }) {
@@ -16,7 +17,7 @@ export function BopButton({ onBop, active }: { onBop: () => void; active: boolea
       onPointerCancel={() => setDown(false)}
       aria-label="Bate"
     >
-      <span className="label">BATE!</span>
+      <span className="label">{ACTIONS.bop.word}</span>
     </button>
   );
 }
@@ -63,7 +64,7 @@ export function TwistKnob({ onTwist, active }: { onTwist: () => void; active: bo
       <div className="knob" style={{ transform: `rotate(${angle}deg)` }}>
         <div className="knob-grip" />
       </div>
-      <span className="label">GIRA</span>
+      <span className="label">{ACTIONS.twist.word}</span>
     </div>
   );
 }
@@ -98,7 +99,7 @@ export function PullLever({ onPull, active }: { onPull: () => void; active: bool
       <div className="track">
         <div className="handle" style={{ transform: `translateY(${dy}px)` }} />
       </div>
-      <span className="label">PUXA</span>
+      <span className="label">{ACTIONS.pull.word}</span>
     </div>
   );
 }

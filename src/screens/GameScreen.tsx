@@ -34,6 +34,8 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
   }, []);
 
   const cmd = s.command ? ACTIONS[s.command] : null;
+  // ações de sensor: a instrução vai embaixo do comando; sem sensor, o cartão vira botão
+  const sensorOk = s.command === 'shout' ? s.micAvailable : s.motionAvailable;
   const all = s.pieceSet === 'acao';
   const turn = s.pass?.players.find((p) => p.id === s.pass!.current);
 
@@ -61,6 +63,7 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
             {cmd.word}
           </span>
         )}
+        {cmd?.hint && <span className="cmd-hint">{sensorOk ? cmd.hint : 'Toque no cartão!'}</span>}
       </div>
 
       <section className={`board ${all ? 'all' : ''}`}>

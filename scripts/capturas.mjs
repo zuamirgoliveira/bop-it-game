@@ -89,6 +89,28 @@ const CENARIOS = {
     await sleep(150);
     await p.shot(foto('acao-comando'));
   },
+  // joga o Ação sozinho até liberar peças e aparecer um comando de sensor (lento: ~1 min)
+  async acaoLonga(p, foto) {
+    await p.tapSel(SEL.acao);
+    const novo = `(() => { const c = document.querySelector(${JSON.stringify(SEL.comando)}); return !!c && !c.__visto; })()`;
+    let liberou = false;
+    for (let i = 0; i < 70; i++) {
+      await p.waitFor(`${novo} || !!document.querySelector(${JSON.stringify(SEL.fim)})`, 12000);
+      if (await p.eval(`!!document.querySelector(${JSON.stringify(SEL.fim)})`)) throw new Error(`perdeu com ${i} acertos`);
+      await p.eval(`document.querySelector(${JSON.stringify(SEL.comando)}).__visto = true`);
+      await sleep(120);
+      if (!liberou && i >= 10) {
+        liberou = true;
+        await p.shot(foto('acao-10-pontos'));
+      }
+      if (await p.eval(`!!document.querySelector('.cmd-hint')`)) {
+        await p.shot(foto('acao-sensor'));
+        return;
+      }
+      await jogar(p);
+    }
+    throw new Error('nenhum comando de sensor em 70 jogadas');
+  },
   async passa(p, foto) {
     await p.tapSel(SEL.passa);
     await sleep(400);
@@ -101,6 +123,9 @@ const ROTEIRO = [
   ['aprender', DEITADO, ''],
   ['classico', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'], ['passa', DEITADO, ''],
 ];
+
+// Cenários lentos: só rodam quando pedidos pelo nome (ex.: node scripts/capturas.mjs acaoLonga).
+const SOB_PEDIDO = [['acaoLonga', DEITADO, '']];
 
 // ---------- processos ----------
 const filhos = [];
@@ -265,7 +290,7 @@ async function jogar(p) {
 
 // ---------- execução ----------
 const pedidos = process.argv.slice(2);
-const roteiro = pedidos.length ? ROTEIRO.filter(([c]) => pedidos.includes(c)) : ROTEIRO;
+const roteiro = pedidos.length ? [...ROTEIRO, ...SOB_PEDIDO].filter(([c]) => pedidos.includes(c)) : ROTEIRO;
 if (!roteiro.length) {
   console.error(`Cenários: ${Object.keys(CENARIOS).join(', ')}`);
   process.exit(1);

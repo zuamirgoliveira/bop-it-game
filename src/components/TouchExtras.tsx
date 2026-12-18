@@ -3,8 +3,9 @@ import { ACTIONS } from '../engine/actions';
 import type { Action } from '../engine/actions';
 
 /**
- * Cartão de ação por movimento: mostra a instrução e a barra de progresso do gesto.
- * Sem sensor (ex.: computador), o cartão vira um botão de toque.
+ * Cartão de ação por movimento: ícone e barra de progresso do gesto. A instrução
+ * (`ACTIONS[a].hint`) aparece embaixo do comando, na partida, onde cabe em letra grande.
+ * Sem sensor (ex.: computador), o cartão vira um botão de toque e diz "Toque!".
  */
 export function MotionCard({
   action,
@@ -17,7 +18,7 @@ export function MotionCard({
   return (
     <div className={`piece motion motion-${action} ${active ? 'active' : ''}`}>
       <button
-        className="motion-card"
+        className={`motion-card ${sensor ? '' : 'tap'}`}
         onPointerDown={(e) => {
           if (sensor) return;
           e.preventDefault();
@@ -26,12 +27,12 @@ export function MotionCard({
         aria-label={def.word}
       >
         <span className={`motion-icon ${active ? 'demo' : ''}`}>{def.icon}</span>
-        <span className="motion-hint">{sensor ? def.hint : 'Toque!'}</span>
+        {!sensor && <span className="motion-hint">Toque!</span>}
         <span className="motion-bar">
           <span style={{ width: `${active ? progress * 100 : 0}%` }} />
         </span>
       </button>
-      <span className="label">{def.word.replace('!', '').toUpperCase()}</span>
+      <span className="label">{def.word}</span>
     </div>
   );
 }
@@ -57,7 +58,7 @@ export function SelfieCamera({ onAct, active }: PieceProps) {
       >
         <span className="lens" key={flash} />
       </button>
-      <span className="label">SELFIE</span>
+      <span className="label">{ACTIONS.selfie.word}</span>
     </div>
   );
 }
@@ -97,7 +98,7 @@ export function HammerNail({ onAct, active }: PieceProps) {
         )}
         <span className="hammer-hint">{depth === 1 ? '+1!' : '2×'}</span>
       </button>
-      <span className="label">MARTELA</span>
+      <span className="label">{ACTIONS.hammer.word}</span>
     </div>
   );
 }
@@ -134,7 +135,7 @@ export function SingMic({ onAct, active }: PieceProps) {
         🎤
         <span className="hold-bar" />
       </button>
-      <span className="label">CANTA</span>
+      <span className="label">{ACTIONS.sing.word}</span>
     </div>
   );
 }
@@ -176,7 +177,7 @@ export function GolfClub({ onAct, active }: PieceProps) {
         />
         <div className={`ball ${swing ? 'fly' : ''}`} />
       </div>
-      <span className="label">TACADA</span>
+      <span className="label">{ACTIONS.golf.word}</span>
     </div>
   );
 }
@@ -217,7 +218,7 @@ export function FlickPad({ onAct, active }: PieceProps) {
         <span className="flick-ball" key={shot} />
         <span className="flick-arrow">⇡</span>
       </div>
-      <span className="label">PETELECO</span>
+      <span className="label">{ACTIONS.flick.word}</span>
     </div>
   );
 }
