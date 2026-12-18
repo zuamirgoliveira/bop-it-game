@@ -1,4 +1,4 @@
-import { Action, CLASSIC_POOL, VOICE_KEYS, actionModePool, createUnlockOrder, isMotion } from './actions';
+import { Action, CLASSIC_POOL, VOICE_KEYS, actionModePool, createUnlockOrder, isMotion, touchIgnored } from './actions';
 import { HELP, Player } from './players';
 import { PassSession } from './session';
 import { MotionTracker } from './motion';
@@ -312,7 +312,7 @@ export class Runner {
           this.set({ motionProgress: p });
         }
       },
-      () => this.input(action),
+      () => this.input(action, 'sensor'),
     );
   }
 
@@ -357,13 +357,17 @@ export class Runner {
           this.set({ motionProgress: p });
         }
       },
-      () => this.input('shout'),
+      () => this.input('shout', 'sensor'),
     );
   }
 
-  input(action: Action) {
+  /** `source`: de onde veio a ação (toque/teclado ou o detector de sensor/microfone). */
+  input(action: Action, source: 'touch' | 'sensor' = 'touch') {
     const st = this.snap.status;
     if (!this.game || !this.audio || st === 'over' || st === 'idle' || st === 'passing') return;
+    // regra de ouro estendida: durante uma ação de sensor, toque não vira erro
+    if (source === 'touch' && touchIgnored(this.snap.command, { motion: this.motion.available, mic: this.mic.available }))
+      return;
     const a = this.audio;
     navigator.vibrate?.(25);
     const events = this.game.input(action, this.heardNow());

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Game, KIDS_CONFIG, GameEvent } from './game';
-import { ALL_ACTIONS, Action, CommandBag, EXTRA_TIERS, UNLOCK_EVERY, actionModePool, createUnlockOrder } from './actions';
+import {
+  ALL_ACTIONS, Action, CommandBag, EXTRA_TIERS, UNLOCK_EVERY, actionModePool, createUnlockOrder, touchIgnored,
+} from './actions';
 import { ACTION_CONFIG, BOOST_COMMANDS, CLASSIC_CONFIG, NEW_ACTION_EXTRA_BEATS } from './game';
 
 /** Avança o jogo em passos de 25 ms, como o runner real. */
@@ -321,5 +323,23 @@ describe('Passa! (motor)', () => {
     expect(run(g, c.time, c.time + 10).length).toBe(0);
     g.resume(c.time + 20);
     expect(run(g, c.time + 20, c.time + 30).some((e) => e.type === 'command')).toBe(true);
+  });
+});
+
+describe('touchIgnored', () => {
+  const both = { motion: true, mic: true };
+  it('ignora toques durante uma ação de sensor com o sensor funcionando', () => {
+    expect(touchIgnored('drink', both)).toBe(true);
+    expect(touchIgnored('saw', both)).toBe(true);
+    expect(touchIgnored('shout', both)).toBe(true);
+  });
+  it('sem o sensor, o cartão vira botão e o toque volta a valer', () => {
+    expect(touchIgnored('drink', { motion: false, mic: true })).toBe(false);
+    expect(touchIgnored('shout', { motion: true, mic: false })).toBe(false);
+  });
+  it('nas ações de toque e sem comando, o toque sempre vale', () => {
+    expect(touchIgnored('bop', both)).toBe(false);
+    expect(touchIgnored('scrub', both)).toBe(false);
+    expect(touchIgnored(null, both)).toBe(false);
   });
 });

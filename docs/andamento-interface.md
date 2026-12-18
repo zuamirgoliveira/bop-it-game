@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 1.7.
+Item 1.8.
 
 ## Itens
 
@@ -42,7 +42,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 1.4 | Texto mínimo de 16 px; dicas que cabem; nome da peça igual ao comando | feito |
 | 1.5 | Contagem 4-3-2-1, "Mais rápido!" e retorno de acerto | feito |
 | 1.6 | Erro que ensina e botão "Treinar esta peça" | feito |
-| 1.7 | Toques ignorados enquanto uma ação de sensor está ativa | pendente |
+| 1.7 | Toques ignorados enquanto uma ação de sensor está ativa | feito |
 | 1.8 | Orientação travada durante a partida | pendente |
 | 1.9 | Pausa (botão, Voltar do Android, segundo plano) e saída com confirmação | pendente |
 | 1.10 | Semântica para leitor de tela e teclado | pendente |
@@ -92,6 +92,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 - No Ação, aos 10, 20, 30… pontos, a aceleração e a peça nova chegam juntas: o 1.13 precisa decidir como mostrar as duas.
 - 1.6: depois de um erro, por `FAIL_REVEAL_MS` (1,2 s), a peça certa pulsa com "Era esta!" e a tocada ganha um ✕ (classes `.slot.reveal` e `.slot.miss`, desenhadas com `::after`). Só depois vem o cartão; no Passa!, a passagem, e o "Pronto!" espera a revelação mais os 1,5 s de antes. O cartão explica ("Você puxou. Era 🔴 Bate!"; no *early*, "Calma! Espere ouvir o comando 👂"), troca "0 pontos" por "Tente de novo!", mostra o recorde e quanto faltou, e oferece "🎓 Treinar <peça>", que abre o Aprender já nela (`TutorialScreen` recebe `initial`). Botão secundário novo, `.btn2` (≥ 56 px). O som de erro mais suave fica para o 2.8.
 - Capturas: cenários `erro` (peça errada, cartão e Treinar) e `passaJogo` (Passa! com erro e passagem).
+- 1.7: regra em `touchIgnored` (actions.ts, com teste). Com o sensor funcionando, durante Bebe!, Nina!, Atende!, Serra! e Grita!, o toque numa peça é ignorado. Sem o sensor, o cartão vira botão e o toque volta a valer. O runner marca a origem: `input(ação, 'sensor')` vem do detector. **Efeito para quem joga:** segurar o tablet com as duas mãos e encostar numa peça não encerra mais a partida, o que ajuda criança pequena e idoso. A regra de ouro do `CLAUDE.md` foi atualizada.
 
 ## Pendências que dependem do dono
 

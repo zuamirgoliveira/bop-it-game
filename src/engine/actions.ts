@@ -36,6 +36,18 @@ export const MOTION_ACTIONS: MotionAction[] = ['drink', 'cradle', 'answer', 'saw
 export const isMotion = (a: Action): a is MotionAction => (MOTION_ACTIONS as Action[]).includes(a);
 
 /**
+ * Durante uma ação de sensor (com o sensor funcionando), toques nas peças são
+ * ignorados: quem segura o tablet com as duas mãos encosta na tela sem querer.
+ * Sem o sensor, o cartão vira botão e o toque volta a valer (inclusive como erro).
+ */
+export function touchIgnored(command: Action | null, sensors: { motion: boolean; mic: boolean }): boolean {
+  if (!command) return false;
+  if (isMotion(command)) return sensors.motion;
+  if (command === 'shout') return sensors.mic;
+  return false;
+}
+
+/**
  * Ações extras em 3 níveis de dificuldade. A ordem de liberação muda a cada
  * partida dentro de cada nível, mas as fáceis sempre vêm antes das difíceis.
  */

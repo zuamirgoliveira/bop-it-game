@@ -141,7 +141,7 @@ Singleton exportado como `runner`. Responsabilidades:
 | Serra! | `SawDetector` | 4 trocas de sentido com aceleração linear ≥ 3,5 m/s² em até 1,5 s |
 | Grita! | `ShoutDetector` (`MicMeter`) | volume RMS ≥ 0,1 por 150 ms; o microfone só fica aberto enquanto o comando está ativo |
 
-**Regra de ouro: movimento e grito nunca causam erro.** Como só o detector da ação pedida fica armado, mexer o tablet sem querer não faz perder. Já um toque na peça errada é erro.
+**Regra de ouro: movimento e grito nunca causam erro.** Como só o detector da ação pedida fica armado, mexer o tablet sem querer não faz perder. Já um toque na peça errada é erro, **menos durante uma ação de sensor** com o sensor funcionando: quem segura o tablet com as duas mãos encosta na tela sem querer, e o toque é ignorado (`touchIgnored` em [actions.ts](src/engine/actions.ts); o runner distingue a entrada do detector, `input(ação, 'sensor')`, da do toque).
 
 Todos os limiares são constantes exportadas no topo dos arquivos, pensadas para recalibração com traços reais. A tela Sensores grava esses traços em JSON.
 
