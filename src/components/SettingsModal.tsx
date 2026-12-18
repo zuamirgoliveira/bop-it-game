@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { getSettings, saveSettings } from '../engine/storage';
+import { Dialog } from './Dialog';
+import { Emoji } from './a11y';
 
 export function SettingsModal({
   onClose,
@@ -14,10 +16,11 @@ export function SettingsModal({
   const [latency, setLatency] = useState(getSettings().latencyMs);
 
   return (
-    <div className="overlay" onClick={onClose}>
-      <div className="card settings-card" role="dialog" aria-label="Configurações" onClick={(e) => e.stopPropagation()}>
+    <Dialog className="settings-card" labelledBy="settings-title" onBackdrop={onClose}>
         <header className="settings-head">
-          <h2>🔧 Configurações</h2>
+          <h2 id="settings-title">
+            <Emoji>🔧</Emoji> Configurações
+          </h2>
           <button className="chip" onClick={onClose} aria-label="Fechar">
             ✕
           </button>
@@ -25,18 +28,27 @@ export function SettingsModal({
 
         <button
           className="settings-item"
+          role="switch"
+          aria-checked={!muted}
+          aria-label="Som"
           onClick={() => {
             saveSettings({ muted: !muted });
             setMuted(!muted);
           }}
         >
-          <span>{muted ? '🔇' : '🔊'} Som</span>
-          <span className={`switch ${muted ? '' : 'on'}`} />
+          <span>
+            <Emoji>{muted ? '🔇' : '🔊'}</Emoji> Som
+          </span>
+          {/* o estado também por escrito, não só pela cor do interruptor */}
+          <span className="switch-wrap">
+            {muted ? 'Desligado' : 'Ligado'}
+            <span className={`switch ${muted ? '' : 'on'}`} />
+          </span>
         </button>
 
         <label className="settings-item column">
           <span>
-            ⏱️ Atraso do som: <strong>{latency} ms</strong>
+            <Emoji>⏱️</Emoji> Atraso do som: <strong>{latency} ms</strong>
           </span>
           <input
             type="range"
@@ -44,6 +56,7 @@ export function SettingsModal({
             max={300}
             step={10}
             value={latency}
+            aria-valuetext={`${latency} milissegundos`}
             onChange={(e) => {
               const v = Number(e.target.value);
               saveSettings({ latencyMs: v });
@@ -53,15 +66,18 @@ export function SettingsModal({
         </label>
 
         <button className="settings-item" onClick={onRecord}>
-          <span>🎤 Gravar voz</span>
-          <span>›</span>
+          <span>
+            <Emoji>🎤</Emoji> Gravar voz
+          </span>
+          <Emoji>›</Emoji>
         </button>
 
         <button className="settings-item" onClick={onSensors}>
-          <span>📡 Sensores</span>
-          <span>›</span>
+          <span>
+            <Emoji>📡</Emoji> Sensores
+          </span>
+          <Emoji>›</Emoji>
         </button>
-      </div>
-    </div>
+    </Dialog>
   );
 }

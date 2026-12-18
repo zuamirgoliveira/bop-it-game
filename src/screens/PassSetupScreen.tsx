@@ -3,6 +3,7 @@ import type { PieceSet } from '../engine/runner';
 import {
   AVATARS, HELP, Help, MAX_PLAYERS, MIN_PLAYERS, Player, loadPlayers, newPlayer, savePlayers,
 } from '../engine/players';
+import { Emoji } from '../components/a11y';
 
 const SET_KEY = 'bopit.passSet';
 function loadSet(): PieceSet {
@@ -56,18 +57,20 @@ export function PassSetupScreen({
     <main className="pass-setup">
       <header className="hud">
         <button className="chip" onClick={onExit}>
-          ← Voltar
+          <Emoji>←</Emoji> Voltar
         </button>
-        <h2>👥 Passa!</h2>
+        <h2>
+          <Emoji>👥</Emoji> Passa!
+        </h2>
         <span />
       </header>
 
       <section className="pass-sets" aria-label="Peças">
-        <button className={`pass-set ${set === 'vox' ? 'on' : ''}`} onClick={() => setSet('vox')}>
-          🗣️ Clássico <small>3 peças</small>
+        <button className={`pass-set ${set === 'vox' ? 'on' : ''}`} aria-pressed={set === 'vox'} onClick={() => setSet('vox')}>
+          <Emoji>🗣️</Emoji> Clássico <small>3 peças</small>
         </button>
-        <button className={`pass-set ${set === 'acao' ? 'on' : ''}`} onClick={() => setSet('acao')}>
-          ⚡ Ação <small>todas as peças</small>
+        <button className={`pass-set ${set === 'acao' ? 'on' : ''}`} aria-pressed={set === 'acao'} onClick={() => setSet('acao')}>
+          <Emoji>⚡</Emoji> Ação <small>todas as peças</small>
         </button>
       </section>
 
@@ -86,21 +89,21 @@ export function PassSetupScreen({
               onChange={(e) => update(p.id, { name: e.target.value })}
               aria-label={`Nome do jogador ${i + 1}`}
             />
-            <div className="pass-help" role="group" aria-label="Ajuda">
+            <div className="pass-help" role="group" aria-label={`Ajuda de ${p.name}`}>
               {(Object.keys(HELP) as Help[]).map((h) => (
                 <button key={h} className={p.help === h ? 'on' : ''} onClick={() => update(p.id, { help: h })}
-                  title={HELP[h].label}>
+                  title={HELP[h].label} aria-label={HELP[h].label} aria-pressed={p.help === h}>
                   {HELP[h].icon}
                 </button>
               ))}
             </div>
             <div className="pass-move">
-              <button onClick={() => move(i, -1)} disabled={i === 0} aria-label="Subir">▲</button>
-              <button onClick={() => move(i, 1)} disabled={i === players.length - 1} aria-label="Descer">▼</button>
+              <button onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Subir ${p.name}`}>▲</button>
+              <button onClick={() => move(i, 1)} disabled={i === players.length - 1} aria-label={`Descer ${p.name}`}>▼</button>
             </div>
             {players.length > MIN_PLAYERS && (
               <button className="pass-remove" onClick={() => setPlayers((ps) => ps.filter((x) => x.id !== p.id))}
-                aria-label="Remover">
+                aria-label={`Remover ${p.name}`}>
                 ✕
               </button>
             )}
@@ -115,7 +118,7 @@ export function PassSetupScreen({
       <div className="row">
         {players.length < MAX_PLAYERS && (
           <button className="chip" onClick={() => setPlayers((ps) => [...ps, newPlayer(ps.length, ps)])}>
-            ＋ Jogador
+            <Emoji>＋</Emoji> Jogador
           </button>
         )}
         <button className="big" onClick={start}>

@@ -7,6 +7,8 @@ import {
   FlickPad, GolfClub, HammerNail, MotionCard, SelfieCamera, SingMic,
 } from '../components/TouchExtras';
 import { BalloonPop, ScrubWindow } from '../components/PopScrub';
+import { Dialog } from '../components/Dialog';
+import { Emoji } from '../components/a11y';
 
 type Fail = NonNullable<Snapshot['fail']>;
 
@@ -31,14 +33,19 @@ const DID: Record<Action, string> = {
 
 /** Frase do erro, que ensina em vez de só dizer que errou. */
 function FailLine({ fail }: { fail: Fail }) {
-  if (fail.reason === 'early' || !fail.expected) return <>Calma! Espere ouvir o comando 👂</>;
+  if (fail.reason === 'early' || !fail.expected)
+    return (
+      <>
+        Calma! Espere ouvir o comando <Emoji>👂</Emoji>
+      </>
+    );
   const exp = ACTIONS[fail.expected];
   const before = fail.reason === 'wrong' && fail.got ? DID[fail.got] : 'Demorou!';
   return (
     <>
       {before} Era{' '}
       <strong className={`cmd-${fail.expected}`}>
-        {exp.icon} {exp.word}
+        <Emoji>{exp.icon}</Emoji> {exp.word}
       </strong>
     </>
   );
@@ -52,6 +59,9 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat) return;
+      // Espaço e Enter num botão (Pausar, diálogos) acionam o botão, não o Bate!
+      if ((e.key === ' ' || e.key === 'Enter') && (e.target as HTMLElement).closest?.('button, input, select'))
+        return;
       for (const [a, def] of Object.entries(ACTIONS))
         if (def.key.includes(e.key.toLowerCase()) || def.key.includes(e.key) || def.key.includes(e.code)) {
           e.preventDefault();
@@ -87,14 +97,16 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
     <main className="game">
       <header className="hud">
         <button className="btn2 pause-btn" onClick={() => runner.pause()}>
-          ⏸ Pausar
+          <Emoji>⏸</Emoji> Pausar
         </button>
         {turn ? (
           <div className="turn" style={{ background: turn.color }}>
-            {turn.avatar} {turn.name}
+            <span className="sr-only">Vez de </span>
+            <Emoji>{turn.avatar}</Emoji> {turn.name}
           </div>
         ) : null}
         <div className={`score ${hitOn ? `bump-${s.hitId % 2}` : ''}`}>
+          <span className="sr-only">Pontos: </span>
           {s.score}
           {hitOn && (
             <span className={`plus-one cmd-${s.lastHit}`} key={s.hitId} aria-hidden="true">
@@ -103,10 +115,30 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
           )}
         </div>
         {/* o lugar fica, para o placar não mudar de posição; "🏆 0" não aparece */}
-        <div className="best">{s.best > 0 ? `🏆 ${s.best}` : ''}</div>
+        <div className="best">
+          {s.best > 0 && (
+            <>
+              <Emoji>🏆</Emoji>
+              <span className="sr-only">Recorde:</span> {s.best}
+            </>
+          )}
+        </div>
       </header>
 
-      <div className="callout">
+      {/* leitor de tela: o comando na hora em que aparece; o placar a cada 5 pontos */}
+      <div className="sr-only" aria-live="assertive">
+        {cmd && (
+          <span key={s.commandId}>
+            {cmd.word} {cmd.hint ? (sensorOk ? cmd.hint : 'Toque no cartão!') : ''}
+          </span>
+        )}
+      </div>
+      <div className="sr-only" aria-live="polite">
+        {s.status === 'playing' && s.score > 0 && s.score % 5 === 0 && <span key={s.score}>{s.score} pontos. </span>}
+        {fast && <span key={s.speedupId}>Mais rápido!</span>}
+      </div>
+
+      <div className="callout" aria-hidden="true">
         {/* contagem de entrada: um número por batida, no instante em que ela é ouvida */}
         {s.status === 'countin' &&
           (s.count > 0 ? (
@@ -133,17 +165,17 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
 
       <section className={`board ${all ? 'all' : ''}`}>
         {(all ? ALL_ACTIONS : s.pool).map((a) => {
-          const p = { onAct: () => input(a), active: s.command === a };
           // modo Ação: peça ainda não liberada fica apagada e não reage ao toque
           const locked = all && !s.pool.includes(a);
+          const p = { onAct: () => input(a), active: s.command === a, locked };
           const piece = (() => {
           switch (a) {
             case 'twist':
-              return <TwistKnob key={a} onTwist={p.onAct} active={p.active} />;
+              return <TwistKnob key={a} onTwist={p.onAct} active={p.active} locked={locked} />;
             case 'bop':
-              return <BopButton key={a} onBop={p.onAct} active={p.active} />;
+              return <BopButton key={a} onBop={p.onAct} active={p.active} locked={locked} />;
             case 'pull':
-              return <PullLever key={a} onPull={p.onAct} active={p.active} />;
+              return <PullLever key={a} onPull={p.onAct} active={p.active} locked={locked} />;
             case 'selfie':
               return <SelfieCamera key={a} {...p} />;
             case 'hammer':
@@ -173,7 +205,6 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
             <div
               key={a}
               className={`slot ${locked ? 'locked' : ''} ${hitOn && s.lastHit === a ? hitCls : ''} ${failCls(a)}`}
-              aria-disabled={locked || undefined}
             >
               {piece}
             </div>
@@ -184,32 +215,38 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
       {s.status === 'passing' && s.pass && (!failing || revealed) && <PassOverlay pass={s.pass} fail={s.fail} />}
 
       {s.status === 'paused' && (
-        <div className="overlay">
-          <div className="card pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title">
-            <h2 id="pause-title">⏸ Pausado</h2>
-            <button className="big" onClick={() => runner.continuePlay()}>
-              ▶ Continuar
-            </button>
-            <button className="btn2" onClick={() => runner.restart()}>
-              ↺ Recomeçar
-            </button>
-            <button className="btn2" onClick={onExit}>
-              🏠 Sair da partida
-            </button>
-          </div>
-        </div>
+        <Dialog className="pause-card" labelledBy="pause-title">
+          <h2 id="pause-title">
+            <Emoji>⏸</Emoji> Pausado
+          </h2>
+          <button className="big" data-autofocus onClick={() => runner.continuePlay()}>
+            <Emoji>▶</Emoji> Continuar
+          </button>
+          <button className="btn2" onClick={() => runner.restart()}>
+            <Emoji>↺</Emoji> Recomeçar
+          </button>
+          <button className="btn2" onClick={onExit}>
+            <Emoji>🏠</Emoji> Sair da partida
+          </button>
+        </Dialog>
       )}
 
       {s.status === 'over' && s.pass?.ranking && revealed && (
-        <div className="overlay">
-          <div className="card podium">
-            <p className="fail">🏆 Venceu</p>
+        <Dialog className="podium" labelledBy="podium-title">
+            <p className="fail" id="podium-title">
+              <Emoji>🏆</Emoji> Venceu
+            </p>
             {s.pass.ranking.map((id, i) => {
               const p = byId(s.pass!, id);
               return (
                 <div key={id} className={`podium-row ${i === 0 ? 'first' : ''}`} style={{ borderColor: p.color }}>
-                  <span className="podium-pos">{['🥇', '🥈', '🥉', '4º'][i]}</span>
-                  <span className="podium-avatar">{p.avatar}</span>
+                  <span className="podium-pos">
+                    <span className="sr-only">{i + 1}º lugar:</span>
+                    <span aria-hidden="true">{['🥇', '🥈', '🥉', '4º'][i]}</span>
+                  </span>
+                  <span className="podium-avatar" aria-hidden="true">
+                    {p.avatar}
+                  </span>
                   <span className="podium-name">{p.name}</span>
                   <span className="podium-pts">
                     {s.pass!.duel ? `${s.pass!.wins[id]} rodadas · ` : ''}
@@ -218,57 +255,62 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
                 </div>
               );
             })}
-            {s.newRecord && <p className="new-record">🎉 Novo recorde: {s.score}!</p>}
+            {s.newRecord && (
+              <p className="new-record">
+                <Emoji>🎉</Emoji> Novo recorde: {s.score}!
+              </p>
+            )}
             <div className="row">
-              <button className="big" onClick={() => runner.restart()}>
-                ▶ Jogar de novo
+              <button className="big" data-autofocus onClick={() => runner.restart()}>
+                <Emoji>▶</Emoji> Jogar de novo
               </button>
               <button className="btn2" onClick={onExit}>
-                🏠 Início
+                <Emoji>🏠</Emoji> Início
               </button>
             </div>
-          </div>
-        </div>
+        </Dialog>
       )}
 
       {s.status === 'over' && s.fail && !s.pass && revealed && (
-        <div className="overlay">
-          <div className="card end-card">
-            <p className="fail">
+        <Dialog className="end-card" labelledBy="end-title" describedBy="end-score">
+            <p className="fail" id="end-title">
               <FailLine fail={s.fail} />
             </p>
             {/* mostrar o progresso, não o fracasso: sem "0 pontos" em destaque */}
-            {s.score > 0 ? (
-              <p className="final">
-                {s.score} {s.score === 1 ? 'ponto' : 'pontos'}
-              </p>
-            ) : (
-              <p className="final again">Tente de novo!</p>
-            )}
-            {s.newRecord ? (
-              <p className="new-record">🎉 Novo recorde!</p>
-            ) : s.score > 0 && s.best === s.score ? (
-              <p className="end-best">Igualou seu recorde!</p>
-            ) : s.best > s.score ? (
-              <p className="end-best">
-                Seu recorde: {s.best} · faltaram {s.best - s.score}
-              </p>
-            ) : null}
+            <div id="end-score">
+              {s.score > 0 ? (
+                <p className="final">
+                  {s.score} {s.score === 1 ? 'ponto' : 'pontos'}
+                </p>
+              ) : (
+                <p className="final again">Tente de novo!</p>
+              )}
+              {s.newRecord ? (
+                <p className="new-record">
+                  <Emoji>🎉</Emoji> Novo recorde!
+                </p>
+              ) : s.score > 0 && s.best === s.score ? (
+                <p className="end-best">Igualou seu recorde!</p>
+              ) : s.best > s.score ? (
+                <p className="end-best">
+                  Seu recorde: {s.best} · faltaram {s.best - s.score}
+                </p>
+              ) : null}
+            </div>
             <div className="row">
-              <button className="big" onClick={() => runner.restart()}>
-                ▶ Jogar de novo
+              <button className="big" data-autofocus onClick={() => runner.restart()}>
+                <Emoji>▶</Emoji> Jogar de novo
               </button>
               {s.fail.reason !== 'early' && s.fail.expected && (
                 <button className="btn2" onClick={() => onTrain(s.fail!.expected!)}>
-                  🎓 Treinar {ACTIONS[s.fail.expected].word}
+                  <Emoji>🎓</Emoji> Treinar {ACTIONS[s.fail.expected].word}
                 </button>
               )}
             </div>
             <button className="btn2 end-home" onClick={onExit}>
-              🏠 Início
+              <Emoji>🏠</Emoji> Início
             </button>
-          </div>
-        </div>
+        </Dialog>
       )}
     </main>
   );
@@ -287,47 +329,65 @@ function PassOverlay({ pass, fail }: { pass: PassView; fail: Fail | null }) {
     const id = window.setTimeout(() => setReady(true), wait);
     return () => clearTimeout(id);
   }, [pass.readyAt]);
+  // o foco vai para o "Pronto!" quando ele libera (o leitor de tela anuncia o botão)
+  const readyBtn = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (ready) readyBtn.current?.focus({ preventScroll: true });
+  }, [ready]);
 
   const loser = pass.loser ? byId(pass, pass.loser) : null;
   const winner = pass.winner ? byId(pass, pass.winner) : null;
   const failLine = fail ? <FailLine fail={fail} /> : null;
 
   return (
-    <div className="overlay pass-overlay">
-      <div className="card pass-card" style={{ borderColor: next.color }}>
+    <Dialog
+      overlayClass="pass-overlay"
+      className="pass-card"
+      style={{ borderColor: next.color }}
+      labelledBy="pass-title pass-name"
+      describedBy={pass.reason === 'pass' ? undefined : 'pass-news'}
+    >
         {pass.reason === 'out' && loser && (
-          <p className="pass-news">
+          <p className="pass-news" id="pass-news">
             {failLine}
             <br />
             <strong>
-              {loser.avatar} {loser.name} saiu!
+              <Emoji>{loser.avatar}</Emoji> {loser.name} saiu!
             </strong>
           </p>
         )}
         {pass.reason === 'round' && loser && winner && (
           <>
-            <p className="pass-news">
+            <p className="pass-news" id="pass-news">
               {failLine}
               <br />
               <strong>
-                Rodada de {winner.avatar} {winner.name}!
+                Rodada de <Emoji>{winner.avatar}</Emoji> {winner.name}!
               </strong>
             </p>
             <p className="pass-score">
-              {pass.players.map((p) => `${p.avatar} ${pass.wins[p.id]}`).join('  ×  ')}
+              <span className="sr-only">
+                Placar: {pass.players.map((p) => `${p.name} ${pass.wins[p.id]}`).join(', ')}
+              </span>
+              <span aria-hidden="true">
+                {pass.players.map((p) => `${p.avatar} ${pass.wins[p.id]}`).join('  ×  ')}
+              </span>
             </p>
           </>
         )}
-        <p className="pass-title">{pass.reason === 'pass' ? 'Passa para' : 'Vez de'}</p>
-        <div className="pass-next" style={{ background: next.color }}>
+        <p className="pass-title" id="pass-title">
+          {pass.reason === 'pass' ? 'Passa para' : 'Vez de'}
+        </p>
+        <div className="pass-next" style={{ background: next.color }} aria-hidden="true">
           {next.avatar}
         </div>
-        <p className="pass-name-big">{next.name}!</p>
-        <button className="big pass-ready" disabled={!ready} onClick={() => runner.resume()}>
+        <p className="pass-name-big" id="pass-name">
+          {next.name}!
+        </p>
+        <button ref={readyBtn} className="big pass-ready" disabled={!ready} onClick={() => runner.resume()}>
           Pronto!
         </button>
-      </div>
-    </div>
+    </Dialog>
   );
 }
 

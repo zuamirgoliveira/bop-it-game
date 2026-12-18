@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 1.10.
+Item 1.11.
 
 ## Itens
 
@@ -45,7 +45,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 1.7 | Toques ignorados enquanto uma ação de sensor está ativa | feito |
 | 1.8 | Orientação travada durante a partida | feito |
 | 1.9 | Pausa (botão, Voltar do Android, segundo plano) e saída com confirmação | feito |
-| 1.10 | Semântica para leitor de tela e teclado | pendente |
+| 1.10 | Semântica para leitor de tela e teclado | feito |
 | 1.11 | Passa!: "Começar!" fixo, ▲▼ maiores, "Tempo extra" com rótulo, nome no pódio | pendente |
 | 1.12 | Confirmar antes de apagar voz; Sensores longe da criança; rótulos atuais | pendente |
 | 1.13 | Cadeado na peça bloqueada e aviso "Peça nova!" | pendente |
@@ -96,6 +96,9 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 - 1.8: `runner.lockOrientation()` trava na orientação exata do momento (`screen.orientation.type`, inclusive o lado) ao começar a partida e no treino de gestos de mexer o tablet. A tela volta a girar no fim da partida, ao sair e ao trocar para uma peça de toque no Aprender. O `App` pede a trava de novo depois que a tela cheia é concedida (no navegador, a trava exige tela cheia; no app instalado, não). **Falta validar no tablet:** o Chrome headless não gira a tela.
 - 1.9: o ✕ que saía na hora virou "⏸ Pausar", que abre o diálogo Continuar / Recomeçar / Sair da partida; sair exige dois toques. Status `paused` no runner, por cima da partida ou da passagem (`pausedFrom`). A partida pausa sozinha em segundo plano e ao sair da tela cheia; o Continuar pede a tela cheia de novo. Para o Voltar do Android, o módulo `src/back.ts` (com testes) mantém **uma** entrada no histórico enquanto houver camadas: na partida, pausa ou continua; nas outras telas, volta ao menu; no diálogo de configurações, fecha.
 - Capturas: cenário `pausa` (botão, Continuar, Voltar e Sair). O script confere que a entrada do Voltar sai do histórico.
+- 1.10: `src/components/a11y.tsx` concentra a semântica das peças. `pieceA11y(ação, onAct, locked)` dá papel de botão, nome igual ao comando ("Gira!") e a descrição do gesto (`GESTURE`: "arraste em círculo"). **Enter e Espaço fazem o gesto inteiro**, o que também serve a acionadores que mandam teclas. Peça bloqueada sai da ordem de foco. `src/components/Dialog.tsx` é o diálogo único (fim de jogo, pausa, pódio, passagem, configurações): `role="dialog"`, foco no botão marcado com `data-autofocus`, Tab preso e foco devolvido ao fechar. Na passagem, o foco vai ao "Pronto!" quando ele libera. O comando é anunciado numa região `aria-live="assertive"` (com a dica, se for de sensor); o placar, a cada 5 pontos, e o "Mais rápido!", numa `polite`. A área visual do comando ficou `aria-hidden`, para não ler duas vezes. Estados: `aria-pressed` em Clássico/Ação, ajuda do Passa! e chips do Aprender; o Som é `role="switch"` e ganhou "Ligado/Desligado" escrito. Emojis ao lado de texto vão em `<Emoji>` (`aria-hidden`); "🏆 23" é lido "Recorde: 23". Foco visível: anel amarelo de 4 px (`--focus: #ffd23f`). No teclado do computador, Espaço/Enter num botão aciona o botão e não vira Bate!.
+- **Fica para o 3.7 (acionadores):** o toque duplo do TalkBack e a seleção do Acesso por interruptor geram um clique, e as peças de arrastar não respondem a clique. Tratar sem testar no aparelho arrisca contar o gesto duas vezes (o Bate! dispara no *pointerdown*), o que no jogo vira erro.
+- Capturas: cenário `teclado`. Lê a árvore de acessibilidade (papel, nome e gesto das peças), faz Bate!, Gira! e Puxa! só com Enter, abre a pausa com Espaço, confere o Tab preso no diálogo e o foco em "Jogar de novo" no fim.
 
 ## Pendências que dependem do dono
 

@@ -6,6 +6,7 @@ import {
   FlickPad, GolfClub, HammerNail, MotionCard, SelfieCamera, SingMic,
 } from '../components/TouchExtras';
 import { BalloonPop, ScrubWindow } from '../components/PopScrub';
+import { Emoji } from '../components/a11y';
 
 /** Como fazer cada ação, em linguagem de criança. */
 const HOWTO: Record<Action, string> = {
@@ -126,10 +127,15 @@ export function TutorialScreen({ onExit, initial }: { onExit: () => void; initia
     <main className="tutorial">
       <header className="hud">
         <button className="chip" onClick={onExit}>
-          ← Voltar
+          <Emoji>←</Emoji> Voltar
         </button>
-        <h2>🎓 Aprender</h2>
-        <span className="tut-hits">✅ {hits}</span>
+        <h2>
+          <Emoji>🎓</Emoji> Aprender
+        </h2>
+        <span className="tut-hits">
+          <Emoji>✅</Emoji>
+          <span className="sr-only">Acertos:</span> {hits}
+        </span>
       </header>
 
       <nav className="tut-list" aria-label="Ações">
@@ -137,9 +143,10 @@ export function TutorialScreen({ onExit, initial }: { onExit: () => void; initia
           <button
             key={a}
             className={`tut-chip cmd-${a} ${a === action ? 'on' : ''}`}
+            aria-pressed={a === action}
             onClick={() => select(a)}
           >
-            <span>{ACTIONS[a].icon}</span>
+            <span aria-hidden="true">{ACTIONS[a].icon}</span>
             <span className="tut-chip-word">{ACTIONS[a].word}</span>
           </button>
         ))}
@@ -147,7 +154,7 @@ export function TutorialScreen({ onExit, initial }: { onExit: () => void; initia
 
       <section className="tut-stage">
         <h3 className={`tut-word cmd-${action}`} key={`w${flash}`}>
-          {def.icon} {def.word}
+          <Emoji>{def.icon}</Emoji> {def.word}
         </h3>
         <p className="tut-howto">{HOWTO[action]}</p>
         {usesSensor(action) && !sensor && (
@@ -165,7 +172,7 @@ export function TutorialScreen({ onExit, initial }: { onExit: () => void; initia
             audio.voice(action, audio.now + 0.05);
           }}
         >
-          🔊 Ouvir comando
+          <Emoji>🔊</Emoji> Ouvir comando
         </button>
       </section>
     </main>

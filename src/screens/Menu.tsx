@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Mode } from '../engine/runner';
 import { getBest } from '../engine/storage';
 import { SettingsModal } from '../components/SettingsModal';
+import { Emoji } from '../components/a11y';
 import { Layer, openLayer } from '../back';
 
 export function Menu({
@@ -51,14 +52,14 @@ export function Menu({
 
       <div className="modes">
         <button className="mode vox" onClick={() => onPlay('vox')}>
-          <span className="mode-icon">🗣️</span>
+          <span className="mode-icon" aria-hidden="true">🗣️</span>
           <span className="mode-name">Clássico</span>
           <span className="mode-desc">3 peças</span>
           <Best value={getBest('vox')} />
         </button>
         {/* Modo Beat oculto até segunda revisão (o código do modo continua no motor). */}
         <button className="mode acao" onClick={() => onPlay('acao')}>
-          <span className="mode-icon">⚡</span>
+          <span className="mode-icon" aria-hidden="true">⚡</span>
           <span className="mode-name">Ação</span>
           <span className="mode-desc">
             15 peças
@@ -68,14 +69,14 @@ export function Menu({
           <Best value={getBest('acao')} />
         </button>
         <button className="mode passa" onClick={onPass}>
-          <span className="mode-icon">👥</span>
+          <span className="mode-icon" aria-hidden="true">👥</span>
           <span className="mode-name">Passa!</span>
           <span className="mode-desc">2 a 4 pessoas</span>
         </button>
       </div>
 
       <button className="learn-btn" onClick={onTutorial}>
-        🎓 Aprender os movimentos
+        <Emoji>🎓</Emoji> Aprender os movimentos
       </button>
 
       {settings && (
@@ -88,5 +89,10 @@ export function Menu({
 /** Recorde do modo; some enquanto for 0 ("🏆 0" não diz nada a quem nunca jogou). */
 function Best({ value }: { value: number }) {
   if (value <= 0) return null;
-  return <span className="mode-best">🏆 {value}</span>;
+  return (
+    <span className="mode-best">
+      <Emoji>🏆</Emoji>
+      <span className="sr-only">Recorde:</span> {value}
+    </span>
+  );
 }

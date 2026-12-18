@@ -192,12 +192,66 @@ const CENARIOS = {
     await sleep(400);
     await p.shot(foto('passa-config'));
   },
+  // leitor de tela e teclado: papel, nome e gesto das peças, região viva do comando,
+  // Enter faz o gesto inteiro, foco preso nos diálogos
+  async teclado(p, foto) {
+    const falha = (msg) => {
+      throw new Error(`teclado: ${msg}`);
+    };
+    await p.tecla('Tab');
+    await sleep(150);
+    await p.shot(foto('teclado-foco'));
+    await p.tapSel(SEL.classico);
+    const pontos = `+(/Pontos: (\\d+)/.exec(document.querySelector('.score').textContent)?.[1] ?? -1)`;
+    // as 3 primeiras são sempre Bate!, Gira! e Puxa!: todas pelo Enter, inclusive as de arrastar
+    for (let i = 1; i <= 3; i++) {
+      await proximoComando(p);
+      const palavra = await p.eval(`document.querySelector('[aria-live=assertive]').textContent.trim()`);
+      if (!palavra) falha('a região viva não anunciou o comando');
+      if (i === 1) {
+        await p.send('Accessibility.enable');
+        const { nodes } = await p.send('Accessibility.getFullAXTree');
+        const pecas = nodes
+          .filter((n) => !n.ignored && n.role?.value === 'button' && /!$/.test(n.name?.value ?? ''))
+          .map((n) => `${n.name.value} (${n.description?.value ?? 'sem descrição'})`);
+        console.log('   peças:', pecas.join(', '));
+        if (pecas.length !== 3 || pecas.some((x) => x.includes('sem descrição'))) falha('peças sem papel, nome ou gesto');
+      }
+      const ok = await p.eval(`(() => { const w = document.querySelector('[aria-live=assertive]').textContent.trim();
+        const e = [...document.querySelectorAll('.board [role=button]')].find((b) => b.getAttribute('aria-label') === w);
+        if (!e) return false; e.focus(); return true; })()`);
+      if (!ok) falha(`peça "${palavra}" não encontrada`);
+      await p.tecla('Enter');
+      await p.waitFor(`${pontos} === ${i}`, 2000).catch(() => falha(`Enter em "${palavra}" não marcou ponto`));
+    }
+    // Espaço no Pausar abre a pausa (e não vira um Bate!)
+    await p.eval(`document.querySelector('.pause-btn').focus()`);
+    await p.tecla(' ');
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.pausado)})`, 2000);
+    if (!(await p.eval(`document.activeElement.textContent.includes('Continuar')`))) falha('foco fora do Continuar');
+    for (let i = 0; i < 5; i++) await p.tecla('Tab');
+    if (!(await p.eval(`!!document.activeElement.closest('[role=dialog]')`))) falha('o Tab saiu do diálogo');
+    await sleep(150);
+    await p.shot(foto('teclado-pausa'));
+    await p.eval(`document.querySelector('.pause-card .big').focus()`);
+    await p.tecla('Enter');
+    await p.waitFor(`!document.querySelector(${JSON.stringify(SEL.pausado)})`, 2000);
+    // sem jogar, o próximo comando estoura o prazo: o fim abre com o foco em "Jogar de novo"
+    await p.waitFor(`!!document.querySelector('.end-card')`, 15000);
+    await sleep(300);
+    const fim = await p.eval(`({ foco: document.activeElement.textContent.trim(),
+      nome: document.getElementById(document.querySelector('.end-card').getAttribute('aria-labelledby')).textContent.trim() })`);
+    console.log(`   fim: "${fim.nome}", foco em "${fim.foco}"`);
+    if (!fim.foco.includes('Jogar de novo')) falha('foco fora do "Jogar de novo"');
+    await p.shot(foto('teclado-fim'));
+  },
 };
 // [cenário, tamanho da tela, sufixo do arquivo]
 const ROTEIRO = [
   ['menu', DEITADO, ''], ['menu', EM_PE, '-em-pe'], ['recordes', DEITADO, ''], ['config', DEITADO, ''], ['gravar', DEITADO, ''],
   ['aprender', DEITADO, ''],
   ['classico', DEITADO, ''], ['erro', DEITADO, ''], ['pausa', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passaJogo', DEITADO, ''],
+  ['teclado', DEITADO, ''],
 ];
 
 // Cenários lentos: só rodam quando pedidos pelo nome (ex.: node scripts/capturas.mjs acaoLonga).
@@ -310,6 +364,12 @@ async function abrirPagina() {
         const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; })()`);
       if (!r) throw new Error(`elemento não encontrado: ${sel}`);
       return r;
+    },
+    // tecla de verdade (Tab, Enter ou ' '), como um teclado ou acionador
+    async tecla(key) {
+      const k = { Tab: ['Tab', 9, ''], Enter: ['Enter', 13, '\r'], ' ': ['Space', 32, ' '] }[key];
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: k[0], windowsVirtualKeyCode: k[1], text: k[2] || undefined });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: k[0], windowsVirtualKeyCode: k[1] });
     },
     toque: (type, pts) =>
       send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i + 1, radiusX: 4, radiusY: 4, force: 1 })) }),

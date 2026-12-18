@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ACTIONS } from '../engine/actions';
 import type { Action } from '../engine/actions';
+import { GestureDesc, pieceA11y } from './a11y';
 
 /**
  * Cartão de ação por movimento: ícone e barra de progresso do gesto. A instrução
@@ -13,6 +14,7 @@ export function MotionCard({
   active,
   progress,
   sensor,
+  locked,
 }: PieceProps & { action: Action; progress: number; sensor: boolean }) {
   const def = ACTIONS[action];
   return (
@@ -24,7 +26,7 @@ export function MotionCard({
           e.preventDefault();
           onAct();
         }}
-        aria-label={def.word}
+        {...pieceA11y(action, sensor ? () => {} : onAct, locked)}
       >
         <span className={`motion-icon ${active ? 'demo' : ''}`}>{def.icon}</span>
         {!sensor && <span className="motion-hint">Toque!</span>}
@@ -32,7 +34,10 @@ export function MotionCard({
           <span style={{ width: `${active ? progress * 100 : 0}%` }} />
         </span>
       </button>
-      <span className="label">{def.word}</span>
+      <span className="label" aria-hidden="true">
+        {def.word}
+      </span>
+      <GestureDesc action={action} />
     </div>
   );
 }
@@ -40,10 +45,12 @@ export function MotionCard({
 export interface PieceProps {
   onAct: () => void;
   active: boolean;
+  /** Modo Ação: peça ainda não liberada (fora da ordem de foco). */
+  locked?: boolean;
 }
 
 /** Selfie!: toque no disparador; a lente pisca (só a peça, sem flash de tela inteira). */
-export function SelfieCamera({ onAct, active }: PieceProps) {
+export function SelfieCamera({ onAct, active, locked }: PieceProps) {
   const [flash, setFlash] = useState(0);
   return (
     <div className={`piece selfie ${active ? 'active' : ''}`}>
@@ -54,11 +61,14 @@ export function SelfieCamera({ onAct, active }: PieceProps) {
           setFlash((f) => f + 1);
           onAct();
         }}
-        aria-label="Selfie"
+        {...pieceA11y('selfie', onAct, locked)}
       >
         <span className="lens" key={flash} />
       </button>
-      <span className="label">{ACTIONS.selfie.word}</span>
+      <span className="label" aria-hidden="true">
+        {ACTIONS.selfie.word}
+      </span>
+      <GestureDesc action="selfie" />
     </div>
   );
 }
@@ -66,7 +76,7 @@ export function SelfieCamera({ onAct, active }: PieceProps) {
 const HAMMER_GAP_MS = 800;
 
 /** Martela!: 2 toques no prego com até 800 ms entre eles. Um toque só não conta. */
-export function HammerNail({ onAct, active }: PieceProps) {
+export function HammerNail({ onAct, active, locked }: PieceProps) {
   const last = useRef(-Infinity);
   const [depth, setDepth] = useState(0);
   return (
@@ -87,7 +97,7 @@ export function HammerNail({ onAct, active }: PieceProps) {
             setTimeout(() => setDepth((d) => (d === 1 ? 0 : d)), HAMMER_GAP_MS);
           }
         }}
-        aria-label="Martela"
+        {...pieceA11y('hammer', onAct, locked)}
       >
         <span className="nail" style={{ transform: `translateY(${depth * 12}px)` }} />
         <span className="wood" />
@@ -98,7 +108,10 @@ export function HammerNail({ onAct, active }: PieceProps) {
         )}
         <span className="hammer-hint">{depth === 1 ? '+1!' : '2×'}</span>
       </button>
-      <span className="label">{ACTIONS.hammer.word}</span>
+      <span className="label" aria-hidden="true">
+        {ACTIONS.hammer.word}
+      </span>
+      <GestureDesc action="hammer" />
     </div>
   );
 }
@@ -106,7 +119,7 @@ export function HammerNail({ onAct, active }: PieceProps) {
 const SING_HOLD_MS = 350;
 
 /** Canta!: segurar o microfone até a barra encher (350 ms). */
-export function SingMic({ onAct, active }: PieceProps) {
+export function SingMic({ onAct, active, locked }: PieceProps) {
   const [holding, setHolding] = useState(false);
   const timer = useRef<number>();
   const release = () => {
@@ -130,12 +143,15 @@ export function SingMic({ onAct, active }: PieceProps) {
         onPointerUp={release}
         onPointerLeave={release}
         onPointerCancel={release}
-        aria-label="Canta"
+        {...pieceA11y('sing', onAct, locked)}
       >
         🎤
         <span className="hold-bar" />
       </button>
-      <span className="label">{ACTIONS.sing.word}</span>
+      <span className="label" aria-hidden="true">
+        {ACTIONS.sing.word}
+      </span>
+      <GestureDesc action="sing" />
     </div>
   );
 }
@@ -143,7 +159,7 @@ export function SingMic({ onAct, active }: PieceProps) {
 const GOLF_PX = 60;
 
 /** Tacada!: puxar o taco para trás (esquerda) ≥ 60 px e soltar. */
-export function GolfClub({ onAct, active }: PieceProps) {
+export function GolfClub({ onAct, active, locked }: PieceProps) {
   const st = useRef({ x0: 0 });
   const [back, setBack] = useState(0);
   const [swing, setSwing] = useState(false);
@@ -168,7 +184,7 @@ export function GolfClub({ onAct, active }: PieceProps) {
       }}
       onPointerUp={end}
       onPointerCancel={() => setBack(0)}
-      aria-label="Tacada"
+      {...pieceA11y('golf', onAct, locked)}
     >
       <div className="green">
         <div
@@ -177,7 +193,10 @@ export function GolfClub({ onAct, active }: PieceProps) {
         />
         <div className={`ball ${swing ? 'fly' : ''}`} />
       </div>
-      <span className="label">{ACTIONS.golf.word}</span>
+      <span className="label" aria-hidden="true">
+        {ACTIONS.golf.word}
+      </span>
+      <GestureDesc action="golf" />
     </div>
   );
 }
@@ -186,7 +205,7 @@ const FLICK_PX = 40;
 const FLICK_MS = 250;
 
 /** Peteleco!: deslize rápido para cima (≥ 40 px em até 250 ms). Arrastar devagar não conta. */
-export function FlickPad({ onAct, active }: PieceProps) {
+export function FlickPad({ onAct, active, locked }: PieceProps) {
   const st = useRef({ y0: 0, t0: 0, fired: false });
   const [shot, setShot] = useState(0);
   return (
@@ -212,13 +231,16 @@ export function FlickPad({ onAct, active }: PieceProps) {
           onAct();
         }
       }}
-      aria-label="Peteleco"
+      {...pieceA11y('flick', onAct, locked)}
     >
       <div className="flick-pad">
         <span className="flick-ball" key={shot} />
         <span className="flick-arrow">⇡</span>
       </div>
-      <span className="label">{ACTIONS.flick.word}</span>
+      <span className="label" aria-hidden="true">
+        {ACTIONS.flick.word}
+      </span>
+      <GestureDesc action="flick" />
     </div>
   );
 }

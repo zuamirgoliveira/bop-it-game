@@ -52,6 +52,8 @@ src/
     TouchExtras.tsx        # Selfie, Martela, Canta, Tacada, Peteleco + MotionCard (cartão de sensor)
     PopScrub.tsx           # Estoura! (balão) e Limpa! (janela com canvas)
     SettingsModal.tsx      # modal 🔧: som, atraso, gravar voz, sensores
+    Dialog.tsx             # diálogo acessível: role, foco no botão principal, Tab preso
+    a11y.tsx               # semântica das peças (pieceA11y, GESTURE) e Emoji decorativo
   screens/
     Menu.tsx               # tela inicial: Clássico, Ação, Passa! + 🎓 Aprender + 🔧
     PassSetupScreen.tsx    # Passa!: peças (Clássico/Ação) e jogadores
@@ -207,10 +209,11 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
 
 1. **[actions.ts](src/engine/actions.ts):** acrescentar o id ao tipo `Action` e a entrada em `ACTIONS`, com `word`, `icon`, `key` de teste no teclado e `hint` se for de sensor. Depois colocar o id num nível de `EXTRA_TIERS`. A grade da tela tem 15 posições; se passar disso, ajuste o layout `.board.all`.
 2. **[audio.ts](src/engine/audio.ts):** criar um `case` em `actionSfx` com o som da peça.
-3. **Componente da peça** em `components/`, com as props `{ onAct, active }`:
+3. **Componente da peça** em `components/`, com as props `{ onAct, active, locked }`:
    - use Pointer Events com `setPointerCapture` (o multitoque funciona sozinho);
    - dispare `onAct()` **uma vez** por gesto completo;
-   - dê retorno visual a cada etapa do gesto.
+   - dê retorno visual a cada etapa do gesto;
+   - no elemento do gesto, espalhe `{...pieceA11y(id, onAct, locked)}` e ponha `<GestureDesc action={id} />`; escreva o gesto em `GESTURE` ([a11y.tsx](src/components/a11y.tsx)). Enter e Espaço fazem o gesto inteiro.
 4. **Ligar a peça** no `switch` de [GameScreen.tsx](src/screens/GameScreen.tsx) **e** no de [TutorialScreen.tsx](src/screens/TutorialScreen.tsx), e escrever a instrução em `HOWTO` na tela Aprender.
 5. **Se for de sensor:** criar o detector em `motion.ts` (ou `mic.ts`), registrá-lo em `createDetector` / `isMotion` e dar prazo extra em `KIDS_CONFIG.extraBeats`.
 6. **Estilos** em `styles.css`: `.cmd-<id>` (cor do comando) e o tamanho da peça dentro de `.board.all`.
@@ -221,6 +224,7 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
 - **Fluxo das telas:** Menu → (Clássico | Ação; Beat oculto) → GameScreen; Menu → Passa! → PassSetupScreen → GameScreen (passagem e pódio são sobreposições); Menu → 🎓 Aprender; Menu → 🔧 modal → Gravar voz / Sensores. O fim de jogo leva ao Aprender já na peça que falhou ("Treinar").
 - **Voltar do Android** ([back.ts](src/back.ts)): cada tela fora do menu e cada diálogo abre uma camada (`openLayer`). Na partida, o Voltar pausa (e, pausada, continua); nas outras telas, volta ao menu; num diálogo, fecha. Abra e feche camadas nos toques, nunca em efeitos (o StrictMode os repete).
 - A área de jogo usa `touch-action: none` e `user-select: none`, para arrastar uma peça não rolar a página.
+- **Leitor de tela e teclado:** cada peça é um botão com o nome do comando e o gesto como descrição; Enter e Espaço fazem o gesto inteiro. O comando é anunciado numa região `aria-live` (a área visual do comando fica `aria-hidden`), e o placar a cada 5 pontos. Sobreposições usam `<Dialog>`, com `data-autofocus` no botão principal. Emoji ao lado de texto vai em `<Emoji>` (o leitor de tela não lê). Foco visível: anel amarelo de 4 px (`--focus`).
 - **Layout:** com 3 peças, linha deitada ou grade 2×2 em pé. No modo Ação, grade **5×3 deitado / 3×5 em pé**, com o Bate! fixo na célula central (`.board.all`).
 - **Cores:** cada ação tem uma cor própria (`.cmd-<id>`), usada no comando, na peça e na tela Aprender.
 - **Animações:** respeitam `prefers-reduced-motion` onde se repetem. O flash do Selfie! é só na peça, nunca na tela inteira.
