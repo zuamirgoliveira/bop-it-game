@@ -53,7 +53,7 @@ src/
     stats.ts               # relatório local: acertos, erros por motivo, reação, ajudas e lições, por perfil e peça
     *.test.ts              # testes do motor
   components/
-    Pieces.tsx             # Bate!, Gira!, Puxa! (peças clássicas)
+    Pieces.tsx             # Bate!, Gira!, Puxa! (peças clássicas, desenhadas em SVG)
     TouchExtras.tsx        # Selfie, Martela, Canta, Tacada, Peteleco + MotionCard (cartão de sensor)
     PopScrub.tsx           # Estoura! (balão) e Limpa! (janela com canvas)
     SettingsModal.tsx      # Ajustes 🔧: som, "Como <nome> joga" e a entrada da Área dos adultos (segure 3 s)
@@ -234,7 +234,7 @@ Os ids internos em inglês seguem o Bop It! original; a palavra mostrada é em p
 |---|---|---|---|
 | `bop` | Bate! | toque | tocar o botão vermelho (dispara no *pointerdown*) |
 | `twist` | Gira! | toque | girar o disco ≥ 40° |
-| `pull` | Puxa! | toque | arrastar a alavanca ≥ 55 px para baixo |
+| `pull` | Puxa! | toque | arrastar a bola ≥ 55 px para baixo (até a linha tracejada) |
 | `selfie` | Selfie! | toque | tocar a câmera |
 | `pop` | Estoura! | toque | 3 toques no balão (≤ 1,2 s entre eles) |
 | `flick` | Peteleco! | toque | deslizar ≥ 40 px para cima em ≤ 250 ms |
@@ -255,6 +255,7 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
 1. **[actions.ts](src/engine/actions.ts):** acrescentar o id ao tipo `Action` e a entrada em `ACTIONS`, com `word`, `icon`, `key` de teste no teclado e `hint` se for de sensor. Depois colocar o id num nível de `EXTRA_TIERS`. A grade da tela tem 15 posições; se passar disso, ajuste o layout `.board.all`.
 2. **[audio.ts](src/engine/audio.ts):** criar um `case` em `actionSfx` com o som da peça.
 3. **Componente da peça** em `components/`, com as props `{ onAct, active, demo }` (`active` é só o brilho da peça pedida, que o perfil pode desligar: não ligue lógica do gesto a ele; `demo` mostra a mão animada):
+   - desenhe a peça em SVG (`viewBox="0 0 100 100"`, classe `toy`) como um brinquedo de plástico macio: contorno com a classe `o` (cor `--outline`, espessura `--ow`, a mesma em qualquer tamanho), corpo `f-c`, base que afunda `f-shade` ou `f-deep`, reflexo `gloss` e ponto de brilho `spark` (seção "peças em SVG" do `styles.css`). Nada de emoji dentro da peça;
    - use Pointer Events com `setPointerCapture` (o multitoque funciona sozinho);
    - dispare `onAct()` **uma vez** por gesto completo (o modo um toque não precisa de nada na peça: o invólucro `.slot` do GameScreen captura o toque antes do gesto);
    - dê retorno visual a cada etapa do gesto, e uma dica fixa de direção ou de contagem (`.gesture-badge`: ↻, ←, 2×);
@@ -262,7 +263,7 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
    - no elemento do gesto, espalhe `{...pieceA11y(id, onAct)}` e ponha `<GestureDesc action={id} />`; escreva o gesto em `GESTURE` ([a11y.tsx](src/components/a11y.tsx)). Enter e Espaço fazem o gesto inteiro.
 4. **Ligar a peça** no `switch` de [GameScreen.tsx](src/screens/GameScreen.tsx) **e** no de [TutorialScreen.tsx](src/screens/TutorialScreen.tsx). Na tela Aprender, escrever a instrução em `HOWTO` e, se for de sensor, a dica de segurança em `SAFETY`; pôr a ação num grupo de `LESSON_GROUPS` em [lessons.ts](src/engine/lessons.ts) (a grade do Aprender cabe na tela com até 4 lições por grupo).
 5. **Se for de sensor:** criar o detector em `motion.ts` (ou `mic.ts`), registrá-lo em `createDetector` / `isMotion` e dar prazo extra em `KIDS_CONFIG.extraBeats`.
-6. **Estilos** em `styles.css`: a cor em `:root` (`--c-<id>`, com pelo menos 3:1 contra o encaixe `--bg2`), uma linha no bloco "cor de cada ação" (`.cmd-<id>, .<classe da peça> { --c: var(--c-<id>); color: var(--c); }`) e o tamanho da peça dentro de `.board.all`, pelo encaixe (`--s`) ou pelo desenho (`--g`, 64% do encaixe, para sobrar lugar para o rótulo); confira as 15 juntas com `npm run capturas:galeria`. Dentro da peça, use `var(--c)` e os tons tirados dela (`--c-shade` na borda, `--c-deep` na base que afunda, `--c-light` no brilho), nunca a cor escrita à mão.
+6. **Estilos** em `styles.css`: a cor em `:root` (`--c-<id>`, com pelo menos 3:1 contra o encaixe `--bg2`), uma linha no bloco "cor de cada ação" (`.cmd-<id>, .<classe da peça> { --c: var(--c-<id>); color: var(--c); }`) e o tamanho do desenho dentro de `.board.all`, pelo encaixe (`--s`; o desenho fica em uns 74% dele, para sobrar lugar para o rótulo); confira as 15 juntas com `npm run capturas:galeria`. Dentro da peça, use `var(--c)` e os tons tirados dela (`--c-shade` e `--c-deep` na base que afunda, `--c-light` no brilho), nunca a cor escrita à mão; as partes "de verdade" (vidro, madeira, grama) podem ter cor própria.
 7. **Testes:** detectores ganham casos com movimentos simulados em `motion.test.ts`. Se mudar a ordem dos níveis, atualize as expectativas de `actionModePool` em `game.test.ts`.
 
 ## Interface
@@ -272,7 +273,7 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
 - **Voltar do Android** ([back.ts](src/back.ts)): cada tela fora do menu e cada diálogo abre uma camada (`openLayer`). Na partida, o Voltar pausa (e, pausada, continua); nas outras telas, volta ao menu (Gravar vozes e Sensores voltam à Área dos adultos: `PARENT` em App.tsx); num diálogo, fecha. Abra e feche camadas nos toques, nunca em efeitos (o StrictMode os repete).
 - A área de jogo usa `touch-action: none` e `user-select: none`, para arrastar uma peça não rolar a página.
 - **Leitor de tela e teclado:** cada peça é um botão com o nome do comando e o gesto como descrição; Enter e Espaço fazem o gesto inteiro. O comando é anunciado numa região `aria-live` (a área visual do comando fica `aria-hidden`), e o placar a cada 5 pontos. Sobreposições usam `<Dialog>`, com `data-autofocus` no botão principal. Ícones da interface são SVG (`<Icon name="…" />` em [Icon.tsx](src/components/Icon.tsx), na cor do texto e escondidos do leitor de tela); emoji só nos bichos dos perfis e, até o redesenho das peças, nos ícones das ações, sempre em `<Emoji>` (o leitor de tela não lê). Dados que trazem um ou outro (opções de `Choice`, Tempo extra, predefinições) passam por `<Glyph>`. Foco visível: anel amarelo de 4 px (`--focus`).
-- **Layout:** o cabeçalho da partida (`.top`) é, deitado, uma faixa só: Pausar e quem joga | comando | vidas e placar; em pé, os lados em cima e o comando embaixo. Com 3 peças, linha deitada ou grade 2×2 em pé. No modo Ação, cada peça fica num **encaixe** (quadrado arredondado, todos do mesmo tamanho, o maior que cabe: `--s`, por *container query*), em grade **5×3 deitado / 3×5 em pé**, com o Bate! fixo na célula central (`.slot-bop`); as laterais ficam livres (2rem), onde começa o gesto de voltar do Android. Peça desligada no perfil = célula vazia, sem encaixe (`.slot.off`).
+- **Layout:** o cabeçalho da partida (`.top`) é, deitado, uma faixa só: Pausar e quem joga | comando | vidas e placar; em pé, os lados em cima e o comando embaixo. Com 3 peças, linha deitada ou grade 2×2 em pé. No modo Ação, cada peça fica num **encaixe** (quadrado arredondado, todos do mesmo tamanho, o maior que cabe: `--s`, por *container query*), em grade **5×3 deitado / 3×5 em pé**, com o Bate! fixo na célula central (`.slot-bop`); as laterais ficam livres (2rem), onde começa o gesto de voltar do Android. A peça ocupa o encaixe inteiro (a área de toque é o encaixe, pelo menos 96 px), com o desenho no meio e o rótulo preso embaixo; a peça pedida acende o encaixe na cor dela. Peça desligada no perfil = célula vazia, sem encaixe (`.slot.off`).
 - **Cores:** cada ação tem uma cor própria (`--c-<id>` em `:root`, a paleta aprovada na proposta, seção 8.2), usada no comando, na peça, no Aprender e nas listas pela classe `.cmd-<id>`. A cor nunca é a única pista: a palavra, o desenho e o lugar no tabuleiro identificam a peça.
 - **Animações:** respeitam `prefers-reduced-motion` onde se repetem. O flash do Selfie! é só na peça, nunca na tela inteira.
 

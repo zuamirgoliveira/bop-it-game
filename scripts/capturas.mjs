@@ -1070,7 +1070,7 @@ const CENARIOS = {
     }
     await sleep(150);
     if (await mao('.knob-wrap')) throw new Error('a mão do Gira! não sumiu ao encostar');
-    if (!(await p.eval(`!!document.querySelector('.twist-ring .ring-fill')`))) throw new Error('o anel do Gira! não encheu');
+    if (!(await p.eval(`!!document.querySelector('.knob-wrap .ring-fill')`))) throw new Error('o anel do Gira! não encheu');
     await p.shot(foto('maos-gira-progresso'));
     for (let g = 24; g <= 72; g += 4) {
       await p.toque('touchMove', [arco(g)]);
@@ -1348,7 +1348,9 @@ async function cabeNaTela(p, sel) {
 }
 
 /** Ação: os 15 encaixes cabem na tela, têm o mesmo tamanho (pelo menos 96 px, o mínimo das
-    peças de arrastar), ficam abaixo do cabeçalho e cada peça fica dentro do seu encaixe. */
+    peças de arrastar), ficam abaixo do cabeçalho, e cada peça, com o desenho e o rótulo,
+    fica dentro do seu encaixe. As caixas são medidas sem as animações (offset*): a peça que
+    balança ao ser liberada ou pula no acerto não conta como "fora". */
 async function tabuleiroOk(p) {
   await cabeNaTela(p, '.board.all > .slot');
   const erro = await p.eval(`(() => {
@@ -1357,13 +1359,18 @@ async function tabuleiroOk(p) {
     const topo = document.querySelector('.top').getBoundingClientRect().bottom;
     const r0 = slots[0].getBoundingClientRect();
     if (r0.width < 96) return 'encaixe pequeno: ' + Math.round(r0.width) + ' px';
+    const dentro = (f, pai) => f.offsetLeft >= -1 && f.offsetTop >= -1 &&
+      f.offsetLeft + f.offsetWidth <= pai.clientWidth + 1 && f.offsetTop + f.offsetHeight <= pai.clientHeight + 1;
     for (const s of slots) {
       const r = s.getBoundingClientRect();
       if (Math.abs(r.width - r0.width) > 1 || Math.abs(r.height - r0.height) > 1) return 'encaixes de tamanhos diferentes: ' + s.className;
       if (r.top < topo - 1) return 'encaixe embaixo do cabeçalho: ' + s.className;
-      const q = s.querySelector('.piece')?.getBoundingClientRect();
-      if (q && (q.left < r.left - 1 || q.right > r.right + 1 || q.top < r.top - 1 || q.bottom > r.bottom + 1))
-        return 'peça para fora do encaixe: ' + s.className;
+      const peca = s.querySelector(':scope > .piece');
+      if (!peca) continue;
+      if (peca.offsetParent !== s || !dentro(peca, s)) return 'peça para fora do encaixe: ' + s.className;
+      for (const f of peca.children)
+        if (f instanceof HTMLElement && !f.matches('.sr-only, .gesture-hand') && !dentro(f, peca))
+          return 'desenho ou rótulo para fora do encaixe: ' + s.className + ' > ' + f.className;
     }
     return '';
   })()`);

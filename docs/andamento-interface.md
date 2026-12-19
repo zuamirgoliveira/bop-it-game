@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 3.3 em andamento, em 4 partes com um commit cada. **Parte 1 feita:** tabuleiro de encaixes e cabeçalho numa faixa (proposta, 7.7). **Próximo: parte 2**, as peças redesenhadas em SVG (proposta, 8.1 e 8.5): brinquedo de plástico macio encaixado no painel, o balão do Estoura! em SVG, o rastro do Peteleco!, o "Solte!" da Tacada!, a mão que esfrega no Limpa!, o tablet desenhado nos cartões de sensor, o medidor de volume do Grita!, a onda de luz do Bate! no acerto e área de toque de pelo menos 64 px (96 px nas peças de arrastar). Depois: parte 3, a miniatura de cada peça no lugar do emoji (comando, Aprender, gravação, escolha de peças); parte 4, no Desafio, as peças trocando de lugar a cada 20 pontos. Para ver as 15 peças juntas: `npm run capturas:galeria`.
+Item 3.3 em andamento, em 4 partes com um commit cada. **Parte 1 feita:** tabuleiro de encaixes e cabeçalho numa faixa (proposta, 7.7). **Parte 2 em andamento**, as peças redesenhadas em SVG (proposta, 8.1 e 8.5), em 3 commits: **2a feita** (Bate!, Gira!, Puxa! e a mão animada); **próximo: 2b**, as peças de toque (Selfie!, Estoura! com o balão em SVG, Peteleco! com rastro, Martela!, Canta! com o anel "segure", Tacada! com o "Solte!", Limpa! com a esponja que esfrega); depois **2c**, os cartões de sensor com o tablet desenhado fazendo o movimento e o medidor de volume do Grita!. Depois: parte 3, a miniatura de cada peça no lugar do emoji (comando, Aprender, gravação, escolha de peças); parte 4, no Desafio, as peças trocando de lugar a cada 20 pontos. Para ver as 15 peças juntas: `npm run capturas:galeria`.
 
 ## Itens
 
@@ -72,7 +72,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 |---|---|---|
 | 3.1 | Tokens de design e cores das ações num só lugar (paleta nova) | feito |
 | 3.2 | Fontes empacotadas e ícones SVG | feito |
-| 3.3 | Peças redesenhadas em SVG e tabuleiro de encaixes | em andamento (parte 1 de 4 feita) |
+| 3.3 | Peças redesenhadas em SVG e tabuleiro de encaixes | em andamento (partes 1 e 2a feitas) |
 | 3.4 | Temas Alto contraste, Calmo e Claro; animações reduzidas | pendente |
 | 3.5 | Comemorações, figurinhas e personagem opcional | pendente |
 | 3.6 | Modos Revezamento, Cooperativo e Duelo | pendente |
@@ -255,6 +255,16 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Como:** um componente `Icon` com os desenhos do Lucide copiados (licença ISC; os que vêm do Feather, MIT), sem dependência nova no npm. `Glyph` mostra um ícone ou um emoji, para os dados que podem trazer o bicho de um perfil (as opções do relatório, por exemplo). As licenças dos ícones e das fontes vão com o app em `public/licencas.txt`.
   - **Efeito para quem joga:** os ícones ficam iguais em qualquer aparelho (os emojis mudam de desenho de um Android para outro) e combinam entre si. Nos cartões coloridos dos modos, o ícone fica na tinta escura, como o texto, com bom contraste.
   - Capturas: nenhuma mudança de cenário; telas revistas: menu, Ajustes, Área dos adultos, Aprender, gravação, editor de perfil, vidas, pódio.
+
+- 3.3, parte 2a: Bate!, Gira! e Puxa! desenhados em SVG (proposta, 8.1 e 8.5), a partir dos desenhos do mockup aprovado.
+  - **O estilo:** brinquedo de plástico macio: contorno escuro grosso, a cor da peça em cima e um tom mais escuro na base, um reflexo e um ponto de brilho. O contorno é um token (`--outline`), com a mesma espessura em qualquer tamanho de peça (`--ow`: 4 px; 3 px no tabuleiro do Ação); o tema Alto contraste (3.4) só troca a cor dele. As classes dos traços ficam numa seção própria do `styles.css`, para as outras peças usarem igual.
+  - **Bate!:** o botão afunda na base quando é tocado e, no acerto, solta uma onda de luz (um anel que cresce e some; com animações reduzidas, só acende e apaga). O nome saiu de dentro do botão e foi para baixo, como em todas as peças.
+  - **Gira!:** duas setas em volta do disco mostram o gesto e somem quando o giro começa; o arco enche no sentido do giro até os 40°, e o aro serrilhado gira junto com o dedo.
+  - **Puxa!:** a bola de verdade no alto do trilho, as setas ▼ entre ela e uma linha tracejada que marca onde ela dispara (55 px abaixo do ponto de partida), e o rastro aceso atrás da bola enquanto ela desce. O trilho ficou um pouco mais estreito, mas a área de toque tem pelo menos 96 px de largura.
+  - **Mão animada:** virou desenho (o emoji muda de um Android para outro), com a ponta do dedo no mesmo ponto de antes.
+  - **No tabuleiro do Ação:** cada peça ocupa o encaixe inteiro, então a área de toque é o encaixe (cerca de 140 px); o desenho fica no meio e o nome, preso embaixo. A peça pedida acende o encaixe inteiro na cor dela, em vez de só a peça. As peças de toque e os cartões de sensor ainda são os desenhos antigos (partes 2b e 2c).
+  - **Efeito para quem joga:** os limiares não mudaram (40° no Gira!, 55 px no Puxa!). O que muda é a leitura: a linha do Puxa! mostra até onde puxar, as setas do Gira! mostram o giro, o encaixe aceso é mais fácil de achar (baixa visão, idosos) e a área de toque maior perdoa o dedo fora do desenho (crianças pequenas, tremor).
+  - **Capturas:** a conferência do tabuleiro mede as caixas sem as animações (a peça que balança ao ser liberada não conta como "fora") e confere também o desenho e o rótulo dentro do encaixe; o cenário das mãos procura o anel do Gira! no lugar novo. A suíte inteira passou.
 
 - 3.3, parte 1: tabuleiro de encaixes e cabeçalho numa faixa (proposta, 7.7).
   - **O que mudou:** no Ação, cada posição da grade é um encaixe (quadrado arredondado, mais escuro que o fundo), todos do mesmo tamanho: o maior que cabe no espaço que sobra (`min(largura / 5, altura / 3)`, ou o contrário em pé). A peça e o rótulo ficam dentro do encaixe; o Bate! continua na célula central. Deitado, Pausar, o comando e o placar dividem uma faixa só no alto; em pé, Pausar e o placar ficam em cima e o comando logo abaixo. A peça desligada no perfil deixa a célula vazia, sem encaixe.

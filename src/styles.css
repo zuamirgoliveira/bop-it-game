@@ -24,6 +24,8 @@
   --muted: #b9add6; /* texto secundário: 8,6:1 */
   /* tinta escura para texto sobre cor viva (≥ 4,5:1 nos cards e botões) */
   --ink: #1b1033;
+  /* contorno dos desenhos das peças (no Alto contraste, branco) */
+  --outline: #1b1033;
   /* contorno de controles: 3,7:1 sobre o fundo (o antigo #4a3a73 dava 1,8:1) */
   --line: #7a68a8;
   /* anel de foco (teclado, acionador): amarelo, ≥ 3:1 contra o fundo */
@@ -1384,7 +1386,9 @@ select {
   align-items: center;
   gap: var(--sp-3);
   touch-action: none;
-  transition: filter 0.15s;
+  transition: filter 0.15s, box-shadow 0.15s;
+  /* espessura do contorno dos desenhos: a mesma em qualquer tamanho de peça */
+  --ow: 4px;
 }
 .piece .label {
   font-family: var(--font-display);
@@ -1396,126 +1400,204 @@ select {
   filter: drop-shadow(0 0 28px currentColor);
 }
 
-/* Bate */
-.bop {
-  width: clamp(9rem, 34vmin, 17rem);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 0.6rem solid var(--c-shade);
-  background: radial-gradient(circle at 35% 30%, var(--c-light), var(--c) 60%);
-  justify-content: center;
-  box-shadow: 0 12px 0 var(--c-deep);
-  transition: transform 0.06s, box-shadow 0.06s, filter 0.15s;
-}
-.bop .label {
-  color: #fff;
-  font-size: 2rem;
-}
-.bop.down {
-  transform: translateY(10px) scale(0.96);
-  box-shadow: 0 2px 0 var(--c-deep);
-}
-
-/* Gira */
-.knob-wrap {
-  position: relative;
-  /* raio do caminho da mão animada: em cima do cabo branco */
-  --orbit: calc(clamp(7rem, 26vmin, 12rem) * 0.3);
-}
-/* anel em volta do disco: enche no sentido do giro até os 40° */
-.twist-ring {
-  position: absolute;
-  inset: -0.45rem;
-  width: calc(100% + 0.9rem);
-  height: calc(100% + 0.9rem);
-  rotate: -90deg;
-  pointer-events: none;
+/* ---------- peças em SVG (proposta, 8.1): brinquedos de plástico macio ----------
+   Contorno escuro de espessura fixa (--ow), a cor da peça em cima (--c), a base mais escura
+   (--c-deep), um reflexo (gloss) e um ponto de brilho (spark). Os desenhos têm viewBox
+   0 0 100 100 e ocupam a caixa que o CSS de cada peça dá a eles */
+.toy {
+  display: block;
+  width: 100%;
+  height: 100%;
   overflow: visible;
 }
-.twist-ring.ccw {
-  scale: 1 -1;
+.toy .o {
+  stroke: var(--outline);
+  stroke-width: var(--ow);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
 }
-.twist-ring circle {
+.toy .f-c { fill: var(--c); }
+.toy .f-shade { fill: var(--c-shade); }
+.toy .f-deep { fill: var(--c-deep); }
+.toy .f-light { fill: var(--c-light); }
+.toy .gloss {
   fill: none;
-  stroke-width: 3.5;
+  stroke: #fff;
+  stroke-width: 5;
+  stroke-linecap: round;
+  opacity: 0.45;
+}
+.toy .spark {
+  fill: #fff;
+  opacity: 0.9;
+}
+.toy .drop {
+  fill: #000;
+  opacity: 0.3;
+}
+
+/* Bate!: o botão afunda na base ao toque; no acerto, uma onda de luz sai dele */
+.bop {
+  border: none;
+  background: none;
+  padding: 0;
+}
+.bop-toy {
+  position: relative;
+  display: block;
+  width: clamp(9rem, 34vmin, 17rem);
+  aspect-ratio: 1;
+}
+.bop-cap {
+  transition: transform 0.06s;
+}
+.bop.down .bop-cap {
+  transform: translateY(8px);
+}
+/* a onda: um anel do tamanho do botão que cresce e some (o encaixe troca hit-0 e hit-1) */
+.bop-wave {
+  position: absolute;
+  left: 13%;
+  top: 8%;
+  width: 74%;
+  height: 74%;
+  border-radius: 50%;
+  border: 0.35rem solid var(--c-light);
+  opacity: 0;
+  pointer-events: none;
+}
+.slot.hit-0 > .bop .bop-wave { animation: bop-wave-a 0.5s ease-out; }
+.slot.hit-1 > .bop .bop-wave { animation: bop-wave-b 0.5s ease-out; }
+@keyframes bop-wave-a {
+  from { opacity: 0.9; scale: 1; }
+  to { opacity: 0; scale: 1.6; }
+}
+@keyframes bop-wave-b {
+  from { opacity: 0.9; scale: 1; }
+  to { opacity: 0; scale: 1.6; }
+}
+
+/* Gira!: parado, duas setas em volta do disco; girando, elas somem e o arco enche até os 40° */
+.knob-wrap {
+  position: relative;
+  width: clamp(8.5rem, 34vmin, 15rem);
+  aspect-ratio: 1;
+  /* raio do caminho da mão animada: em cima do aro do disco */
+  --orbit: calc(clamp(8.5rem, 34vmin, 15rem) * 0.3);
+}
+.ring-track,
+.ring-fill {
+  fill: none;
+  stroke-width: 4.5;
 }
 .ring-track {
-  stroke: rgb(255 255 255 / 0.12);
+  stroke: rgb(255 255 255 / 0.14);
 }
 .ring-fill {
   stroke: #fff;
   stroke-linecap: round;
 }
-.knob-wrap > .gesture-badge {
-  top: -0.3rem;
-  left: -0.4rem;
+.twist-arrows {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity 0.15s;
 }
-.knob {
-  width: clamp(7rem, 26vmin, 12rem);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: repeating-conic-gradient(var(--c) 0 10deg, color-mix(in srgb, var(--c) 80%, #000) 10deg 20deg);
-  border: 0.5rem solid var(--c-shade);
-  position: relative;
+.twist-arrows.off {
+  opacity: 0;
 }
-.knob-grip {
-  position: absolute;
-  inset: 30% 44%;
-  inset-block-start: 6%;
-  background: #fff;
-  border-radius: var(--r-md);
+/* o aro serrilhado: 16 dentes iguais (pathLength 100) */
+.knurl {
+  fill: none;
+  stroke: var(--outline);
+  stroke-width: 4;
+  stroke-dasharray: 2.2 4.05;
+}
+.grip {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 6;
+  stroke-linecap: round;
 }
 
-/* Puxa */
+/* Puxa!: a bola desce num trilho; a linha tracejada marca onde ela dispara (55 px abaixo do
+   ponto de partida), as setas entre a bola e a linha dizem para onde puxar e o trilho acende
+   atrás dela. As medidas saem da largura (--tw) e da altura (--th) do trilho */
+.pull {
+  min-width: 6rem; /* área de toque das peças de arrastar: pelo menos 96 px */
+}
 .track {
+  --tw: clamp(3.75rem, 10vmin, 4.5rem);
+  --th: clamp(10rem, 34vmin, 15rem);
+  /* a bola não passa de 44 px: sobra lugar para as setas entre ela e a linha */
+  --ball: min(var(--tw) - 0.8rem, 2.75rem);
+  /* até onde a bola desce: o fim do trilho */
+  --travel: calc(var(--th) - var(--ball) - 0.8rem);
   position: relative;
-  width: clamp(4rem, 12vmin, 5.5rem);
-  height: clamp(10rem, 34vmin, 15rem);
-  border-radius: 3rem;
-  background: var(--bg3);
-  border: 0.4rem solid var(--c-shade);
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding-top: 0.4rem;
+  width: var(--tw);
+  height: var(--th);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--bg) 55%, #000);
+  border: 2px solid var(--line);
 }
-.handle {
-  position: relative;
-  width: 85%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, var(--c-light), var(--c) 60%);
-}
-/* rastro aceso atrás da bola enquanto ela desce: na cor da borda até os 55 px, na cor
-   da peça quando chega */
-.handle::before {
-  content: '';
+/* o rastro aceso: do ponto de partida da bola até onde ela está (parada, não aparece) */
+.pull-lit {
   position: absolute;
   left: 50%;
-  bottom: 100%;
-  width: 36%;
-  height: var(--dy, 0px);
+  top: calc(0.4rem + var(--ball) / 2);
+  width: calc(var(--ball) * 0.5);
+  height: min(var(--dy, 0px), var(--travel));
   translate: -50% 0;
   border-radius: var(--r-pill);
-  background: var(--c-shade);
-}
-.handle.ready::before {
   background: var(--c);
+  box-shadow: 0 0 10px var(--c);
+  opacity: 0.7;
 }
-/* dica fixa: puxe para baixo */
-.pull-arrow {
+.track.ready .pull-lit {
+  opacity: 1;
+}
+.pull-goal {
   position: absolute;
-  left: 50%;
-  bottom: 9%;
-  translate: -50% 0;
-  font-size: 1.3rem;
-  line-height: 1;
-  color: var(--hint);
-  opacity: 0.75;
+  left: -0.4rem;
+  right: -0.4rem;
+  top: calc(0.4rem + var(--ball) / 2 + 55px - 1.5px);
+  border-top: 3px dashed rgb(255 255 255 / 0.6);
   pointer-events: none;
 }
-.pull.spring .handle {
-  transition: transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1);
+.pull-chevrons {
+  position: absolute;
+  left: 50%;
+  top: calc(0.4rem + var(--ball) + 2px);
+  height: calc(55px - var(--ball) / 2 - 6px);
+  width: auto;
+  translate: -50% 0;
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity 0.15s;
+}
+.pull-chevrons path + path {
+  opacity: 0.55;
+}
+.pull:not(.spring) .pull-chevrons {
+  opacity: 0;
+}
+.handle {
+  position: absolute;
+  left: 50%;
+  top: 0.4rem;
+  width: var(--ball);
+  height: var(--ball);
+  margin-left: calc(var(--ball) / -2);
+  translate: 0 min(var(--dy, 0px), var(--travel));
+}
+.pull.spring .handle,
+.pull.spring .pull-lit {
+  transition: translate 0.25s cubic-bezier(0.3, 1.8, 0.5, 1), height 0.25s cubic-bezier(0.3, 1.8, 0.5, 1);
 }
 
 /* ---------- modo Ação: várias peças ---------- */
@@ -1558,6 +1640,7 @@ select {
   padding: var(--sp-2) 2rem var(--sp-3);
 }
 .board.all > .slot {
+  position: relative;
   --s: min((100cqw - 4 * var(--sp-2)) / 5, (100cqh - 2 * var(--sp-2)) / 3);
   /* tamanho do desenho da peça dentro do encaixe (sobra lugar para o rótulo embaixo) */
   --g: calc(var(--s) * 0.64);
@@ -1578,14 +1661,37 @@ select {
   grid-column: 3;
   grid-row: 2;
 }
+/* cada peça ocupa o encaixe inteiro: a área de toque é o encaixe (pelo menos 96 px), o
+   desenho fica no meio e o rótulo, preso embaixo */
 .board.all .piece {
   grid-area: auto;
-  gap: 0.2rem;
+  width: 100%;
+  height: 100%;
+  justify-content: center;
+  gap: 0;
+  padding-bottom: 1.4rem;
+  border-radius: inherit;
+  --ow: 3px;
 }
-.board.all .bop {
-  width: calc(var(--s) * 0.9);
-  border-width: 0.4rem;
-  box-shadow: 0 6px 0 var(--c-deep);
+.board.all .piece > .label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.45rem;
+  line-height: 1;
+  text-align: center;
+}
+/* peça pedida: o encaixe inteiro acende na cor dela */
+.board.all .piece.active {
+  filter: none;
+  box-shadow: 0 0 0 3px var(--c), 0 0 26px 4px color-mix(in srgb, var(--c) 60%, transparent);
+}
+/* "Era esta!" em cima da borda do encaixe */
+.board.all .slot.reveal > .piece::after {
+  translate: -50% -45%;
+}
+.board.all .bop-toy {
+  width: calc(var(--s) * 0.74);
 }
 @media (orientation: portrait) {
   .board.all {
@@ -1603,27 +1709,19 @@ select {
 .board.all .piece .label {
   font-size: 1rem;
 }
-.board.all .bop .label {
-  font-size: 1.3rem;
-}
-.board.all .knob {
-  width: var(--g);
-}
 .board.all .knob-wrap {
-  --orbit: calc(var(--g) * 0.3);
+  width: calc(var(--s) * 0.74);
+  --orbit: calc(var(--s) * 0.22);
 }
 .board.all .gesture-badge {
   font-size: 1rem;
-}
-.board.all .pull-arrow {
-  font-size: var(--fs-min);
 }
 .board.all .gesture-hand {
   font-size: 1.9rem;
 }
 .board.all .track {
-  width: calc(var(--g) * 0.42);
-  height: var(--g);
+  --tw: calc(var(--s) * 0.34);
+  --th: calc(var(--s) * 0.74);
 }
 .board.all .camera {
   width: calc(var(--s) * 0.78);
@@ -2992,8 +3090,16 @@ select {
   position: absolute;
   left: 0;
   top: 0;
-  translate: -50% -0.05em;
-  filter: drop-shadow(0 0.06em 0.1em rgb(0 0 0 / 0.75));
+  width: 1em;
+  height: 1.12em;
+  overflow: visible;
+  /* a ponta do dedo, (13, 7) no desenho, fica no ponto do gesto */
+  translate: -38% -18%;
+  fill: #fff;
+  stroke: var(--outline);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0.06em 0.1em rgb(0 0 0 / 0.6));
 }
 /* o círculo que se abre onde o dedo encosta (toques e segurar) */
 .gesture-hand::before {
@@ -3008,7 +3114,7 @@ select {
   opacity: 0;
 }
 /* onde fica a ponta do dedo em cada peça */
-.piece.bop > .gesture-hand { left: 60%; top: 62%; }
+.bop-toy > .gesture-hand { top: 45%; }
 .nail-pad > .gesture-hand { top: 20%; }
 .piece.golf > .gesture-hand { left: 66%; top: 36%; }
 .piece.flick > .gesture-hand { top: 50%; }
@@ -3118,6 +3224,8 @@ select {
   .slot.reveal > .piece { animation: none; }
   .slot.hit-0 > .piece { animation-name: hit-glow-a; }
   .slot.hit-1 > .piece { animation-name: hit-glow-b; }
+  .slot.hit-0 > .bop .bop-wave,
+  .slot.hit-1 > .bop .bop-wave { animation-name: wave-glow; }
   .plus-one { animation-name: fade-out; }
   /* peça nova: acende sem balançar */
   .slot.woke:not(.hit-0):not(.hit-1) > * { animation-name: wake-glow; }
@@ -3139,4 +3247,5 @@ select {
 @keyframes hit-glow-a { 40% { filter: drop-shadow(0 0 24px currentColor) brightness(1.2); } }
 @keyframes hit-glow-b { 40% { filter: drop-shadow(0 0 24px currentColor) brightness(1.2); } }
 @keyframes fade-out { to { opacity: 0; } }
+@keyframes wave-glow { from { opacity: 0.9; } }
 @keyframes wake-glow { 20%, 60% { filter: drop-shadow(0 0 14px var(--focus)); } }
