@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { AVATARS, COLORS, COLOR_NAMES, NAME_MAX, Profile } from '../engine/players';
-import { PRESETS, PRESET_ORDER, presetOf, presetValues, tuningOf, tuningSummary } from '../engine/tuning';
+import { PRESETS, PRESET_ORDER, adaptSummary, applyPreset, presetOf, tuningOf, tuningSummary } from '../engine/tuning';
 import { Dialog, useDialogLayer } from './Dialog';
 import { HoldButton } from './HoldButton';
+import { PiecesDialog } from './PiecesDialog';
 import { Check } from './TempoExtra';
 import { TuneDialog } from './TuneDialog';
 import { Emoji } from './a11y';
 
 /**
- * Criar ou editar um perfil: quem é (nome, bicho, cor) e como joga (Começando, Normal,
- * Desafio ou ajustes finos). Apagar exige segurar (a criança não apaga o perfil do irmão
- * sem querer).
+ * Criar ou editar um perfil: quem é (nome, bicho, cor), peças e gestos (adaptações) e
+ * como joga (Começando, Normal, Desafio ou ajustes finos). Apagar exige segurar (a criança
+ * não apaga o perfil do irmão sem querer).
  */
 export function ProfileEditor({
   profile,
@@ -28,6 +29,7 @@ export function ProfileEditor({
   const [draft, setDraft] = useState(profile);
   const set = (p: Partial<Profile>) => setDraft((d) => ({ ...d, ...p }));
   const tune = useDialogLayer<true>();
+  const pieces = useDialogLayer<true>();
   const preset = presetOf(draft);
   const who = draft.name.trim() || profile.name;
 
@@ -76,6 +78,17 @@ export function ProfileEditor({
               </button>
             ))}
           </div>
+
+          {/* adaptações: não mudam com a predefinição */}
+          <button className="preset" aria-haspopup="dialog" onClick={() => pieces.show(true)}>
+            <span className="preset-icon" aria-hidden="true">
+              ✋
+            </span>
+            <span className="preset-text">
+              <strong>Peças e gestos</strong>
+              <small>{adaptSummary(draft)}</small>
+            </span>
+          </button>
         </div>
 
         <section className="editor-how" aria-labelledby="how-title">
@@ -83,7 +96,7 @@ export function ProfileEditor({
           {PRESET_ORDER.map((id) => {
             const pr = PRESETS[id];
             return (
-              <button key={id} className={`preset ${preset === id ? 'on' : ''}`} aria-pressed={preset === id} onClick={() => set(presetValues(id))}>
+              <button key={id} className={`preset ${preset === id ? 'on' : ''}`} aria-pressed={preset === id} onClick={() => set(applyPreset(draft, id))}>
                 {preset === id && <Check />}
                 <span className="preset-icon" aria-hidden="true">
                   {pr.icon}
@@ -134,6 +147,17 @@ export function ProfileEditor({
           onDone={(help, t) => {
             set({ help, tune: t });
             tune.hide();
+          }}
+        />
+      )}
+      {pieces.value && (
+        <PiecesDialog
+          name={who}
+          tune={tuningOf(draft)}
+          onCancel={pieces.hide}
+          onDone={(t) => {
+            set({ tune: { ...tuningOf(draft), ...t } });
+            pieces.hide();
           }}
         />
       )}

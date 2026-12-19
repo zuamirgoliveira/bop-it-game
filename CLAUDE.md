@@ -58,6 +58,8 @@ src/
     ProfilePicker.tsx      # "Quem vai jogar?": escolher, criar e editar perfil
     ProfileEditor.tsx      # editor de perfil: nome, bicho, cor, como joga (predefinição); apagar segurando
     TuneDialog.tsx         # ajustes finos: velocidade, aceleração, Tempo extra, toque antes da hora, brilho, erros
+    PiecesDialog.tsx       # peças e gestos: um toque, sensores por toque, peças do Ação e ordem de liberação
+    TuneParts.tsx          # controles dos dois diálogos (Choice, Stepper)
     TempoExtra.tsx         # escolha do Tempo extra (🐢 Bastante · 🐇 Um pouco · Nenhum) e selo ✓
     a11y.tsx               # semântica das peças (pieceA11y, GESTURE) e Emoji decorativo
   screens/
@@ -131,7 +133,7 @@ Singleton exportado como `runner`. Responsabilidades:
 - **Tela cheia e orientação** (`immersive`, `lockOrientation`): a partida trava a tela na orientação em que o tablet estava; no fim ou ao sair, ela volta a girar.
 - **Treino** (`practice` / `stopPractice` / `endPractice`): usa os mesmos detectores na tela Aprender, sem `Game`.
 - **Erro que não encerra** (ajuste "Quando errar": 3 vidas ou sem fim, só nos modos solo): `loseLife` põe o status `oops` (a peça certa aparece, a música para, `slowDown`) e, depois de `FAIL_REVEAL_MS` + `OOPS_MS`, retoma com contagem. `snap.lives` alimenta os corações do placar; no sem fim (`snap.endless`) não há recorde, e 3 estouros de tempo seguidos (`IDLE_PAUSE_MISSES`) pausam a partida.
-- **Ajustes de quem joga** ([tuning.ts](src/engine/tuning.ts)): nos modos solo, `start` monta o `Game` com `applyTuning(config do modo, tuningOf(perfil ativo))` (velocidade no começo e máxima; aceleração "devagar" dobra `hitsPerStep`, "não acelera" põe o teto no começo; a janela do Clássico só encolhe com aceleração normal). `applyTurn` aplica as ajudas de quem está com o tablet: Tempo extra, toque antes da hora e brilho (`snap.glow`: a peça pedida acende sempre, só nos `NEW_ACTION_REQUESTS` primeiros pedidos dela, ou nunca). No Passa!, a velocidade é a do grupo; as ajudas mudam a cada vez.
+- **Ajustes de quem joga** ([tuning.ts](src/engine/tuning.ts)): nos modos solo, `start` monta o `Game` com `applyTuning(config do modo, tuningOf(perfil ativo))` (velocidade no começo e máxima; aceleração "devagar" dobra `hitsPerStep`, "não acelera" põe o teto no começo; a janela do Clássico só encolhe com aceleração normal). `applyTurn` aplica as ajudas de quem está com o tablet: Tempo extra, toque antes da hora, brilho (`snap.glow`: a peça pedida acende sempre, só nos `NEW_ACTION_REQUESTS` primeiros pedidos dela, ou nunca), um toque (`snap.oneTap`) e sem mexer o tablet (`touchOnly`: `sensorFlags()` diz que sensor e microfone não estão disponíveis, então os cartões viram botões; nos modos solo, os sensores nem ligam e o microfone nem é pedido). No Ação, as peças desligadas (`snap.off`) saem da ordem de liberação (`unlockOrderFor`), que pode ser fixa. No Passa!, a velocidade, as peças e a ordem são as do grupo; as ajudas mudam a cada vez. As predefinições só mexem nos campos de dificuldade (`applyPreset` mantém as adaptações).
 
 ### Áudio ([audio.ts](src/engine/audio.ts))
 
@@ -155,7 +157,7 @@ Singleton exportado como `runner`. Responsabilidades:
 | Serra! | `SawDetector` | 4 trocas de sentido com aceleração linear ≥ 3,5 m/s² em até 1,5 s |
 | Grita! | `ShoutDetector` (`MicMeter`) | volume RMS ≥ 0,1 por 150 ms; o microfone só fica aberto enquanto o comando está ativo |
 
-**Regra de ouro: movimento e grito nunca causam erro.** Como só o detector da ação pedida fica armado, mexer o tablet sem querer não faz perder. Já um toque na peça errada é erro, **menos durante uma ação de sensor** com o sensor funcionando: quem segura o tablet com as duas mãos encosta na tela sem querer, e o toque é ignorado (`touchIgnored` em [actions.ts](src/engine/actions.ts); o runner distingue a entrada do detector, `input(ação, 'sensor')`, da do toque).
+**Regra de ouro: movimento e grito nunca causam erro.** Como só o detector da ação pedida fica armado, mexer o tablet sem querer não faz perder. Já um toque na peça errada é erro, **menos durante uma ação de sensor** com o sensor funcionando: quem segura o tablet com as duas mãos encosta na tela sem querer, e o toque é ignorado (`touchIgnored` em [actions.ts](src/engine/actions.ts); o runner distingue a entrada do detector, `input(ação, 'sensor')`, da do toque). Com o ajuste "sem mexer o tablet", o sensor conta como indisponível: o cartão vira botão e o toque vale.
 
 Todos os limiares são constantes exportadas no topo dos arquivos, pensadas para recalibração com traços reais. A tela Sensores grava esses traços em JSON.
 
@@ -226,7 +228,7 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
 2. **[audio.ts](src/engine/audio.ts):** criar um `case` em `actionSfx` com o som da peça.
 3. **Componente da peça** em `components/`, com as props `{ onAct, active }` (`active` é só o brilho da peça pedida, que o perfil pode desligar: não ligue lógica do gesto a ele):
    - use Pointer Events com `setPointerCapture` (o multitoque funciona sozinho);
-   - dispare `onAct()` **uma vez** por gesto completo;
+   - dispare `onAct()` **uma vez** por gesto completo (o modo um toque não precisa de nada na peça: o invólucro `.slot` do GameScreen captura o toque antes do gesto);
    - dê retorno visual a cada etapa do gesto;
    - no elemento do gesto, espalhe `{...pieceA11y(id, onAct)}` e ponha `<GestureDesc action={id} />`; escreva o gesto em `GESTURE` ([a11y.tsx](src/components/a11y.tsx)). Enter e Espaço fazem o gesto inteiro.
 4. **Ligar a peça** no `switch` de [GameScreen.tsx](src/screens/GameScreen.tsx) **e** no de [TutorialScreen.tsx](src/screens/TutorialScreen.tsx), e escrever a instrução em `HOWTO` na tela Aprender.

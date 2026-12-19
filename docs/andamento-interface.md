@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 2.3 feito. Próximo: item 2.4 (escolher peças, modo um toque, sensores por toque e ordem fixa de liberação, seção 7.4 da proposta).
+Item 2.4 feito. Próximo: item 2.5 (batida visível contínua e barra de prazo opcional, seção 7.5 da proposta).
 
 ## Itens
 
@@ -58,7 +58,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 2.1 | Perfis de jogador em todos os modos, com recordes próprios | feito |
 | 2.2 | Ajudas por perfil e predefinições Começando, Normal e Desafio | feito |
 | 2.3 | Vidas e modo Tranquilo | feito |
-| 2.4 | Escolher peças, modo um toque, sensores por toque, ordem fixa | pendente |
+| 2.4 | Escolher peças, modo um toque, sensores por toque, ordem fixa | feito |
 | 2.5 | Batida visível contínua e barra de prazo opcional | pendente |
 | 2.6 | Mão animada no 1º pedido de cada peça; setas e progresso em todas | pendente |
 | 2.7 | Aprender como trilha: grupos, estrelas, "Próxima", minidesafio, instrução falada | pendente |
@@ -129,6 +129,16 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - Com 3 vidas, o recorde é a partida inteira. A pausa funciona durante o "Ops!". No Passa!, o ajuste não vale: quem erra sai (ou perde a rodada), como antes.
   - **Efeito para quem joga:** com 3 vidas, a criança pode errar duas vezes sem perder a partida, e cada erro deixa o jogo um pouco mais lento: quem está com dificuldade ganha tempo, em vez de recomeçar do zero. O sem fim tira a frustração do "acabou" (crianças pequenas, TEA, TDAH). O som de erro ainda é a buzina de sempre: o som suave fica para o 2.8.
 - Capturas: cenário `vidas` (3 erros com vidas até o cartão de fim; sem fim com 3 estouros de tempo até a pausa sozinha, e o Continuar). O diálogo de ajustes ganhou duas colunas no tablet deitado (Velocidade · Ajudas), para a linha nova caber sem rolar.
+- 2.4: quatro adaptações novas no perfil (`Tuning`): um toque (`oneTap`), sem mexer o tablet (`touchOnly`), peças extras desligadas no Ação (`off`) e ordem fixa de liberação (`fixedOrder`). **Não fazem parte das predefinições:** escolher Começando, Normal ou Desafio não mexe nelas (`applyPreset`), e elas não tiram o perfil da predefinição (`presetOf` só compara os campos de dificuldade). São sobre o corpo e o lugar de quem joga, não sobre dificuldade.
+  - **Onde fica:** cartão "✋ Peças e gestos" no editor, embaixo das cores (com resumo: "um toque · sem mexer o tablet · 8 de 12 peças extras · ordem fixa"), que abre o diálogo "Peças e gestos de Ana" (Gestos · Peças no Ação, em duas colunas deitado).
+  - **Um toque:** no GameScreen, o invólucro `.slot` captura o toque antes da peça (`onPointerDownCapture`): encostar já é o gesto inteiro, e o gesto de verdade nem começa. Vale para as 15 peças sem mexer nelas; o leitor de tela ouve "toque" como gesto (contexto `OneTap` em a11y.tsx). O Aprender continua ensinando os gestos de verdade.
+  - **Sem mexer o tablet:** o runner trata sensor e microfone como indisponíveis para essa pessoa (`sensorFlags`): os cartões de Bebe!, Nina!, Atende!, Serra! e Grita! viram botões, como num aparelho sem sensor, e o detector não é armado. Nos modos solo, os sensores nem ligam e o microfone nem é pedido.
+  - **Peças desligadas (Ação):** não aparecem (a célula fica vazia e as outras não mudam de lugar) e não são pedidas. Bate!, Gira! e Puxa! ficam sempre. Com menos peças, todas chegam antes.
+  - **Ordem fixa:** a da lista de níveis (fáceis → difíceis), igual em toda partida.
+  - **Passa!:** um toque e sem mexer o tablet valem na vez de cada um; as peças e a ordem são as do grupo.
+  - **Efeito para quem joga:** com um toque, toda peça fica tão fácil de acionar quanto o Bate!, e o desafio passa a ser só ouvir e achar a peça (dificuldade motora, idosos, crianças pequenas). Sem mexer o tablet, quem não pode ou não deve mexê-lo (tablet apoiado numa mesa ou na cadeira de rodas, tremor, segurança) joga o Ação com cartões. Desligar peças adapta o jogo ao lugar (sem o Grita! num lugar silencioso) e à pessoa. A ordem fixa dá previsibilidade (TEA).
+  - **Fica para o 3.3:** "Desafio: peças trocando de lugar a cada 20 pontos" (proposta, 7.4). No tabuleiro clássico em pé, a posição de cada peça está presa à área da grade pela classe; trocar de lugar pede posições por índice, que entram com o tabuleiro de encaixes.
+- Capturas: cenário `pecas`, deitado e em pé: editor e diálogo sem rolar; no Ação, peças desligadas fora, a ordem fixa (a próxima é a Selfie!) e três acertos com um toque só, inclusive no Gira! e no Puxa!. Para caber em pé, os cartões do editor ficaram um pouco mais baixos.
 
 ## Pendências que dependem do dono
 

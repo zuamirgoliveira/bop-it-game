@@ -4,6 +4,7 @@
  * (`Player.help`) faz parte da predefinição. Os valores são um ponto de partida, a validar
  * com quem joga (proposta de interface, seção 7.4).
  */
+import { EXTRAS, type Action } from './actions';
 import { KIDS_CONFIG, type GameConfig } from './game';
 import { HELP, type Help, type Player } from './players';
 
@@ -27,7 +28,18 @@ export interface Tuning {
   earlyOk: boolean;
   glow: Glow;
   errors: Errors;
+  /** Gestos: toda peça funciona com um toque, como o Bate! (motor fino, idosos). */
+  oneTap: boolean;
+  /** Sem mexer o tablet: Bebe!, Nina!, Atende!, Serra! e Grita! viram cartões de tocar. */
+  touchOnly: boolean;
+  /** Modo Ação: peças extras desligadas (não aparecem e não são pedidas). As 3 clássicas ficam sempre. */
+  off: Action[];
+  /** Modo Ação: peças novas sempre na mesma ordem (previsível), em vez de sorteadas. */
+  fixedOrder: boolean;
 }
+
+/** Campos de dificuldade: as predefinições definem estes. Os de adaptação (peças, gestos, sensores, ordem) não mudam com elas. */
+type PresetTune = Pick<Tuning, 'startBpm' | 'maxBpm' | 'accel' | 'earlyOk' | 'glow' | 'errors'>;
 
 export const START_BPM_RANGE: [number, number] = [60, 120];
 export const MAX_BPM_RANGE: [number, number] = [100, 160];
@@ -36,15 +48,10 @@ const ACCELS: Accel[] = ['nao', 'devagar', 'normal'];
 const GLOWS: Glow[] = ['sempre', 'novas', 'nunca'];
 const ERRORS: Errors[] = ['acaba', 'vidas', 'sem-fim'];
 
+const NORMAL_PRESET: PresetTune = { startBpm: 85, maxBpm: 140, accel: 'normal', earlyOk: false, glow: 'sempre', errors: 'acaba' };
+
 /** O jogo como sempre foi. */
-export const NORMAL_TUNING: Tuning = {
-  startBpm: 85,
-  maxBpm: 140,
-  accel: 'normal',
-  earlyOk: false,
-  glow: 'sempre',
-  errors: 'acaba',
-};
+export const NORMAL_TUNING: Tuning = { ...NORMAL_PRESET, oneTap: false, touchOnly: false, off: [], fixedOrder: false };
 
 export type PresetId = 'comecando' | 'normal' | 'desafio';
 export const PRESET_ORDER: PresetId[] = ['comecando', 'normal', 'desafio'];
@@ -53,7 +60,7 @@ export const PRESET_ORDER: PresetId[] = ['comecando', 'normal', 'desafio'];
  * Predefinições. Ícones sem 🐢🐇 (são do Tempo extra) e sem ⚡ (é do modo Ação).
  * A escolha de peças entra nelas no item 2.4.
  */
-export const PRESETS: Record<PresetId, { label: string; icon: string; desc: string; help: Help; tune: Tuning }> = {
+export const PRESETS: Record<PresetId, { label: string; icon: string; desc: string; help: Help; tune: PresetTune }> = {
   comecando: {
     label: 'Começando',
     icon: '🌱',
@@ -61,7 +68,7 @@ export const PRESETS: Record<PresetId, { label: string; icon: string; desc: stri
     help: 'muita',
     tune: { startBpm: 70, maxBpm: 110, accel: 'devagar', earlyOk: true, glow: 'sempre', errors: 'vidas' },
   },
-  normal: { label: 'Normal', icon: '🙂', desc: 'O jogo de sempre.', help: 'nenhuma', tune: NORMAL_TUNING },
+  normal: { label: 'Normal', icon: '🙂', desc: 'O jogo de sempre.', help: 'nenhuma', tune: NORMAL_PRESET },
   desafio: {
     label: 'Desafio',
     icon: '🔥',
@@ -86,6 +93,10 @@ export function tuningOf(p?: Pick<Player, 'tune'> | null): Tuning {
     earlyOk: typeof s.earlyOk === 'boolean' ? s.earlyOk : n.earlyOk,
     glow: oneOf(s.glow, GLOWS, n.glow),
     errors: oneOf(s.errors, ERRORS, n.errors),
+    oneTap: typeof s.oneTap === 'boolean' ? s.oneTap : n.oneTap,
+    touchOnly: typeof s.touchOnly === 'boolean' ? s.touchOnly : n.touchOnly,
+    off: Array.isArray(s.off) ? EXTRAS.filter((a) => s.off!.includes(a)) : n.off,
+    fixedOrder: typeof s.fixedOrder === 'boolean' ? s.fixedOrder : n.fixedOrder,
   };
 }
 
@@ -94,23 +105,28 @@ export function presetOf(p: Pick<Player, 'help' | 'tune'>): PresetId | null {
   const t = tuningOf(p);
   const same = (id: PresetId) => {
     const pr = PRESETS[id];
-    return pr.help === p.help && (Object.keys(pr.tune) as (keyof Tuning)[]).every((k) => pr.tune[k] === t[k]);
+    return pr.help === p.help && (Object.keys(pr.tune) as (keyof PresetTune)[]).every((k) => pr.tune[k] === t[k]);
   };
   return PRESET_ORDER.find(same) ?? null;
 }
 
-/** Tempo extra e ajustes de uma predefinição, para gravar no perfil. */
-export const presetValues = (id: PresetId): { help: Help; tune: Tuning } => ({
+/** Tempo extra e ajustes de dificuldade de uma predefinição. */
+export const presetValues = (id: PresetId): { help: Help; tune: PresetTune } => ({
   help: PRESETS[id].help,
   tune: { ...PRESETS[id].tune },
 });
+
+/** Aplica a predefinição ao jogador, mantendo as adaptações dele (peças, gestos, sensores, ordem). */
+export function applyPreset(p: Pick<Player, 'tune'>, id: PresetId): { help: Help; tune: Tuning } {
+  return { help: PRESETS[id].help, tune: { ...tuningOf(p), ...PRESETS[id].tune } };
+}
 
 /**
  * Configuração do jogo com os ajustes da pessoa (modos solo). "Devagar" dobra os acertos
  * entre uma aceleração e outra; "não acelera" põe o teto na velocidade do começo. A janela
  * que encolhe depois do teto (Clássico) só vale com a aceleração normal.
  */
-export function applyTuning(cfg: GameConfig, t: Tuning): GameConfig {
+export function applyTuning(cfg: GameConfig, t: Pick<Tuning, 'startBpm' | 'maxBpm' | 'accel'>): GameConfig {
   const { minWindowBeats, windowStep, ...rest } = cfg;
   return {
     ...rest,
@@ -150,4 +166,26 @@ export function tuningSummary(p: Pick<Player, 'help' | 'tune'>): string {
   };
   const near = PRESET_ORDER.map((id) => ({ id, d: diffs(id) })).reduce((a, b) => (b.d.length < a.d.length ? b : a));
   return near.d.length ? `${PRESETS[near.id].label}, mas ${near.d.join(' · ')}` : PRESETS[near.id].label;
+}
+
+/** Resumo de "Peças e gestos": "um toque · sem mexer o tablet · 8 de 12 peças extras". */
+export function adaptSummary(p: Pick<Player, 'tune'>): string {
+  const t = tuningOf(p);
+  const on = EXTRAS.length - t.off.length;
+  return [
+    t.oneTap ? 'um toque' : 'gestos normais',
+    t.touchOnly ? 'sem mexer o tablet' : 'mexe o tablet',
+    t.off.length ? `${on} de ${EXTRAS.length} peças extras` : 'todas as peças',
+    t.fixedOrder && 'ordem fixa',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/**
+ * Modo Ação: ordem em que as peças extras chegam, sem as desligadas. Sorteada a cada
+ * partida (fáceis antes das difíceis) ou, com `fixedOrder`, sempre a mesma.
+ */
+export function unlockOrderFor(t: Tuning, random: () => Action[]): Action[] {
+  return (t.fixedOrder ? EXTRAS : random()).filter((a) => !t.off.includes(a));
 }

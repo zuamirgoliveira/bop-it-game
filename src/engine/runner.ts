@@ -8,7 +8,7 @@ import { AudioEngine } from './audio';
 import {
   ACTION_CONFIG, CLASSIC_CONFIG, FailReason, Game, GameConfig, GameEvent, KIDS_CONFIG, NEW_ACTION_REQUESTS,
 } from './game';
-import { Errors, Glow, LIVES, applyTuning, tuningOf } from './tuning';
+import { Errors, Glow, LIVES, applyTuning, tuningOf, unlockOrderFor } from './tuning';
 import { getBest, setBest, getSettings } from './storage';
 
 export type Mode = 'vox' | 'beat' | 'acao' | 'passa';
@@ -86,6 +86,10 @@ export interface Snapshot {
   lives: { left: number; max: number } | null;
   /** Partida sem fim (modo Tranquilo): erro não encerra e não há recorde. */
   endless: boolean;
+  /** Modo um toque de quem joga: toda peça funciona com um toque. */
+  oneTap: boolean;
+  /** Ação: peças extras desligadas no perfil (não aparecem). */
+  off: Action[];
   lastHit: Action | null;
   hitId: number;
   fail: { reason: FailReason; expected?: Action; got?: Action } | null;
@@ -117,7 +121,7 @@ export class Runner {
   snap: Snapshot = {
     status: 'idle', mode: 'vox', pieceSet: 'vox', pass: null, score: 0, bpm: KIDS_CONFIG.startBpm,
     count: 0, level: 1, speedupId: 0, command: null, pool: CLASSIC_POOL, nextPiece: null, unlocked: null, unlockId: 0,
-    commandId: 0, glow: true, lives: null, endless: false,
+    commandId: 0, glow: true, lives: null, endless: false, oneTap: false, off: [],
     lastHit: null, hitId: 0, fail: null, best: 0, newRecord: false,
     motionProgress: 0, motionAvailable: false, micAvailable: false,
   };
@@ -139,6 +143,8 @@ export class Runner {
   /** Erros por tempo seguidos, sem acerto no meio (sem fim: pausa se ninguém joga). */
   private idleMisses = 0;
   private oopsTimer: number | undefined;
+  /** Sem mexer o tablet (quem joga): sensores e microfone valem como indisponíveis. */
+  private touchOnly = false;
 
   constructor() {
     if (typeof document === 'undefined') return;
@@ -184,12 +190,12 @@ export class Runner {
 
     this.stopTimer();
     this.clearOops();
-    // modo Ação: ordem de liberação nova a cada partida (fáceis primeiro)
-    const order = createUnlockOrder();
-    this.order = mode === 'acao' ? order : null;
-    // "Como <nome> joga": velocidade, aceleração e erros do perfil ativo (sem perfil, o Normal)
+    // "Como <nome> joga": velocidade, aceleração, erros e peças do perfil ativo (sem perfil, o Normal)
     const me = activeProfile();
     const tune = tuningOf(me);
+    // modo Ação: ordem de liberação nova a cada partida (fáceis primeiro), sem as peças desligadas
+    const order = unlockOrderFor(tune, createUnlockOrder);
+    this.order = mode === 'acao' ? order : null;
     const base = mode === 'acao' ? { ...ACTION_CONFIG, pool: (score: number) => actionModePool(score, order) } : CLASSIC_CONFIG;
     this.game = new Game(applyTuning(base, tune));
     this.applyTurn(me);
@@ -206,8 +212,10 @@ export class Runner {
       count: 0, level: 1, command: null, ...this.pieces(),
       lastHit: null, fail: null, best: endless ? 0 : getBest(mode), newRecord: false,
       lives: this.livesLeft ? { left: this.livesLeft, max: LIVES } : null, endless,
+      off: mode === 'acao' ? tune.off : [],
     });
-    this.enableSensors(mode === 'acao');
+    // sem mexer o tablet: nem liga os sensores, nem pede o microfone
+    this.enableSensors(mode === 'acao' && !tune.touchOnly);
     this.timer = window.setInterval(this.tick, TICK_MS);
   }
 
@@ -215,8 +223,13 @@ export class Runner {
     if (on) {
       this.motion.enable();
       // pede o microfone já no início, para o aviso não aparecer no meio da partida
-      this.mic.requestPermission().then(() => this.set({ micAvailable: this.mic.available }));
+      this.mic.requestPermission().then(() => this.set(this.sensorFlags()));
     } else this.motion.disable();
+  }
+
+  /** Sensores que valem para quem joga agora (sem mexer o tablet = nenhum: os cartões viram botões). */
+  private sensorFlags(): Pick<Snapshot, 'motionAvailable' | 'micAvailable'> {
+    return { motionAvailable: this.motion.available && !this.touchOnly, micAvailable: this.mic.available && !this.touchOnly };
   }
 
   /**
@@ -228,6 +241,8 @@ export class Runner {
     this.game!.setTurnExtraBeats(HELP[p?.help ?? 'nenhuma'].extraBeats);
     this.game!.setIgnoreEarly(t.earlyOk);
     this.glowMode = t.glow;
+    this.touchOnly = t.touchOnly;
+    this.set({ oneTap: t.oneTap, ...this.sensorFlags() });
   }
 
   /** Peças em jogo e, no Ação, a próxima a liberar. */
@@ -282,6 +297,7 @@ export class Runner {
     this.set({
       status: 'passing', mode: 'passa', pieceSet: set, score: 0, bpm: this.game!.bpm, count: 0, level: 1, command: null,
       ...this.pieces(), lastHit: null, fail: null, best: getBest('passa'), newRecord: false, lives: null, endless: false,
+      off: [], oneTap: false,
       pass: this.passView({ reason: 'start', readyAt: 0 }),
     });
     this.enableSensors(set === 'acao');
@@ -411,12 +427,13 @@ export class Runner {
         const n = (this.asked.get(e.action) ?? 0) + 1;
         this.asked.set(e.action, n);
         const glow = this.glowMode === 'sempre' || (this.glowMode === 'novas' && n <= NEW_ACTION_REQUESTS);
+        const sensors = this.sensorFlags();
         this.set({
           status: 'playing', command: e.action, commandId: this.snap.commandId + 1, glow,
-          motionProgress: 0, motionAvailable: this.motion.available,
+          motionProgress: 0, ...sensors,
         });
-        if (isMotion(e.action)) this.armMotion(e.action);
-        if (e.action === 'shout') this.armMic();
+        if (isMotion(e.action) && sensors.motionAvailable) this.armMotion(e.action);
+        if (e.action === 'shout' && sensors.micAvailable) this.armMic();
       } else if (e.type === 'pass' && this.session) {
         // sensores desarmados: o movimento de entregar o tablet não vira gesto
         this.motion.disarm();
@@ -502,7 +519,8 @@ export class Runner {
     if (!this.game || !this.audio || st === 'over' || st === 'idle' || st === 'passing' || st === 'paused' || st === 'oops')
       return;
     // regra de ouro estendida: durante uma ação de sensor, toque não vira erro
-    if (source === 'touch' && touchIgnored(this.snap.command, { motion: this.motion.available, mic: this.mic.available }))
+    const sensors = this.sensorFlags();
+    if (source === 'touch' && touchIgnored(this.snap.command, { motion: sensors.motionAvailable, mic: sensors.micAvailable }))
       return;
     const a = this.audio;
     navigator.vibrate?.(25);

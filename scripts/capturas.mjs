@@ -474,6 +474,50 @@ const CENARIOS = {
     await p.tapSel(SEL.continuar);
     await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.comando)})`, 8000);
   },
+  // "Peças e gestos": um toque, cartões no lugar de mexer o tablet, peças desligadas no Ação
+  async pecas(p, foto) {
+    const semRolar = (sel) => p.eval(`(() => { const c = document.querySelector('${sel}'); return c.scrollHeight <= c.clientHeight + 1; })()`);
+    await p.eval(`localStorage.setItem('bopit.profiles', JSON.stringify([
+      { id: 'vo', name: 'Vovó Lia', avatar: '🐧', color: '#8ac926', help: 'pouca', best: {},
+        tune: { oneTap: true, touchOnly: true, off: ['saw', 'shout', 'golf', 'scrub'], fixedOrder: true } }]));
+      localStorage.setItem('bopit.profile', 'vo')`);
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`);
+    await p.tapSel(SEL.perfil);
+    await p.waitFor(`!!document.querySelector('.profiles-card')`, 2000);
+    await p.tapSel('[aria-label="Editar Vovó Lia"]');
+    await p.waitFor(`!!document.querySelector('.profile-editor')`, 2000);
+    await sleep(200);
+    await p.shot(foto('pecas-editor'));
+    if (!(await semRolar('.profile-editor'))) throw new Error('o editor de perfil precisa rolar');
+    await p.tapSel('texto=Peças e gestos');
+    await p.waitFor(`!!document.querySelector('.pieces-card')`, 2000);
+    await sleep(200);
+    await p.shot(foto('pecas-dialogo'));
+    if (!(await semRolar('.pieces-card'))) throw new Error('"Peças e gestos" precisa rolar');
+    await p.tapSel('.pieces-card .btn2'); // Cancelar
+    await p.tapSel('.profile-editor .editor-foot .btn2');
+    await p.tapSel('[aria-label="Fechar"]');
+    await p.waitFor(`!document.querySelector('.overlay')`, 2000);
+    // Ação: 4 células vazias, cartões de sensor viram botões e um toque basta no Gira! e no Puxa!
+    await p.tapSel(SEL.acao);
+    await proximoComando(p);
+    if ((await p.eval(`document.querySelectorAll('.piece-off').length`)) !== 4) throw new Error('as peças desligadas apareceram');
+    // ordem fixa: a primeira peça a chegar é sempre a Selfie! (4ª célula da grade)
+    if (!(await p.eval(`!!document.querySelectorAll('.board.all > .slot')[3].querySelector('.socket.next')`)))
+      throw new Error('com a ordem fixa, a próxima peça não é a Selfie!');
+    if ((await p.eval(`document.getElementById('gesto-twist').textContent`)) !== 'toque') throw new Error('a descrição do gesto não diz "toque"');
+    for (let i = 0; i < 3; i++) {
+      if (i) await proximoComando(p);
+      const acao = await p.eval(`[...document.querySelector(${JSON.stringify(SEL.comando)}).classList].find((x) => x.startsWith('cmd-')).slice(4)`);
+      await p.tapSel(PECA[acao]); // só um toque, mesmo no Gira! e no Puxa!
+      await sleep(150);
+    }
+    if ((await p.eval(`document.querySelector('.score').textContent.match(/\\d+/)[0]`)) !== '3')
+      throw new Error('um toque não valeu como gesto');
+    await sleep(200);
+    await p.shot(foto('pecas-acao'));
+  },
   // leitor de tela e teclado: papel, nome e gesto das peças, região viva do comando,
   // Enter faz o gesto inteiro, foco preso nos diálogos
   async teclado(p, foto) {
@@ -535,7 +579,7 @@ const ROTEIRO = [
   ['aprender', DEITADO, ''],
   ['classico', DEITADO, ''], ['erro', DEITADO, ''], ['pausa', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passa', EM_PE, '-em-pe'], ['passaJogo', DEITADO, ''],
   ['passaPodio', DEITADO, ''], ['teclado', DEITADO, ''], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
-  ['ajustes', DEITADO, ''], ['vidas', DEITADO, ''],
+  ['ajustes', DEITADO, ''], ['vidas', DEITADO, ''], ['pecas', DEITADO, ''], ['pecas', EM_PE, '-em-pe'],
 ];
 
 // Cenários lentos: só rodam quando pedidos pelo nome (ex.: node scripts/capturas.mjs acaoLonga).

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ACTION_CONFIG, CLASSIC_CONFIG, Game, GameEvent, KIDS_CONFIG } from './game';
-import { NORMAL_TUNING, PRESETS, applyTuning, presetOf, presetValues, responseSeconds, tuningOf, tuningSummary } from './tuning';
+import { EXTRAS, createUnlockOrder } from './actions';
+import {
+  NORMAL_TUNING, PRESETS, adaptSummary, applyPreset, applyTuning, presetOf, presetValues, responseSeconds, tuningOf,
+  tuningSummary, unlockOrderFor,
+} from './tuning';
 
 /** Avança o jogo em passos de 25 ms até o primeiro comando ou erro (como em game.test.ts). */
 function run(g: Game, from: number, to: number) {
@@ -116,6 +120,39 @@ describe('erro que não encerra (vidas, sem fim)', () => {
     const c3 = ev.find((e) => e.type === 'command') as Extract<GameEvent, { type: 'command' }>;
     expect(g.input(c3.action, c3.time + 0.2)[0]).toMatchObject({ type: 'hit' });
     expect(g.score).toBe(2);
+  });
+});
+
+describe('peças e gestos (adaptações)', () => {
+  it('não mudam com a predefinição, nem a tiram do lugar', () => {
+    const ana = { help: 'nenhuma' as const, tune: { oneTap: true, touchOnly: true, off: ['saw' as const], fixedOrder: true } };
+    // Normal com adaptações continua sendo o Normal
+    expect(presetOf(ana)).toBe('normal');
+    const comecando = applyPreset(ana, 'comecando');
+    expect(comecando.tune).toMatchObject({ startBpm: 70, errors: 'vidas', oneTap: true, touchOnly: true, off: ['saw'], fixedOrder: true });
+    expect(presetOf(comecando)).toBe('comecando');
+  });
+
+  it('só peças extras podem ser desligadas; lixo do armazenamento some', () => {
+    expect(tuningOf({ tune: { off: ['bop', 'saw', 'xyz', 'shout'] as never } }).off).toEqual(['shout', 'saw']);
+    expect(tuningOf({ tune: { off: 'saw' as never } }).off).toEqual([]);
+  });
+
+  it('ordem de liberação: sorteada ou fixa, sempre sem as desligadas', () => {
+    const off = ['pop', 'saw'] as const;
+    const fixed = unlockOrderFor({ ...NORMAL_TUNING, fixedOrder: true, off: [...off] }, createUnlockOrder);
+    expect(fixed).toEqual(EXTRAS.filter((a) => !off.includes(a as never)));
+    const random = unlockOrderFor({ ...NORMAL_TUNING, off: [...off] }, createUnlockOrder);
+    expect(random).toHaveLength(EXTRAS.length - 2);
+    expect(random).not.toContain('pop');
+    expect(random).not.toContain('saw');
+  });
+
+  it('resumo para o editor', () => {
+    expect(adaptSummary({})).toBe('gestos normais · mexe o tablet · todas as peças');
+    expect(adaptSummary({ tune: { oneTap: true, touchOnly: true, off: ['saw', 'pop'], fixedOrder: true } })).toBe(
+      'um toque · sem mexer o tablet · 10 de 12 peças extras · ordem fixa',
+    );
   });
 });
 

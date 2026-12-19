@@ -8,7 +8,7 @@ import {
 } from '../components/TouchExtras';
 import { BalloonPop, ScrubWindow } from '../components/PopScrub';
 import { Dialog } from '../components/Dialog';
-import { Emoji } from '../components/a11y';
+import { Emoji, OneTap } from '../components/a11y';
 
 type Fail = NonNullable<Snapshot['fail']>;
 
@@ -196,61 +196,80 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
         ) : null}
       </div>
 
-      <section className={`board ${all ? 'all' : ''}`}>
-        {(all ? ALL_ACTIONS : s.pool).map((a) => {
-          // modo Ação: peça ainda não liberada é um encaixe vazio com cadeado
-          if (all && !s.pool.includes(a))
+      <OneTap.Provider value={s.oneTap}>
+        <section className={`board ${all ? 'all' : ''}`}>
+          {(all ? ALL_ACTIONS : s.pool).map((a) => {
+            // peça desligada no perfil: a célula fica vazia (as outras não mudam de lugar)
+            if (all && s.off.includes(a))
+              return (
+                <div key={a} className="slot">
+                  <div className="piece-off" aria-hidden="true" />
+                </div>
+              );
+            // modo Ação: peça ainda não liberada é um encaixe vazio com cadeado
+            if (all && !s.pool.includes(a))
+              return (
+                <div key={a} className="slot locked">
+                  <LockedSocket next={a === s.nextPiece} left={left} />
+                </div>
+              );
+            // `active` é o brilho da peça pedida, que o perfil pode limitar ou desligar
+            const p = { onAct: () => input(a), active: s.command === a && s.glow };
+            const progress = s.command === a ? s.motionProgress : 0;
+            const piece = (() => {
+            switch (a) {
+              case 'twist':
+                return <TwistKnob key={a} onTwist={p.onAct} active={p.active} />;
+              case 'bop':
+                return <BopButton key={a} onBop={p.onAct} active={p.active} />;
+              case 'pull':
+                return <PullLever key={a} onPull={p.onAct} active={p.active} />;
+              case 'selfie':
+                return <SelfieCamera key={a} {...p} />;
+              case 'hammer':
+                return <HammerNail key={a} {...p} />;
+              case 'sing':
+                return <SingMic key={a} {...p} />;
+              case 'golf':
+                return <GolfClub key={a} {...p} />;
+              case 'pop':
+                return <BalloonPop key={a} {...p} />;
+              case 'scrub':
+                return <ScrubWindow key={a} {...p} />;
+              case 'flick':
+                return <FlickPad key={a} {...p} />;
+              case 'drink':
+              case 'cradle':
+              case 'answer':
+              case 'saw':
+                return (
+                  <MotionCard key={a} action={a} {...p} progress={progress} sensor={s.motionAvailable} />
+                );
+              case 'shout':
+                return <MotionCard key={a} action={a} {...p} progress={progress} sensor={s.micAvailable} />;
+            }
+            })();
             return (
-              <div key={a} className="slot locked">
-                <LockedSocket next={a === s.nextPiece} left={left} />
+              <div
+                key={a}
+                className={`slot ${fresh && s.unlocked === a ? 'woke' : ''} ${hitOn && s.lastHit === a ? hitCls : ''} ${failCls(a)}`}
+                // modo um toque: encostar na peça já é o gesto inteiro (o gesto de verdade nem começa)
+                onPointerDownCapture={
+                  s.oneTap
+                    ? (e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        p.onAct();
+                      }
+                    : undefined
+                }
+              >
+                {piece}
               </div>
             );
-          // `active` é o brilho da peça pedida, que o perfil pode limitar ou desligar
-          const p = { onAct: () => input(a), active: s.command === a && s.glow };
-          const progress = s.command === a ? s.motionProgress : 0;
-          const piece = (() => {
-          switch (a) {
-            case 'twist':
-              return <TwistKnob key={a} onTwist={p.onAct} active={p.active} />;
-            case 'bop':
-              return <BopButton key={a} onBop={p.onAct} active={p.active} />;
-            case 'pull':
-              return <PullLever key={a} onPull={p.onAct} active={p.active} />;
-            case 'selfie':
-              return <SelfieCamera key={a} {...p} />;
-            case 'hammer':
-              return <HammerNail key={a} {...p} />;
-            case 'sing':
-              return <SingMic key={a} {...p} />;
-            case 'golf':
-              return <GolfClub key={a} {...p} />;
-            case 'pop':
-              return <BalloonPop key={a} {...p} />;
-            case 'scrub':
-              return <ScrubWindow key={a} {...p} />;
-            case 'flick':
-              return <FlickPad key={a} {...p} />;
-            case 'drink':
-            case 'cradle':
-            case 'answer':
-            case 'saw':
-              return (
-                <MotionCard key={a} action={a} {...p} progress={progress} sensor={s.motionAvailable} />
-              );
-            case 'shout':
-              return <MotionCard key={a} action={a} {...p} progress={progress} sensor={s.micAvailable} />;
-          }
-          })();
-          return (
-            <div
-              key={a}
-              className={`slot ${fresh && s.unlocked === a ? 'woke' : ''} ${hitOn && s.lastHit === a ? hitCls : ''} ${failCls(a)}`}
-            >
-              {piece}
-            </div>
-          );
-        })}
-      </section>
+          })}
+        </section>
+      </OneTap.Provider>
 
       {s.status === 'passing' && s.pass && (!failing || revealed) && <PassOverlay pass={s.pass} fail={s.fail} />}
 

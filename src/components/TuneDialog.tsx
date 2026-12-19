@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { HELP, HELP_ORDER, Help } from '../engine/players';
-import {
-  Accel, BPM_STEP, Errors, Glow, LIVES, MAX_BPM_RANGE, START_BPM_RANGE, Tuning, responseSeconds,
-} from '../engine/tuning';
+import { Accel, Errors, Glow, LIVES, MAX_BPM_RANGE, START_BPM_RANGE, Tuning, responseSeconds } from '../engine/tuning';
 import { Dialog } from './Dialog';
-import { Check } from './TempoExtra';
+import { Choice, Opt, Stepper } from './TuneParts';
 import { Emoji } from './a11y';
 
 const ACCEL_OPTS: Opt<Accel>[] = [
@@ -115,77 +113,5 @@ export function TuneDialog({
         </button>
       </div>
     </Dialog>
-  );
-}
-
-interface Opt<T> {
-  value: T;
-  label: string;
-  icon?: string;
-}
-
-/** Linha de opções: rótulo à esquerda, botões com ✓ na escolhida. */
-function Choice<T extends string>({
-  id,
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  value: T;
-  options: Opt<T>[];
-  onChange: (v: T) => void;
-}) {
-  return (
-    <div className="tune-row">
-      <span className="tune-label" id={id}>
-        {label}
-      </span>
-      <div className="tune-opts" role="group" aria-labelledby={id}>
-        {options.map((o) => (
-          <button key={o.value} className={value === o.value ? 'on' : ''} aria-pressed={value === o.value} onClick={() => onChange(o.value)}>
-            {value === o.value && <Check />}
-            {o.icon && <Emoji>{o.icon}</Emoji>} {o.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** Número com − e + grandes (mais fácil que um controle deslizante para quem tem tremor). */
-function Stepper({
-  id,
-  label,
-  value,
-  range: [min, max],
-  onChange,
-}: {
-  id: string;
-  label: string;
-  value: number;
-  range: [number, number];
-  onChange: (v: number) => void;
-}) {
-  const step = (d: number) => onChange(Math.min(max, Math.max(min, value + d)));
-  // no limite, `aria-disabled` (e não `disabled`): o foco do teclado não cai fora do diálogo
-  return (
-    <div className="tune-row">
-      <span className="tune-label" id={id}>
-        {label}
-      </span>
-      <div className="stepper" role="group" aria-labelledby={id}>
-        <button aria-label="Mais devagar" aria-disabled={value <= min} onClick={() => step(-BPM_STEP)}>
-          −
-        </button>
-        <output aria-live="polite">{value}</output>
-        <button aria-label="Mais rápido" aria-disabled={value >= max} onClick={() => step(BPM_STEP)}>
-          +
-        </button>
-        <span className="stepper-unit">batidas por minuto</span>
-      </div>
-    </div>
   );
 }

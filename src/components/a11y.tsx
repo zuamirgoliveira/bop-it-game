@@ -1,5 +1,8 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import { createContext, useContext, type KeyboardEvent, type ReactNode } from 'react';
 import { ACTIONS, Action } from '../engine/actions';
+
+/** Modo um toque (ajuste do perfil): toda peça funciona com um toque, e a descrição do gesto diz isso. */
+export const OneTap = createContext(false);
 
 /** Como fazer o gesto, em poucas palavras, para o leitor de tela. */
 export const GESTURE: Record<Action, string> = {
@@ -42,9 +45,10 @@ export function pieceA11y(action: Action, onAct: () => void) {
 
 /** Descrição do gesto, só para o leitor de tela (referenciada por `aria-describedby`). */
 export function GestureDesc({ action }: { action: Action }) {
+  const oneTap = useContext(OneTap);
   return (
     <span id={`gesto-${action}`} className="sr-only">
-      {GESTURE[action]}
+      {oneTap ? 'toque' : GESTURE[action]}
     </span>
   );
 }
