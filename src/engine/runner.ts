@@ -1,5 +1,5 @@
 import { Action, CLASSIC_POOL, VOICE_KEYS, actionModePool, createUnlockOrder, isMotion, touchIgnored } from './actions';
-import { HELP, Player } from './players';
+import { HELP, Player, activeProfile } from './players';
 import { PassSession } from './session';
 import { MotionTracker } from './motion';
 import { MicMeter } from './mic';
@@ -163,6 +163,9 @@ export class Runner {
     this.game = new Game(
       mode === 'acao' ? { ...ACTION_CONFIG, pool: (score) => actionModePool(score, order) } : CLASSIC_CONFIG,
     );
+    // o "Tempo extra" do perfil ativo vale também nos modos solo
+    const me = activeProfile();
+    if (me) this.game.setTurnExtraBeats(HELP[me.help].extraBeats);
     this.game.start(this.audio!.now + 0.15);
     this.visual = [];
     this.session = null;

@@ -1,4 +1,5 @@
-import { CSSProperties, KeyboardEvent, ReactNode, useEffect, useRef } from 'react';
+import { CSSProperties, KeyboardEvent, ReactNode, useEffect, useRef, useState } from 'react';
+import { Layer, openLayer } from '../back';
 
 const FOCUSABLE = 'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
@@ -74,4 +75,28 @@ export function Dialog({
       </div>
     </div>
   );
+}
+
+/**
+ * Estado de um diálogo ligado ao Voltar do Android. `show(v)` abre o diálogo e uma camada
+ * do Voltar (chame no toque, nunca num efeito); o Voltar ou `hide()` fecham. `value` é o
+ * que o diálogo mostra (null = fechado). Chamar `show` com ele aberto só troca o valor.
+ */
+export function useDialogLayer<T>() {
+  const [value, setValue] = useState<T | null>(null);
+  const layer = useRef<Layer | null>(null);
+  const show = (v: T) => {
+    layer.current ??= openLayer(() => {
+      layer.current = null;
+      setValue(null);
+      return 'close';
+    });
+    setValue(v);
+  };
+  const hide = () => {
+    layer.current?.close();
+    layer.current = null;
+    setValue(null);
+  };
+  return { value, show, hide };
 }

@@ -23,6 +23,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Seletores dos cenários: atualize aqui quando a interface mudar.
 const SEL = {
   menu: '.menu',
+  perfil: '.profile-chip',
   config: '.tool-btn',
   gravar: 'texto=Gravar voz',
   sensores: 'texto=Sensores',
@@ -262,6 +263,72 @@ const CENARIOS = {
     await sleep(300);
     await p.shot(foto('passa-podio'));
   },
+  // perfis: escolher, criar (nome, bicho, tempo extra) e jogar com ele
+  async perfis(p, foto) {
+    await p.eval('localStorage.clear()');
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`);
+    await p.tapSel(SEL.perfil);
+    await p.waitFor(`!!document.querySelector('.profiles-card')`, 2000);
+    await sleep(200);
+    await p.shot(foto('perfis-escolher'));
+    await p.tapSel('texto=Novo perfil');
+    await p.waitFor(`!!document.querySelector('.profile-editor')`, 2000);
+    await p.tapSel('.editor-name input');
+    await p.eval(`document.querySelector('.editor-name input').select()`);
+    await p.send('Input.insertText', { text: 'Ana' });
+    await p.tapSel('.avatar-grid button:nth-child(3)');
+    await p.tapSel('texto=Bastante');
+    await sleep(200);
+    await p.shot(foto('perfis-novo'));
+    await p.tapSel('texto=Pronto');
+    await p.waitFor(`!document.querySelector('.profile-editor') && !document.querySelector('.profiles-card')`, 2000);
+    await sleep(300);
+    if (!(await p.eval(`document.querySelector(${JSON.stringify(SEL.perfil)}).textContent.includes('Ana')`)))
+      throw new Error('o perfil novo não ficou ativo');
+    if (await p.eval('!!history.state?.bate')) throw new Error('entrada do Voltar sobrou no histórico');
+    await p.shot(foto('perfis-menu'));
+    await p.tapSel(SEL.classico);
+    await proximoComando(p);
+    await p.shot(foto('perfis-partida'));
+    // editar e apagar: o Apagar só funciona segurando
+    await p.tapSel(SEL.pausar);
+    await p.tapSel(SEL.sair);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`, 3000);
+    await p.tapSel(SEL.perfil);
+    await p.waitFor(`!!document.querySelector('.profiles-card')`, 2000);
+    await p.tapSel('[aria-label="Editar Ana"]');
+    await p.waitFor(`!!document.querySelector('.profile-editor')`, 2000);
+    await sleep(200);
+    await p.shot(foto('perfis-editar'));
+    const r = await p.rect('texto=Apagar perfil');
+    const [x, y] = [r.x + r.w / 2, r.y + r.h / 2];
+    await p.tap(x, y);
+    await sleep(300);
+    if (!(await p.eval(`!!document.querySelector('.profile-editor')`))) throw new Error('um toque apagou o perfil');
+    await p.toque('touchStart', [[x, y]]);
+    await sleep(2300);
+    await p.toque('touchEnd', []);
+    await p.waitFor(`!document.querySelector('.profile-editor')`, 2000);
+    if (await p.eval(`document.querySelector('.profiles-card').textContent.includes('Ana')`)) throw new Error('o perfil não foi apagado');
+    if (!(await p.eval(`document.querySelector(${JSON.stringify(SEL.perfil)}).textContent.includes('Quem joga')`)))
+      throw new Error('o perfil apagado continuou ativo');
+  },
+  // Passa!: os perfis salvos aparecem para entrar com um toque
+  async passaPerfis(p, foto) {
+    await p.eval(`localStorage.clear(); localStorage.setItem('bopit.profiles', JSON.stringify([
+      { id: 'ana', name: 'Ana', avatar: '🐼', color: '#e71d36', help: 'muita', best: { vox: 12 } },
+      { id: 'vo', name: 'Vovó Lia', avatar: '🐧', color: '#8ac926', help: 'pouca', best: {} },
+      { id: 'leo', name: 'Léo', avatar: '🦊', color: '#3a86ff', help: 'nenhuma', best: {} }]))`);
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`);
+    await p.tapSel(SEL.passa);
+    await sleep(400);
+    await p.shot(foto('passa-perfis'));
+    await p.tapSel('.pass-more-chip');
+    await sleep(300);
+    await p.shot(foto('passa-perfis-incluido'));
+  },
   // leitor de tela e teclado: papel, nome e gesto das peças, região viva do comando,
   // Enter faz o gesto inteiro, foco preso nos diálogos
   async teclado(p, foto) {
@@ -322,7 +389,7 @@ const ROTEIRO = [
   ['sensores', DEITADO, ''],
   ['aprender', DEITADO, ''],
   ['classico', DEITADO, ''], ['erro', DEITADO, ''], ['pausa', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passa', EM_PE, '-em-pe'], ['passaJogo', DEITADO, ''],
-  ['passaPodio', DEITADO, ''], ['teclado', DEITADO, ''],
+  ['passaPodio', DEITADO, ''], ['teclado', DEITADO, ''], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
 ];
 
 // Cenários lentos: só rodam quando pedidos pelo nome (ex.: node scripts/capturas.mjs acaoLonga).

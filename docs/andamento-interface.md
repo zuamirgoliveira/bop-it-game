@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Fase 1 concluída. Próximo: item 2.1 (perfis de jogador em todos os modos, com recordes próprios).
+Item 2.1 feito. Próximo: item 2.2 (ajudas por perfil e predefinições Começando, Normal e Desafio, seção 7.4 da proposta).
 
 ## Itens
 
@@ -55,7 +55,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 
 | Item | O que é | Status |
 |---|---|---|
-| 2.1 | Perfis de jogador em todos os modos, com recordes próprios | pendente |
+| 2.1 | Perfis de jogador em todos os modos, com recordes próprios | feito |
 | 2.2 | Ajudas por perfil e predefinições Começando, Normal e Desafio | pendente |
 | 2.3 | Vidas e modo Tranquilo | pendente |
 | 2.4 | Escolher peças, modo um toque, sensores por toque, ordem fixa | pendente |
@@ -104,6 +104,13 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 - Capturas: cenário `gravar` testa a confirmação com uma voz de mentira gravada no IndexedDB (Cancelar, Voltar e Apagar); cenário `sensores` confere que um toque não abre e que segurar abre.
 - 1.13: no Ação, a peça bloqueada deixou de ser a própria peça apagada e virou um encaixe vazio com cadeado (`LockedSocket` no GameScreen). Só a próxima da fila tem borda tracejada e "faltam N". O runner informa `nextPiece` (pela ordem de liberação da partida), `unlocked` e `unlockId`. Ao liberar, a peça balança e acende por um compasso (com movimento reduzido, só acende), e a faixa branca "✨ Peça nova: 👆 Peteleco!" ocupa a 2ª linha do comando. **Decisão do item 1.5 resolvida:** no Ação, a aceleração vem no mesmo acerto da peça nova, então a faixa diz "· mais rápido" junto, em vez de uma esconder a outra. A dica de sensor continua com prioridade nessa linha. O leitor de tela ouve "Peça nova: Peteleco!". A prop `locked` das peças saiu (peça bloqueada não é mais desenhada).
 - Capturas: cenário `teclado`. Lê a árvore de acessibilidade (papel, nome e gesto das peças), faz Bate!, Gira! e Puxa! só com Enter, abre a pausa com Espaço, confere o Tab preso no diálogo e o foco em "Jogar de novo" no fim.
+- 2.1: perfil = jogador salvo (nome, bicho, cor, Tempo extra) com recordes próprios (`Profile` em players.ts). Chaves: `bopit.profiles` (lista) e `bopit.profile` (perfil ativo; vazio = sem perfil). No menu, um chip no canto ("🐼 Ana ▾" ou "👤 Quem joga? ▾") abre "Quem vai jogar?": escolher, criar e editar (✎). O editor tem nome, 16 bichos, 8 cores (com nome para o leitor de tela) e o Tempo extra; apagar fica dentro do editor, segurando 2 s. No placar da partida aparece quem joga.
+  - **Recordes:** Clássico e Ação passam a ser do perfil ativo. Sem perfil, valem os recordes de antes (`bopit.best`), que **não** passam para o primeiro perfil criado: ninguém perde recorde na atualização, e o recorde de um não vira o de outro. O recorde do Passa! continua do grupo.
+  - **Efeito para quem joga:** o Tempo extra do perfil passa a valer também no Clássico e no Ação. Um perfil com 🐢 Bastante ganha +2 batidas em todo comando (no começo, cerca de 3,5 s em vez de 2,1 s), o que ajuda criança pequena e idoso. Quem joga sem perfil não muda nada.
+  - **Passa!:** "Quem mais joga?" mostra os perfis salvos fora da lista; um toque inclui. A lista começa pela escalação da última partida (`bopit.passRoster`) ou, na primeira vez, pelo perfil ativo e outros salvos. Jogador novo vira perfil quando a partida começa. Os jogadores antigos do Passa! (`bopit.players`) viram perfis na primeira abertura; a chave antiga fica intacta, então voltar para a versão da `main` não perde nada.
+  - **Ficou para depois:** o "Quem vai jogar?" na primeira abertura vai com a primeira lição (2.7). Editar e apagar perfis saem do seletor e vão para a Área dos adultos no 2.9.
+  - `HoldButton` passou a engolir o clique de soltar o dedo depois de completar. Antes, esse clique caía no que surgia por baixo: no seletor, fechava o diálogo; no Sensores, apertaria um botão da tela nova. `useDialogLayer` (Dialog.tsx) virou o jeito padrão de abrir um diálogo com camada do Voltar.
+- Capturas: cenários `perfis` (criar, jogar com o chip no placar, editar, um toque não apaga, segurar apaga) e `passaPerfis` (Passa! com perfis salvos).
 
 ## Pendências que dependem do dono
 

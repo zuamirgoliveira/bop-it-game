@@ -1,6 +1,25 @@
 import { CSSProperties, ReactNode, useEffect, useRef, useState } from 'react';
 
 /**
+ * Descarta o clique que o navegador gera ao soltar o dedo. A ação já aconteceu com o dedo
+ * parado, e a tela mudou: sem isto, o clique cairia no que apareceu embaixo dele.
+ */
+function swallowReleaseClick() {
+  const stop = (e: Event) => {
+    e.stopPropagation();
+    e.preventDefault();
+  };
+  const released = () => {
+    window.removeEventListener('pointerup', released, true);
+    window.removeEventListener('pointercancel', released, true);
+    setTimeout(() => window.removeEventListener('click', stop, true), 400);
+  };
+  window.addEventListener('click', stop, true);
+  window.addEventListener('pointerup', released, true);
+  window.addEventListener('pointercancel', released, true);
+}
+
+/**
  * Botão que só age depois de segurado por `ms`. Protege o que é de adulto (ou técnico)
  * de um toque acidental da criança, sem pedir conta nem senha. A barra enche enquanto
  * se segura; soltar antes cancela. No teclado, segurar Enter ou Espaço.
@@ -27,7 +46,7 @@ export function HoldButton({
   };
   useEffect(() => cancel, []);
 
-  const begin = () => {
+  const begin = (byPointer: boolean) => {
     if (raf.current !== null) return;
     const start = performance.now();
     const tick = () => {
@@ -39,6 +58,7 @@ export function HoldButton({
       }
       raf.current = null;
       setProgress(0);
+      if (byPointer) swallowReleaseClick();
       onDone();
     };
     raf.current = requestAnimationFrame(tick);
@@ -51,14 +71,14 @@ export function HoldButton({
       style={{ '--hold': progress } as CSSProperties}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
-        begin();
+        begin(true);
       }}
       onPointerUp={cancel}
       onPointerCancel={cancel}
       onKeyDown={(e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
         e.preventDefault();
-        if (!e.repeat) begin();
+        if (!e.repeat) begin(false);
       }}
       onKeyUp={(e) => {
         if (e.key === 'Enter' || e.key === ' ') cancel();

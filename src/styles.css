@@ -166,6 +166,176 @@ select {
   font-size: 1.6rem;
 }
 
+/* perfil de quem joga: chip no alto do menu, à esquerda */
+.profile-chip {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  max-width: calc(50% - 2rem);
+  min-height: 3.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 1rem 0.3rem 0.3rem;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: var(--bg2);
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+.profile-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-avatar {
+  flex: none;
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: 1.6rem;
+}
+.profile-avatar.guest {
+  background: var(--bg);
+  border: 2px dashed var(--line);
+}
+/* "Quem vai jogar?" */
+.profiles-card {
+  width: min(30rem, 100%);
+  max-height: calc(100dvh - 2rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  text-align: left;
+}
+.profiles-card h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+.profile-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.6rem 0.6rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  overflow-y: auto;
+}
+.profile-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.profile-pick {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 3.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.3rem 1rem 0.3rem 0.4rem;
+  border-radius: 999px;
+  border: 3px solid var(--line);
+  background: var(--bg);
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-align: left;
+}
+.profile-pick.on {
+  border-color: var(--yellow);
+  background: #3a2766;
+}
+.profile-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-edit {
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  padding: 0;
+  font-size: 1.4rem;
+}
+/* criar ou editar perfil */
+/* .card limita a 30rem; o editor precisa de mais para as 8 cores caberem numa linha */
+.card.profile-editor {
+  width: min(36rem, 100%);
+  max-width: 36rem;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.25rem 1.5rem;
+  text-align: left;
+}
+.profile-editor h2 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1.4rem;
+}
+.editor-name {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1.1rem;
+  color: var(--muted);
+}
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 0.4rem;
+  padding-top: 0.5rem;
+}
+.avatar-grid button,
+.color-row button {
+  position: relative;
+  min-height: 3rem;
+  padding: 0;
+  border-radius: 0.9rem;
+  border: 2px solid var(--line);
+  background: var(--bg);
+  font-size: 1.6rem;
+}
+.avatar-grid button.on {
+  border-color: var(--yellow);
+  background: #3a2766;
+}
+.color-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.color-row button {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  border: 3px solid transparent;
+}
+.color-row button.on {
+  border-color: #fff;
+}
+.editor-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+}
+.editor-delete {
+  align-self: flex-start;
+}
+.editor-foot .big {
+  padding: 0.75rem 2rem;
+}
+
 /* modal de configurações */
 .settings-card {
   width: min(28rem, 100%);
@@ -221,6 +391,16 @@ select {
   font-size: 1rem;
   color: var(--muted);
   white-space: nowrap;
+}
+/* no botão vermelho (Apagar perfil), o "segure" fica claro e ao lado do texto */
+.btn-danger.hold {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.btn-danger .hold-hint {
+  color: #fff;
+  font-weight: 600;
 }
 .settings-tech {
   font-size: 1rem;
@@ -1162,7 +1342,7 @@ select {
 }
 .btn-danger {
   min-height: 3.5rem;
-  background: #c62828;
+  background-color: #c62828;
   color: #fff;
   border: none;
   border-radius: 999px;
@@ -1487,23 +1667,25 @@ select {
 }
 /* Tempo extra: grupo de botões com rótulo escrito; sem espaço, as opções
    descem juntas para baixo do rótulo (nunca uma sozinha) */
-.pass-help {
+.tempo {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   column-gap: 0.75rem;
   row-gap: 0.5rem;
+}
+.pass-player .tempo {
   padding-left: 2.4rem;
 }
-.pass-help-label {
+.tempo-label {
   font-size: 1rem;
   color: var(--muted);
 }
-.pass-help-opts {
+.tempo-opts {
   display: flex;
   gap: 0.5rem;
 }
-.pass-help button {
+.tempo button {
   position: relative;
   min-height: 3rem;
   padding: 0 1rem;
@@ -1513,7 +1695,7 @@ select {
   font-size: 1.05rem;
   font-weight: 700;
 }
-.pass-help button.on {
+.tempo button.on {
   border-color: var(--yellow);
   background: #3a2766;
 }
@@ -1522,8 +1704,28 @@ select {
   text-align: center;
   color: var(--muted);
 }
+/* outros perfis salvos: um toque põe na lista */
+.pass-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.pass-more-label {
+  color: var(--muted);
+  margin-right: 0.25rem;
+}
+.pass-more-chip {
+  min-height: 3rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  border: 3px solid;
+  background: var(--bg2);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
 @media (max-width: 700px) {
-  .pass-help {
+  .pass-player .tempo {
     padding-left: 0;
   }
 }

@@ -1,3 +1,5 @@
+import { activeProfile, setProfileBest } from './players';
+
 export interface Settings {
   muted: boolean;
   /** Ajuste fino de latência de áudio, em ms (positivo = som chega mais tarde). */
@@ -29,7 +31,16 @@ export function saveSettings(p: Partial<Settings>) {
   write('bopit.settings', cache);
 }
 
-export const getBest = (mode: string): number => read<Record<string, number>>('bopit.best', {})[mode] ?? 0;
+/**
+ * Recorde de um modo. Nos modos solo, é do perfil ativo; sem perfil, vale o recorde geral
+ * (o de antes dos perfis). No Passa!, é do grupo (acertos somados), nunca de um perfil.
+ */
+export function getBest(mode: string): number {
+  const p = mode === 'passa' ? null : activeProfile();
+  return p ? (p.best[mode] ?? 0) : (read<Record<string, number>>('bopit.best', {})[mode] ?? 0);
+}
 export function setBest(mode: string, score: number) {
+  const p = mode === 'passa' ? null : activeProfile();
+  if (p) return setProfileBest(p.id, mode, score);
   write('bopit.best', { ...read<Record<string, number>>('bopit.best', {}), [mode]: score });
 }

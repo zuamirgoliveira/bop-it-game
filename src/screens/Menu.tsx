@@ -1,9 +1,14 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Mode } from '../engine/runner';
 import { getBest } from '../engine/storage';
+import {
+  Profile, deleteProfile, getActiveId, loadProfiles, newProfile, setActiveId, upsertProfiles,
+} from '../engine/players';
 import { SettingsModal } from '../components/SettingsModal';
+import { ProfilePicker } from '../components/ProfilePicker';
+import { ProfileEditor } from '../components/ProfileEditor';
+import { useDialogLayer } from '../components/Dialog';
 import { Emoji } from '../components/a11y';
-import { Layer, openLayer } from '../back';
 
 export function Menu({
   onPlay,
@@ -18,31 +23,51 @@ export function Menu({
   onRecord: () => void;
   onTutorial: () => void;
 }) {
-  const [settings, setSettings] = useState(false);
-  // o diálogo fecha com o Voltar do Android
-  const modal = useRef<Layer | null>(null);
-  const openSettings = () => {
-    modal.current = openLayer(() => {
-      modal.current = null;
-      setSettings(false);
-      return 'close';
-    });
-    setSettings(true);
-  };
-  const closeSettings = () => {
-    modal.current?.close();
-    modal.current = null;
-    setSettings(false);
-  };
+  // diálogos (fecham com o Voltar do Android)
+  const settings = useDialogLayer<true>();
+  const picker = useDialogLayer<true>();
+  const editor = useDialogLayer<{ profile: Profile; isNew: boolean }>();
   /** Vai para outra tela: ela abre a camada dela antes de o diálogo fechar a sua. */
   const leaveTo = (go: () => void) => () => {
     go();
-    closeSettings();
+    settings.hide();
+  };
+
+  // perfil de quem joga nos modos solo (os recordes dos cards são dele)
+  const [profiles, setProfiles] = useState(loadProfiles);
+  const [activeId, setActive] = useState(getActiveId);
+  const me = profiles.find((p) => p.id === activeId) ?? null;
+  const pick = (id: string) => {
+    setActiveId(id);
+    setActive(id);
+    picker.hide();
+  };
+  const save = (p: Profile, isNew: boolean) => {
+    setProfiles(upsertProfiles([p]));
+    editor.hide();
+    if (isNew) pick(p.id); // perfil novo já entra jogando
+  };
+  const remove = (p: Profile) => {
+    deleteProfile(p.id);
+    setProfiles(loadProfiles());
+    setActive(getActiveId());
+    editor.hide();
   };
 
   return (
     <main className="menu">
-      <button className="tool-btn" onClick={openSettings} aria-label="Configurações">
+      <button
+        className="profile-chip"
+        onClick={() => picker.show(true)}
+        aria-label={me ? `Quem joga: ${me.name}. Trocar` : 'Quem joga? Escolher perfil'}
+      >
+        <span className={`profile-avatar ${me ? '' : 'guest'}`} style={me ? { background: me.color } : undefined}>
+          {me?.avatar ?? '👤'}
+        </span>
+        <span className="profile-chip-name">{me?.name ?? 'Quem joga?'}</span>
+        <span aria-hidden="true">▾</span>
+      </button>
+      <button className="tool-btn" onClick={() => settings.show(true)} aria-label="Configurações">
         🔧
       </button>
 
@@ -79,8 +104,28 @@ export function Menu({
         <Emoji>🎓</Emoji> Aprender os movimentos
       </button>
 
-      {settings && (
-        <SettingsModal onClose={closeSettings} onRecord={leaveTo(onRecord)} onSensors={leaveTo(onSensors)} />
+      {settings.value && (
+        <SettingsModal onClose={settings.hide} onRecord={leaveTo(onRecord)} onSensors={leaveTo(onSensors)} />
+      )}
+      {picker.value && (
+        <ProfilePicker
+          profiles={profiles}
+          activeId={activeId}
+          onPick={pick}
+          onEdit={(profile) => editor.show({ profile, isNew: false })}
+          onNew={() => editor.show({ profile: newProfile(profiles), isNew: true })}
+          onClose={picker.hide}
+        />
+      )}
+      {editor.value && (
+        <ProfileEditor
+          key={editor.value.profile.id}
+          profile={editor.value.profile}
+          isNew={editor.value.isNew}
+          onSave={(p) => save(p, editor.value!.isNew)}
+          onDelete={() => remove(editor.value!.profile)}
+          onCancel={editor.hide}
+        />
       )}
     </main>
   );

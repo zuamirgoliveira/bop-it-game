@@ -44,7 +44,7 @@ src/
     mic.ts                 # Grita!: medidor de volume do microfone
     voices.ts              # gravações de voz: processamento + IndexedDB
     storage.ts             # recordes e configurações no localStorage
-    players.ts             # jogadores do Passa! (nome, cor, avatar, ajuda) no localStorage
+    players.ts             # perfis (nome, cor, bicho, Tempo extra, recordes) e escalação do Passa!
     session.ts             # PassSession: vez, eliminação, melhor de 5 (2 jogadores)
     *.test.ts              # testes do motor
   components/
@@ -54,10 +54,13 @@ src/
     SettingsModal.tsx      # modal 🔧: som, atraso, gravar voz, sensores
     Dialog.tsx             # diálogo acessível: role, foco no botão principal, Tab preso
     HoldButton.tsx         # botão "segure 2 s": protege o que é de adulto ou técnico
+    ProfilePicker.tsx      # "Quem vai jogar?": escolher, criar e editar perfil
+    ProfileEditor.tsx      # editor de perfil: nome, bicho, cor, Tempo extra; apagar segurando
+    TempoExtra.tsx         # escolha do Tempo extra (🐢 Bastante · 🐇 Um pouco · Nenhum) e selo ✓
     a11y.tsx               # semântica das peças (pieceA11y, GESTURE) e Emoji decorativo
   screens/
-    Menu.tsx               # tela inicial: Clássico, Ação, Passa! + 🎓 Aprender + 🔧
-    PassSetupScreen.tsx    # Passa!: peças (Clássico/Ação) e jogadores
+    Menu.tsx               # tela inicial: chip de perfil, Clássico, Ação, Passa! + 🎓 Aprender + 🔧
+    PassSetupScreen.tsx    # Passa!: peças (Clássico/Ação) e jogadores (perfis salvos ou novos)
     GameScreen.tsx         # partida (HUD, comando, tabuleiro de peças, fim de jogo)
     TutorialScreen.tsx     # 🎓 Aprender: treina cada ação sem tempo nem erro
     RecordScreen.tsx       # grava a voz do jogador para cada comando
@@ -157,7 +160,12 @@ A gravação na tela [RecordScreen](src/screens/RecordScreen.tsx) captura **PCM 
 
 ### Persistência ([storage.ts](src/engine/storage.ts))
 
-`localStorage`: `bopit.settings` (`muted`, `latencyMs`), `bopit.best` (recorde por modo: `vox`, `beat`, `acao`, `passa`), `bopit.players` e `bopit.passSet` (últimos jogadores e peças do Passa!). Todo acesso fica em `try/catch`.
+`localStorage`, com todo acesso em `try/catch`:
+- `bopit.settings` (`muted`, `latencyMs`);
+- `bopit.profiles` (perfis, cada um com `best` por modo solo) e `bopit.profile` (id do perfil ativo; vazio = sem perfil), em [players.ts](src/engine/players.ts);
+- `bopit.best`: recordes de quem joga **sem perfil** (`vox`, `beat`, `acao`) e o recorde do grupo no Passa! (`passa`). `getBest`/`setBest` escolhem sozinhos entre o perfil ativo e esse registro;
+- `bopit.passRoster` (ids da última escalação do Passa!) e `bopit.passSet` (peças do Passa!);
+- `bopit.players`: jogadores do Passa! de antes dos perfis. Viram perfis na primeira leitura de `loadProfiles` e ficam intactos (voltar para uma versão antiga não perde nada).
 
 ## Modos de jogo
 
@@ -173,12 +181,13 @@ No modo Ação, só as ações **liberadas** são pedidas: as 3 clássicas desde
 ### Passa! (multijogador, um tablet)
 
 Especificação em [docs/modo-jogo.md](docs/modo-jogo.md). Resumo da implementação:
-- **`Game`** com `passEveryBeats: [24, 32]`: depois de N batidas de jogo (a contagem não conta), emite `pass` no próximo tempo 1 livre (`beatIndex % 4 === 0`) e pausa ali mesmo: a música para junto com a voz "Passa!" e o aviso na tela; o apito vem 0,45 s depois (`isPaused`, `pauseEnd`). **Sem a voz gravada**, a voz sintética do Android chega atrasada. `resume(t)` recomeça num compasso inteiro com contagem de 4, no mesmo BPM. `handoff()` pausa na hora (depois de um erro). `setTurnExtraBeats` soma a **ajuda** do jogador da vez ao prazo.
+- **`Game`** com `passEveryBeats: [24, 32]`: depois de N batidas de jogo (a contagem não conta), emite `pass` no próximo tempo 1 livre (`beatIndex % 4 === 0`) e pausa ali mesmo: a música para junto com a voz "Passa!" e o aviso na tela; o apito vem 0,45 s depois (`isPaused`, `pauseEnd`). **Sem a voz gravada**, a voz sintética do Android chega atrasada. `resume(t)` recomeça num compasso inteiro com contagem de 4, no mesmo BPM. `handoff()` pausa na hora (depois de um erro). `setTurnExtraBeats` soma a **ajuda** do jogador da vez ao prazo (nos modos solo, a do perfil ativo, em `runner.start`).
 - **`PassSession`**: 3–4 jogadores = eliminação direta; 2 jogadores = melhor de 5 (`ROUNDS_TO_WIN`), a rodada seguinte começa com o outro jogador (nunca com quem errou) (rodada nova = `Game` novo, 85 BPM).
 - **`Runner`**: `startPass(players, set)` (dentro do toque), `resume()` (botão "Pronto!", que só aceita toque `READY_DELAY_MS` depois e após o fim do compasso), `restart()`. Status `passing` com `snap.pass` (`PassView`). Sensores desarmados durante a passagem.
-- **Tempo extra** (na tela; no código, `Help`/"ajuda"; no documento, "handicap"): 🐢 Bastante (+2 batidas), 🐇 Um pouco (+1), Nenhum (0), sempre nessa ordem (`HELP_ORDER`).
+- **Tempo extra** (na tela; no código, `Help`/"ajuda"; no documento, "handicap"): 🐢 Bastante (+2 batidas), 🐇 Um pouco (+1), Nenhum (0), sempre nessa ordem (`HELP_ORDER`). É do perfil: vale na vez da pessoa no Passa! e em todos os comandos nos modos solo.
 - **Voz "Passa!"**: chave `pass` no IndexedDB (`VoiceKey`); aparece na tela de gravação. Apito em `AudioEngine.pass`.
-- Recorde `passa` = acertos somados da partida.
+- **Jogadores são perfis:** a lista começa pela última escalação; "Quem mais joga?" inclui perfis salvos com um toque; jogador novo vira perfil quando a partida começa.
+- Recorde `passa` = acertos somados da partida (do grupo, não do perfil).
 
 Os outros modos multijogador (Revezamento, Cooperativo, Duelo) seguem só especificados.
 
@@ -222,7 +231,7 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
 
 ## Interface
 
-- **Fluxo das telas:** Menu → (Clássico | Ação; Beat oculto) → GameScreen; Menu → Passa! → PassSetupScreen → GameScreen (passagem e pódio são sobreposições); Menu → 🎓 Aprender; Menu → 🔧 modal → Gravar voz / Sensores (este só segurando 2 s, `HoldButton`). O fim de jogo leva ao Aprender já na peça que falhou ("Treinar").
+- **Fluxo das telas:** Menu → chip de perfil → "Quem vai jogar?" (escolher, criar, editar); Menu → (Clássico | Ação; Beat oculto) → GameScreen; Menu → Passa! → PassSetupScreen → GameScreen (passagem e pódio são sobreposições); Menu → 🎓 Aprender; Menu → 🔧 modal → Gravar voz / Sensores (este só segurando 2 s, `HoldButton`). O fim de jogo leva ao Aprender já na peça que falhou ("Treinar").
 - **Voltar do Android** ([back.ts](src/back.ts)): cada tela fora do menu e cada diálogo abre uma camada (`openLayer`). Na partida, o Voltar pausa (e, pausada, continua); nas outras telas, volta ao menu; num diálogo, fecha. Abra e feche camadas nos toques, nunca em efeitos (o StrictMode os repete).
 - A área de jogo usa `touch-action: none` e `user-select: none`, para arrastar uma peça não rolar a página.
 - **Leitor de tela e teclado:** cada peça é um botão com o nome do comando e o gesto como descrição; Enter e Espaço fazem o gesto inteiro. O comando é anunciado numa região `aria-live` (a área visual do comando fica `aria-hidden`), e o placar a cada 5 pontos. Sobreposições usam `<Dialog>`, com `data-autofocus` no botão principal. Emoji ao lado de texto vai em `<Emoji>` (o leitor de tela não lê). Foco visível: anel amarelo de 4 px (`--focus`).

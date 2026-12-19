@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { PieceSet } from '../engine/runner';
 import {
-  AVATARS, HELP, HELP_ORDER, MAX_PLAYERS, MIN_PLAYERS, Player, loadPlayers, newPlayer, savePlayers,
+  AVATARS, MAX_PLAYERS, MIN_PLAYERS, NAME_MAX, Player, activeProfile, loadProfiles, loadRoster, newProfile, saveRoster,
+  upsertProfiles,
 } from '../engine/players';
 import { Emoji } from '../components/a11y';
+import { Check, TempoExtra } from '../components/TempoExtra';
 
 const SET_KEY = 'bopit.passSet';
 function loadSet(): PieceSet {
@@ -14,7 +16,28 @@ function loadSet(): PieceSet {
   }
 }
 
-/** Passa!: escolher as peças e quem vai jogar (a ordem da lista é a ordem da vez). */
+/**
+ * Quem jogou da última vez. Na primeira, o perfil ativo e os outros salvos; se ainda
+ * faltar gente, jogadores novos (viram perfis ao começar).
+ */
+function initialPlayers(): Player[] {
+  const list: Player[] = loadRoster();
+  const saved = loadProfiles();
+  if (!list.length) {
+    const me = activeProfile();
+    for (const p of me ? [me, ...saved.filter((x) => x.id !== me.id)] : saved) {
+      if (list.length >= MIN_PLAYERS) break;
+      list.push(p);
+    }
+  }
+  while (list.length < MIN_PLAYERS) list.push(newProfile([...saved, ...list]));
+  return list;
+}
+
+/**
+ * Passa!: escolher as peças e quem vai jogar (a ordem da lista é a ordem da vez).
+ * Os jogadores são perfis: os salvos entram com um toque, e os novos são salvos ao começar.
+ */
 export function PassSetupScreen({
   onStart,
   onExit,
@@ -22,8 +45,18 @@ export function PassSetupScreen({
   onStart: (players: Player[], set: PieceSet) => void;
   onExit: () => void;
 }) {
-  const [players, setPlayers] = useState<Player[]>(loadPlayers);
+  const [players, setPlayers] = useState<Player[]>(initialPlayers);
   const [set, setSet] = useState<PieceSet>(loadSet);
+  const [saved] = useState(loadProfiles);
+  /** Perfis salvos que ainda não estão na lista. */
+  const others = saved.filter((s) => !players.some((p) => p.id === s.id));
+  const full = players.length >= MAX_PLAYERS;
+  const list = useRef<HTMLOListElement>(null);
+  /** Põe alguém no fim da lista e rola até ele, para se ver que entrou. */
+  const add = (p: Player) => {
+    setPlayers((ps) => [...ps, p]);
+    requestAnimationFrame(() => list.current?.lastElementChild?.scrollIntoView({ block: 'nearest' }));
+  };
 
   const update = (id: string, p: Partial<Player>) =>
     setPlayers((ps) => ps.map((x) => (x.id === id ? { ...x, ...p } : x)));
@@ -44,7 +77,9 @@ export function PassSetupScreen({
 
   const start = () => {
     const clean = players.map((p, i) => ({ ...p, name: p.name.trim() || `Jogador ${i + 1}` }));
-    savePlayers(clean);
+    // os jogadores viram (ou atualizam) perfis, e a escalação fica para a próxima vez
+    upsertProfiles(clean);
+    saveRoster(clean.map((p) => p.id));
     try {
       localStorage.setItem(SET_KEY, set);
     } catch {
@@ -78,7 +113,19 @@ export function PassSetupScreen({
           </button>
         </section>
 
-        <ol className="pass-players">
+        {/* perfis salvos: entram na lista com um toque, sem redigitar o nome */}
+        {others.length > 0 && !full && (
+          <section className="pass-more" aria-label="Outros jogadores salvos">
+            <span className="pass-more-label">Quem mais joga?</span>
+            {others.map((o) => (
+              <button key={o.id} className="pass-more-chip" style={{ borderColor: o.color }} onClick={() => add(o)}>
+                <Emoji>{o.avatar}</Emoji> {o.name}
+              </button>
+            ))}
+          </section>
+        )}
+
+        <ol className="pass-players" ref={list}>
           {players.map((p, i) => (
             <li key={p.id} className="pass-player" style={{ borderColor: p.color }}>
               <div className="pass-row">
@@ -90,7 +137,7 @@ export function PassSetupScreen({
                 <input
                   className="pass-name"
                   value={p.name}
-                  maxLength={12}
+                  maxLength={NAME_MAX}
                   onChange={(e) => update(p.id, { name: e.target.value })}
                   aria-label={`Nome do jogador ${i + 1}`}
                 />
@@ -105,23 +152,11 @@ export function PassSetupScreen({
                   </button>
                 )}
               </div>
-              <div className="pass-help" role="group" aria-label={`Tempo extra de ${p.name}`}>
-                <span className="pass-help-label" aria-hidden="true">
-                  Tempo extra
-                </span>
-                <div className="pass-help-opts">
-                  {HELP_ORDER.map((h) => (
-                    <button key={h} className={p.help === h ? 'on' : ''} aria-pressed={p.help === h}
-                      onClick={() => update(p.id, { help: h })}>
-                      {p.help === h && <Check />}
-                      {HELP[h].icon && <Emoji>{HELP[h].icon}</Emoji>} {HELP[h].label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <TempoExtra value={p.help} who={p.name} onChange={(help) => update(p.id, { help })} />
             </li>
           ))}
         </ol>
+
 
         <p className="pass-legend">
           Tempo extra dá mais batidas para cada comando: <Emoji>🐢</Emoji> Bastante, +2 · <Emoji>🐇</Emoji> Um pouco, +1
@@ -129,9 +164,9 @@ export function PassSetupScreen({
       </div>
 
       <footer className="pass-foot">
-        {players.length < MAX_PLAYERS && (
-          <button className="chip pass-add" onClick={() => setPlayers((ps) => [...ps, newPlayer(ps.length, ps)])}>
-            <Emoji>＋</Emoji> Jogador
+        {!full && (
+          <button className="chip pass-add" onClick={() => add(newProfile([...saved, ...players]))}>
+            <Emoji>＋</Emoji> Novo jogador
           </button>
         )}
         <button className="big" onClick={start}>
@@ -139,14 +174,5 @@ export function PassSetupScreen({
         </button>
       </footer>
     </main>
-  );
-}
-
-/** Marca da opção escolhida: além da cor, um ✓ (quem não distingue cores também vê). */
-function Check() {
-  return (
-    <span className="check" aria-hidden="true">
-      ✓
-    </span>
   );
 }

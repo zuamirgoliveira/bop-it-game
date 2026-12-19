@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ACTIONS, ALL_ACTIONS, Action, CLASSIC_POOL, UNLOCK_EVERY } from '../engine/actions';
 import { FAIL_REVEAL_MS, PassView, Snapshot, runner } from '../engine/runner';
-import type { Player } from '../engine/players';
+import { Player, activeProfile } from '../engine/players';
 import { BopButton, PullLever, TwistKnob } from '../components/Pieces';
 import {
   FlickPad, GolfClub, HammerNail, MotionCard, SelfieCamera, SingMic,
@@ -91,6 +91,9 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
   // Passa!: durante a revelação, o chip mostra quem errou (o snapshot já aponta o próximo)
   const turnId = failing && !revealed && s.pass?.loser ? s.pass.loser : s.pass?.current;
   const turn = s.pass?.players.find((p) => p.id === turnId);
+  // modos solo: o perfil de quem joga (o recorde do alto é dele); não muda durante a partida
+  const [me] = useState(activeProfile);
+  const chip = turn ?? (s.pass ? null : me);
   const failCls = (a: Action) =>
     !failing
       ? ''
@@ -105,10 +108,10 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
         <button className="btn2 pause-btn" onClick={() => runner.pause()}>
           <Emoji>⏸</Emoji> Pausar
         </button>
-        {turn ? (
-          <div className="turn" style={{ background: turn.color }}>
-            <span className="sr-only">Vez de </span>
-            <Emoji>{turn.avatar}</Emoji> {turn.name}
+        {chip ? (
+          <div className="turn" style={{ background: chip.color }}>
+            <span className="sr-only">{turn ? 'Vez de ' : 'Jogando: '}</span>
+            <Emoji>{chip.avatar}</Emoji> {chip.name}
           </div>
         ) : null}
         <div className={`score ${hitOn ? `bump-${s.hitId % 2}` : ''}`}>

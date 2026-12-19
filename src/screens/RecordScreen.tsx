@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ACTIONS, VOICE_KEYS, VoiceKey, voiceWord } from '../engine/actions';
 import { runner } from '../engine/runner';
 import { deleteVoice, getVoice, processRecording, saveVoice, toBuffer } from '../engine/voices';
-import { Layer, openLayer } from '../back';
-import { Dialog } from '../components/Dialog';
+import { Dialog, useDialogLayer } from '../components/Dialog';
 import { Emoji } from '../components/a11y';
 
 const MAX_MS = 2000;
@@ -101,21 +100,10 @@ export function RecordScreen({ onExit }: { onExit: () => void }) {
   }
 
   // apagar pede confirmação (o Voltar do Android cancela)
-  const [confirm, setConfirm] = useState<VoiceKey | null>(null);
-  const confirmLayer = useRef<Layer | null>(null);
-  const askRemove = (action: VoiceKey) => {
-    confirmLayer.current = openLayer(() => {
-      confirmLayer.current = null;
-      setConfirm(null);
-      return 'close';
-    });
-    setConfirm(action);
-  };
-  const closeConfirm = () => {
-    confirmLayer.current?.close();
-    confirmLayer.current = null;
-    setConfirm(null);
-  };
+  const ask = useDialogLayer<VoiceKey>();
+  const confirm = ask.value;
+  const askRemove = ask.show;
+  const closeConfirm = ask.hide;
 
   return (
     <main className="record-screen">

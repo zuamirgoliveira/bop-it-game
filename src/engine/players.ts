@@ -1,6 +1,7 @@
 /**
- * Jogadores dos modos multijogador (por enquanto, só o Passa!).
- * Os últimos usados ficam no localStorage para não precisar digitar toda vez.
+ * Jogadores e perfis. Um perfil é um jogador salvo (nome, bicho, cor, tempo extra) com
+ * recordes próprios: vale para todos os modos, e o Passa! escolhe entre os perfis.
+ * Tudo fica no localStorage, sempre dentro de try/catch.
  */
 
 /** Tempo extra (no código, "ajuda"; no documento, handicap): prazo a mais em todos os comandos da vez do jogador. */
@@ -16,10 +17,29 @@ export interface Player {
   help: Help;
 }
 
-export const AVATARS = ['🦁', '🐸', '🐼', '🦊', '🐯', '🐵', '🐰', '🐶'];
-export const COLORS = ['#ff9f1c', '#2ec4b6', '#e71d36', '#9b5de5'];
+/** Perfil salvo: um jogador com recordes próprios. */
+export interface Profile extends Player {
+  /** Recorde por modo solo ("vox", "acao", "beat"). O do Passa! é do grupo, não do perfil. */
+  best: Record<string, number>;
+}
+
+export const AVATARS = ['🦁', '🐸', '🐼', '🦊', '🐯', '🐵', '🐰', '🐶', '🐱', '🐨', '🐷', '🐮', '🐙', '🦄', '🐧', '🐻'];
+/** Cores claras o bastante para a tinta escura do chip da vez (≥ 3:1). */
+export const COLORS = ['#ff9f1c', '#2ec4b6', '#e71d36', '#9b5de5', '#3a86ff', '#8ac926', '#ff6fb5', '#4cc9f0'];
+/** Nome de cada cor, para o leitor de tela. */
+export const COLOR_NAMES: Record<string, string> = {
+  '#ff9f1c': 'laranja',
+  '#2ec4b6': 'verde-água',
+  '#e71d36': 'vermelho',
+  '#9b5de5': 'roxo',
+  '#3a86ff': 'azul',
+  '#8ac926': 'verde',
+  '#ff6fb5': 'rosa',
+  '#4cc9f0': 'azul-claro',
+};
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 4;
+export const NAME_MAX = 12;
 
 /** Rótulos de "Tempo extra". Sem ⚡ no "Nenhum", para não confundir com o modo Ação. */
 export const HELP: Record<Help, { label: string; icon: string; extraBeats: number }> = {
@@ -30,29 +50,116 @@ export const HELP: Record<Help, { label: string; icon: string; extraBeats: numbe
 /** Ordem na tela, igual em todo lugar: do mais tempo para o nenhum. */
 export const HELP_ORDER: Help[] = ['muita', 'pouca', 'nenhuma'];
 
-export function newPlayer(index: number, taken: Player[] = []): Player {
-  const avatar = AVATARS.find((a) => !taken.some((p) => p.avatar === a)) ?? AVATARS[index % AVATARS.length];
-  const color = COLORS.find((c) => !taken.some((p) => p.color === c)) ?? COLORS[index % COLORS.length];
-  return { id: `p${Date.now().toString(36)}${index}`, name: `Jogador ${index + 1}`, avatar, color, help: 'nenhuma' };
+// ---------- armazenamento ----------
+
+/** Chave-valor: o localStorage (nos testes, um mapa em memória). */
+export interface KV {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
 }
+const ls = (): KV | null => (typeof localStorage === 'undefined' ? null : localStorage);
 
-const KEY = 'bopit.players';
-
-export function loadPlayers(): Player[] {
+function readJSON<T>(kv: KV | null, key: string): T | null {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    if (Array.isArray(v) && v.length >= MIN_PLAYERS) return v.slice(0, MAX_PLAYERS);
+    const v = kv?.getItem(key);
+    return v ? (JSON.parse(v) as T) : null;
   } catch {
-    /* armazenamento indisponível ou corrompido */
+    return null; // armazenamento indisponível ou corrompido
   }
-  const a = newPlayer(0);
-  return [a, newPlayer(1, [a])];
 }
-
-export function savePlayers(players: Player[]) {
+function writeJSON(kv: KV | null, key: string, v: unknown) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(players));
+    kv?.setItem(key, JSON.stringify(v));
   } catch {
     /* armazenamento indisponível */
   }
 }
+
+const PROFILES = 'bopit.profiles';
+const ACTIVE = 'bopit.profile';
+const ROSTER = 'bopit.passRoster';
+/** Antes dos perfis: os últimos jogadores do Passa!. Viram perfis na primeira leitura. */
+const LEGACY_PLAYERS = 'bopit.players';
+
+const isPlayer = (p: unknown): p is Player =>
+  !!p && typeof (p as Player).id === 'string' && typeof (p as Player).name === 'string';
+
+/** Todos os perfis salvos. Na primeira vez, os jogadores do Passa! viram perfis (ninguém se perde). */
+export function loadProfiles(kv = ls()): Profile[] {
+  const saved = readJSON<Profile[]>(kv, PROFILES);
+  if (Array.isArray(saved)) return saved.filter(isPlayer).map((p) => ({ ...p, best: p.best ?? {} }));
+  const legacy = readJSON<Player[]>(kv, LEGACY_PLAYERS);
+  const migrated: Profile[] = Array.isArray(legacy) ? legacy.filter(isPlayer).map((p) => ({ ...p, best: {} })) : [];
+  writeJSON(kv, PROFILES, migrated);
+  if (migrated.length) writeJSON(kv, ROSTER, migrated.map((p) => p.id));
+  return migrated;
+}
+
+export const saveProfiles = (list: Profile[], kv = ls()) => writeJSON(kv, PROFILES, list);
+
+/** Perfil ativo nos modos solo ('' = sem perfil). */
+export function getActiveId(kv = ls()): string {
+  try {
+    return kv?.getItem(ACTIVE) ?? '';
+  } catch {
+    return '';
+  }
+}
+export function setActiveId(id: string, kv = ls()) {
+  try {
+    kv?.setItem(ACTIVE, id);
+  } catch {
+    /* armazenamento indisponível */
+  }
+}
+export function activeProfile(kv = ls()): Profile | null {
+  const id = getActiveId(kv);
+  return (id && loadProfiles(kv).find((p) => p.id === id)) || null;
+}
+
+/** Perfil novo (ainda não salvo), com bicho, cor e nome que ninguém em `taken` usa, se houver. */
+export function newProfile(taken: Player[]): Profile {
+  const avatar = AVATARS.find((a) => !taken.some((p) => p.avatar === a)) ?? AVATARS[taken.length % AVATARS.length];
+  const color = COLORS.find((c) => !taken.some((p) => p.color === c)) ?? COLORS[taken.length % COLORS.length];
+  let n = 1;
+  while (taken.some((p) => p.name === `Jogador ${n}`)) n++;
+  const id = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  return { id, name: `Jogador ${n}`, avatar, color, help: 'nenhuma', best: {} };
+}
+
+/** Salva jogadores como perfis: atualiza os que existem (mantendo os recordes) e cria os novos. */
+export function upsertProfiles(players: Player[], kv = ls()): Profile[] {
+  const list = loadProfiles(kv);
+  for (const { id, name, avatar, color, help } of players) {
+    const i = list.findIndex((x) => x.id === id);
+    if (i >= 0) list[i] = { ...list[i], name, avatar, color, help };
+    else list.push({ id, name, avatar, color, help, best: {} });
+  }
+  saveProfiles(list, kv);
+  return list;
+}
+
+/** Apaga um perfil (e o tira do Passa! e do perfil ativo). */
+export function deleteProfile(id: string, kv = ls()) {
+  saveProfiles(loadProfiles(kv).filter((p) => p.id !== id), kv);
+  if (getActiveId(kv) === id) setActiveId('', kv);
+  saveRoster(rosterIds(kv).filter((x) => x !== id), kv);
+}
+
+export function setProfileBest(id: string, mode: string, score: number, kv = ls()) {
+  saveProfiles(loadProfiles(kv).map((p) => (p.id === id ? { ...p, best: { ...p.best, [mode]: score } } : p)), kv);
+}
+
+function rosterIds(kv: KV | null): string[] {
+  const v = readJSON<string[]>(kv, ROSTER);
+  return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
+}
+/** Passa!: quem jogou da última vez, na ordem da vez. */
+export function loadRoster(kv = ls()): Profile[] {
+  const all = loadProfiles(kv);
+  return rosterIds(kv)
+    .map((id) => all.find((p) => p.id === id))
+    .filter((p): p is Profile => !!p)
+    .slice(0, MAX_PLAYERS);
+}
+export const saveRoster = (ids: string[], kv = ls()) => writeJSON(kv, ROSTER, ids);
