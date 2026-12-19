@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 2.6 feito. Próximo: item 2.7 (Aprender como trilha: grupos, estrelas, "Próxima", minidesafio, instrução falada, seção 7.2 da proposta; junto, o "Quem vai jogar?" na primeira abertura, que ficou do 2.1).
+Item 2.7 em andamento, em 3 partes. Parte 1 feita: trilha em grupos, estrelas, "Próxima", instrução falada e lições de sensor com dica de segurança e troca por toque. Próximo: parte 2, o minidesafio no fim de cada grupo (5 comandos a 60 BPM, sem erro); depois, a parte 3, a primeira abertura ("Quem vai jogar?" e a primeira lição, que ficou do 2.1).
 
 ## Itens
 
@@ -61,7 +61,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 2.4 | Escolher peças, modo um toque, sensores por toque, ordem fixa | feito |
 | 2.5 | Batida visível contínua e barra de prazo opcional | feito |
 | 2.6 | Mão animada no 1º pedido de cada peça; setas e progresso em todas | feito |
-| 2.7 | Aprender como trilha: grupos, estrelas, "Próxima", minidesafio, instrução falada | pendente |
+| 2.7 | Aprender como trilha: grupos, estrelas, "Próxima", minidesafio, instrução falada | em andamento |
 | 2.8 | Volumes separados, som suave, velocidade da voz sintética | pendente |
 | 2.9 | Área dos adultos, calibração do atraso por toque, gravação em sequência, nomes falados | pendente |
 | 2.10 | Pré-permissão do microfone | pendente |
@@ -156,6 +156,15 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Gira! medido no centro do disco:** o ângulo era medido em volta do centro da peça inteira, que inclui o rótulo embaixo (uns 18 px abaixo do centro do disco). Agora é em volta do centro do disco, e o cabo branco acompanha o dedo exatamente. O limite continua 40°. **Efeito para quem joga:** girar perto da borda de cima conta o ângulo de verdade (antes contava um pouco menos) e perto da borda de baixo, um pouco menos do que antes. Quem gira em volta do disco, como a mão mostra, sente o mesmo ou um pouco mais fácil.
   - **Efeito para quem joga:** quem nunca passou pelo Aprender vê o que fazer na primeira vez que a peça aparece, com um pouco mais de tempo, em vez de perder por tempo sem entender (criança pequena, quem não lê, idoso). As setas fixas e o progresso mostram a quem faz "quase" que precisa de mais. Para quem já joga hoje (sem perfil), a mão aparece uma vez em cada peça, até o primeiro acerto dela.
 - Capturas: cenário `maos`, deitado e em pé: mão no 1º Bate!, Gira! e Puxa!, que some ao encostar; anel do Gira! e trilho do Puxa! pela metade; as três ficam guardadas e o Bate! seguinte vem sem a mão; no Aprender, a mão no Martela! até o toque. O `pecas` confere que, no modo um toque, a mão do Gira! só toca.
+- 2.7, parte 1: o Aprender vira uma trilha.
+  - **Lições em grupos, todas na tela:** as 15 lições aparecem de uma vez, sem a rolagem lateral de antes: numa coluna à esquerda com o tablet deitado, em cima com ele em pé. Grupos: Clássico (Bate!, Gira!, Puxa!), Tocar (Selfie!, Estoura!, Martela!, Canta!), Arrastar (Peteleco!, Tacada!, Limpa!), Mexer o tablet (Bebe!, Nina!, Atende!, Serra!) e Voz (Grita!).
+  - **Decisão para validar:** a proposta (7.2) agrupa só pelo gesto, com o Bate! em Tocar e o Gira! e o Puxa! em Arrastar. Aqui as 3 peças do Clássico vêm primeiro, num grupo próprio: o mapa de telas (7.1) começa por uma lição com Bate!, Gira! e Puxa!, e é com elas que se começa a jogar. Assim, o minidesafio desse grupo (parte 2) vira um Clássico em miniatura. As peças extras continuam agrupadas pelo gesto.
+  - **Estrelas:** 3 acertos na lição dão uma ⭐, com fanfarra. Três pontos mostram os acertos (●●○). O chip ganha a ⭐ e o "Próxima ▶" fica verde. As estrelas são do perfil (`Profile.stars`; sem perfil, `bopit.stars`) e aparecem no Aprender ("⭐ 1 de 15") e no botão do menu, este só depois da primeira. Repetir uma lição com ⭐ treina de novo, sem perder a estrela.
+  - **Próxima ▶** segue a ordem da trilha e já toca o comando da lição seguinte. Antes da ⭐, o botão fica discreto, mas funciona: ninguém fica preso numa lição que não consegue fazer.
+  - **🔊 Ouvir** lê a palavra e a instrução com a voz sintética (`AudioEngine.say`), e não só o comando. Ao escolher uma lição, o comando continua tocando com a voz gravada, se houver. Com o som desligado, não fala.
+  - **Lições de sensor:** dica de segurança em amarelo ("Segure o tablet com as duas mãos", "Faça sentado e segure firme", "Grite perto do tablet, sem encostar a boca"). Com perfil ativo, "Não dá agora? Trocar por toque" liga o "sem mexer o tablet" do perfil, o mesmo ajuste de "Peças e gestos" (2.4): o cartão vira botão, aqui e na partida. Sem perfil, não há onde guardar a troca, e o botão não aparece. Para um perfil que já joga sem mexer o tablet, o cartão é botão desde o início, sem ligar sensor nem pedir o microfone.
+  - **Efeito para quem joga:** a pessoa vê todas as lições, sabe quanto já fez e tem sempre um próximo passo. Quem não lê (criança pequena, idoso com pouca leitura ou visão) ouve a instrução inteira. Quem não pode mexer o tablet (tablet preso num suporte, tremor, cadeira de rodas, idoso com pouca firmeza) troca as lições de sensor por toque sem precisar de um adulto nos ajustes.
+- Capturas: cenário `aprender`, deitado e em pé: as 15 lições e a lição cabem na tela; 3 toques no Bate! dão a ⭐, que fica guardada; "Próxima" leva ao Gira!; o Bebe! mostra a dica de segurança; o menu mostra "⭐ 1 de 15". Cenário `aprenderPerfil`: "Trocar por toque" muda o perfil, o cartão vira botão e a ⭐ fica no perfil.
 
 ## Pendências que dependem do dono
 

@@ -64,10 +64,10 @@ src/
     a11y.tsx               # semântica das peças (pieceA11y, GESTURE) e Emoji decorativo
     GestureHint.tsx        # mão animada que faz o gesto da peça (peça que a pessoa ainda não sabe; Aprender)
   screens/
-    Menu.tsx               # tela inicial: chip de perfil, Clássico, Ação, Passa! + 🎓 Aprender + 🔧
+    Menu.tsx               # tela inicial: chip de perfil, Clássico, Ação, Passa! + 🎓 Aprender (⭐ N de 15) + 🔧
     PassSetupScreen.tsx    # Passa!: peças (Clássico/Ação) e jogadores (perfis salvos ou novos)
     GameScreen.tsx         # partida (HUD, comando, tabuleiro de peças, fim de jogo)
-    TutorialScreen.tsx     # 🎓 Aprender: treina cada ação sem tempo nem erro
+    TutorialScreen.tsx     # 🎓 Aprender: trilha de lições em grupos, ⭐ a cada 3 acertos, sem tempo nem erro
     RecordScreen.tsx       # grava a voz do jogador para cada comando
     SensorsScreen.tsx      # diagnóstico ao vivo dos sensores + gravação de traços JSON
 docs/modo-jogo.md          # especificação dos 4 modos multijogador (ainda não implementados)
@@ -145,6 +145,7 @@ Singleton exportado como `runner`. Responsabilidades:
 - `actionSfx(ação, t)`: um som característico por peça (baque, catraca, mola, obturador, balão…). Serve de comando no modo Beat e de confirmação no acerto.
 - `fail`, `speedup`, `fanfare` (novo recorde).
 - `voice(ação, t)`: usa a gravação do jogador (`voices[ação]`, um `AudioBuffer`, cravada no tempo). Sem gravação, cai na voz sintética do Android (`speechSynthesis`), que tem atraso.
+- `say(texto)`: lê um texto com a voz sintética, fora do ritmo (o 🔊 do Aprender lê a instrução da lição).
 
 ### Gestos por sensor ([motion.ts](src/engine/motion.ts)) e microfone ([mic.ts](src/engine/mic.ts))
 
@@ -172,8 +173,8 @@ A gravação na tela [RecordScreen](src/screens/RecordScreen.tsx) captura **PCM 
 
 `localStorage`, com todo acesso em `try/catch`:
 - `bopit.settings` (`muted`, `latencyMs`);
-- `bopit.profiles` (perfis, cada um com `best` por modo solo, `tune`, os ajustes, e `learned`, as peças que já acertou; sem `tune` = Normal) e `bopit.profile` (id do perfil ativo; vazio = sem perfil), em [players.ts](src/engine/players.ts);
-- `bopit.learned`: peças que quem joga **sem perfil** já acertou;
+- `bopit.profiles` (perfis, cada um com `best` por modo solo, `tune`, os ajustes, `learned`, as peças que já acertou, e `stars`, as lições do Aprender com ⭐; sem `tune` = Normal) e `bopit.profile` (id do perfil ativo; vazio = sem perfil), em [players.ts](src/engine/players.ts);
+- `bopit.learned` e `bopit.stars`: peças que quem joga **sem perfil** já acertou e lições em que ganhou ⭐;
 - `bopit.best`: recordes de quem joga **sem perfil** (`vox`, `beat`, `acao`) e o recorde do grupo no Passa! (`passa`). `getBest`/`setBest` escolhem sozinhos entre o perfil ativo e esse registro;
 - `bopit.passRoster` (ids da última escalação do Passa!) e `bopit.passSet` (peças do Passa!);
 - `bopit.players`: jogadores do Passa! de antes dos perfis. Viram perfis na primeira leitura de `loadProfiles` e ficam intactos (voltar para uma versão antiga não perde nada).
@@ -236,7 +237,7 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
    - dê retorno visual a cada etapa do gesto, e uma dica fixa de direção ou de contagem (`.gesture-badge`: ↻, ←, 2×);
    - ponha `<GestureHint action={id} show={demo} />` no elemento do gesto (a ponta do dedo fica no centro dele; ajuste o ponto no CSS) e escolha o movimento da mão em `KIND` ([GestureHint.tsx](src/components/GestureHint.tsx));
    - no elemento do gesto, espalhe `{...pieceA11y(id, onAct)}` e ponha `<GestureDesc action={id} />`; escreva o gesto em `GESTURE` ([a11y.tsx](src/components/a11y.tsx)). Enter e Espaço fazem o gesto inteiro.
-4. **Ligar a peça** no `switch` de [GameScreen.tsx](src/screens/GameScreen.tsx) **e** no de [TutorialScreen.tsx](src/screens/TutorialScreen.tsx), e escrever a instrução em `HOWTO` na tela Aprender.
+4. **Ligar a peça** no `switch` de [GameScreen.tsx](src/screens/GameScreen.tsx) **e** no de [TutorialScreen.tsx](src/screens/TutorialScreen.tsx). Na tela Aprender, escrever a instrução em `HOWTO`, pôr a ação num grupo de `LESSON_GROUPS` (a grade do Aprender cabe na tela com até 4 lições por grupo) e, se for de sensor, a dica de segurança em `SAFETY`.
 5. **Se for de sensor:** criar o detector em `motion.ts` (ou `mic.ts`), registrá-lo em `createDetector` / `isMotion` e dar prazo extra em `KIDS_CONFIG.extraBeats`.
 6. **Estilos** em `styles.css`: `.cmd-<id>` (cor do comando) e o tamanho da peça dentro de `.board.all`.
 7. **Testes:** detectores ganham casos com movimentos simulados em `motion.test.ts`. Se mudar a ordem dos níveis, atualize as expectativas de `actionModePool` em `game.test.ts`.
@@ -244,6 +245,7 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
 ## Interface
 
 - **Fluxo das telas:** Menu → chip de perfil → "Quem vai jogar?" (escolher, criar, editar); Menu → (Clássico | Ação; Beat oculto) → GameScreen; Menu → Passa! → PassSetupScreen → GameScreen (passagem e pódio são sobreposições); Menu → 🎓 Aprender; Menu → 🔧 modal → Gravar voz / Sensores (este só segurando 2 s, `HoldButton`). O fim de jogo leva ao Aprender já na peça que falhou ("Treinar").
+- **Aprender** ([TutorialScreen.tsx](src/screens/TutorialScreen.tsx)): trilha de 15 lições em 5 grupos (`LESSON_GROUPS`: Clássico, Tocar, Arrastar, Mexer o tablet, Voz), todas na tela, sem rolagem. Cada lição tem a instrução escrita e falada (🔊), a mão animada até a primeira tentativa, 3 acertos = ⭐ (guardada no perfil) e "Próxima ▶". Nas lições de sensor, uma dica de segurança e, com perfil, "Não dá agora? Trocar por toque", que liga o "sem mexer o tablet" do perfil.
 - **Voltar do Android** ([back.ts](src/back.ts)): cada tela fora do menu e cada diálogo abre uma camada (`openLayer`). Na partida, o Voltar pausa (e, pausada, continua); nas outras telas, volta ao menu; num diálogo, fecha. Abra e feche camadas nos toques, nunca em efeitos (o StrictMode os repete).
 - A área de jogo usa `touch-action: none` e `user-select: none`, para arrastar uma peça não rolar a página.
 - **Leitor de tela e teclado:** cada peça é um botão com o nome do comando e o gesto como descrição; Enter e Espaço fazem o gesto inteiro. O comando é anunciado numa região `aria-live` (a área visual do comando fica `aria-hidden`), e o placar a cada 5 pontos. Sobreposições usam `<Dialog>`, com `data-autofocus` no botão principal. Emoji ao lado de texto vai em `<Emoji>` (o leitor de tela não lê). Foco visível: anel amarelo de 4 px (`--focus`).

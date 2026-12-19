@@ -28,6 +28,8 @@ export interface Profile extends Player {
   best: Record<string, number>;
   /** Peças que a pessoa já acertou alguma vez (na partida ou no Aprender). Leia com `loadLearned`. */
   learned?: Action[];
+  /** Lições do Aprender com ⭐ (3 acertos na lição). Leia com `loadStars`. */
+  stars?: Action[];
 }
 
 export const AVATARS = ['🦁', '🐸', '🐼', '🦊', '🐯', '🐵', '🐰', '🐶', '🐱', '🐨', '🐷', '🐮', '🐙', '🦄', '🐧', '🐻'];
@@ -84,8 +86,9 @@ function writeJSON(kv: KV | null, key: string, v: unknown) {
 
 const PROFILES = 'bopit.profiles';
 const ACTIVE = 'bopit.profile';
-/** Peças já acertadas por quem joga sem perfil. */
-const LEARNED = 'bopit.learned';
+/** Listas de peças de quem joga sem perfil: já acertadas, e com ⭐ no Aprender. */
+const GUEST_LIST = { learned: 'bopit.learned', stars: 'bopit.stars' } as const;
+type ActionList = keyof typeof GUEST_LIST;
 const ROSTER = 'bopit.passRoster';
 /** Antes dos perfis: os últimos jogadores do Passa!. Viram perfis na primeira leitura. */
 const LEGACY_PLAYERS = 'bopit.players';
@@ -162,20 +165,27 @@ export function setProfileBest(id: string, mode: string, score: number, kv = ls(
 const validActions = (v: unknown): Action[] =>
   Array.isArray(v) ? ALL_ACTIONS.filter((a) => v.includes(a)) : [];
 
+/** Lista de peças do perfil ('' = sem perfil: registro próprio), sem lixo nem repetição. */
+function loadList(id: string, list: ActionList, kv: KV | null): Action[] {
+  if (!id) return validActions(readJSON(kv, GUEST_LIST[list]));
+  return validActions(loadProfiles(kv).find((p) => p.id === id)?.[list]);
+}
+function addToList(id: string, list: ActionList, a: Action, kv: KV | null) {
+  const cur = loadList(id, list, kv);
+  if (cur.includes(a)) return;
+  if (!id) return writeJSON(kv, GUEST_LIST[list], [...cur, a]);
+  saveProfiles(loadProfiles(kv).map((p) => (p.id === id ? { ...p, [list]: [...cur, a] } : p)), kv);
+}
+
 /**
  * Peças que a pessoa já acertou alguma vez ('' = sem perfil). Até acertar uma peça, quando
  * ela é pedida, a mão animada mostra o gesto e o prazo é o de peça nova.
  */
-export function loadLearned(id: string, kv = ls()): Action[] {
-  if (!id) return validActions(readJSON(kv, LEARNED));
-  return validActions(loadProfiles(kv).find((p) => p.id === id)?.learned);
-}
-export function addLearned(id: string, a: Action, kv = ls()) {
-  const learned = loadLearned(id, kv);
-  if (learned.includes(a)) return;
-  if (!id) return writeJSON(kv, LEARNED, [...learned, a]);
-  saveProfiles(loadProfiles(kv).map((p) => (p.id === id ? { ...p, learned: [...learned, a] } : p)), kv);
-}
+export const loadLearned = (id: string, kv = ls()) => loadList(id, 'learned', kv);
+export const addLearned = (id: string, a: Action, kv = ls()) => addToList(id, 'learned', a, kv);
+/** Lições do Aprender com ⭐ ('' = sem perfil). */
+export const loadStars = (id: string, kv = ls()) => loadList(id, 'stars', kv);
+export const addStar = (id: string, a: Action, kv = ls()) => addToList(id, 'stars', a, kv);
 
 function rosterIds(kv: KV | null): string[] {
   const v = readJSON<string[]>(kv, ROSTER);

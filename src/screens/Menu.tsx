@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { ALL_ACTIONS } from '../engine/actions';
 import { Mode } from '../engine/runner';
 import { getBest } from '../engine/storage';
 import {
-  Profile, deleteProfile, getActiveId, loadProfiles, newProfile, setActiveId, upsertProfiles,
+  Profile, deleteProfile, getActiveId, loadProfiles, loadStars, newProfile, setActiveId, upsertProfiles,
 } from '../engine/players';
 import { SettingsModal } from '../components/SettingsModal';
 import { ProfilePicker } from '../components/ProfilePicker';
@@ -37,6 +38,8 @@ export function Menu({
   const [profiles, setProfiles] = useState(loadProfiles);
   const [activeId, setActive] = useState(getActiveId);
   const me = profiles.find((p) => p.id === activeId) ?? null;
+  // lições do Aprender com ⭐ (de quem joga)
+  const stars = loadStars(activeId).length;
   const pick = (id: string) => {
     setActiveId(id);
     setActive(id);
@@ -102,6 +105,12 @@ export function Menu({
 
       <button className="learn-btn" onClick={onTutorial}>
         <Emoji>🎓</Emoji> Aprender os movimentos
+        {stars > 0 && (
+          <span className="learn-stars">
+            <Emoji>⭐</Emoji>
+            <span className="sr-only">, estrelas:</span> {stars} de {ALL_ACTIONS.length}
+          </span>
+        )}
       </button>
 
       {settings.value && (

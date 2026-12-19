@@ -224,6 +224,15 @@ export class AudioEngine {
   voices: Partial<Record<VoiceKey, AudioBuffer>> = {};
 
   /** Toca o comando falado. Usa gravação se existir; senão, voz do Android (com atraso). */
+  /** Lê uma frase com a voz do Android, na velocidade de conversa (instruções do Aprender). */
+  say(text: string) {
+    if (this.muted || !('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'pt-BR';
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  }
+
   voice(action: VoiceKey, t: number) {
     const buf = this.voices[action];
     if (buf) {

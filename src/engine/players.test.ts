@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  AVATARS, COLORS, KV, Player, activeProfile, addLearned, deleteProfile, getActiveId, loadLearned, loadProfiles,
-  loadRoster, newProfile, saveRoster, setActiveId, upsertProfiles,
+  AVATARS, COLORS, KV, Player, activeProfile, addLearned, addStar, deleteProfile, getActiveId, loadLearned,
+  loadProfiles, loadRoster, loadStars, newProfile, saveRoster, setActiveId, upsertProfiles,
 } from './players';
 import { getBest, setBest } from './storage';
 
@@ -114,5 +114,15 @@ describe('peças que a pessoa já sabe', () => {
     expect(loadLearned('a', kv)).toEqual(['pull']);
     expect(loadLearned('', kv)).toEqual([]);
     expect(loadLearned('ninguém', kv)).toEqual([]);
+  });
+
+  it('as estrelas do Aprender são outra lista, também por perfil', () => {
+    const kv = memory({ 'bopit.profiles': [{ ...ana, best: {} }] });
+    addStar('a', 'bop', kv);
+    addStar('a', 'bop', kv);
+    addStar('', 'pull', kv);
+    expect(loadStars('a', kv)).toEqual(['bop']);
+    expect(loadStars('', kv)).toEqual(['pull']);
+    expect(loadLearned('a', kv)).toEqual([]); // estrela não é a mesma coisa que ter acertado no jogo
   });
 });

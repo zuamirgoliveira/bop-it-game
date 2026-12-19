@@ -1788,6 +1788,15 @@ select {
   font-size: 1.3rem;
   font-weight: 800;
 }
+/* ⭐ N de 15: lições do Aprender feitas por quem joga */
+.learn-stars {
+  margin-left: 0.6rem;
+  padding: 0.15rem 0.65rem;
+  border-radius: 999px;
+  background: #ffc41a26;
+  font-size: 1.1rem;
+  white-space: nowrap;
+}
 .tutorial {
   height: 100%;
   display: flex;
@@ -1797,67 +1806,173 @@ select {
   -webkit-user-select: none;
   overflow: hidden;
 }
-.tut-hits {
-  font-size: 1.6rem;
+.tut-stars {
+  font-size: 1.4rem;
   font-weight: 900;
+  white-space: nowrap;
 }
-.tut-list {
+/* trilha: grupos de lições (sem rolagem lateral) + palco da lição */
+.tut-body {
+  flex: 1;
+  min-height: 0;
   display: flex;
-  gap: 0.5rem;
-  overflow-x: auto;
-  padding: 0.25rem 1rem 0.75rem;
-  touch-action: pan-x;
+  flex-direction: column;
+}
+/* largura da linha mais longa (Mexer o tablet + Voz): os grupos alinham à esquerda num bloco centrado */
+.tut-groups {
+  width: min(100%, 31rem);
+  margin-inline: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  padding: 0 1rem 0.5rem;
   flex-shrink: 0;
+}
+.tut-group h3 {
+  margin: 0 0 0.2rem 0.2rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.tut-group-chips {
+  display: flex;
+  gap: 0.4rem;
 }
 .tut-chip {
-  flex-shrink: 0;
+  position: relative;
+  width: 5.25rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.15rem;
+  gap: 0.1rem;
   background: var(--bg2);
   border: 3px solid transparent;
   border-radius: 1rem;
-  padding: 0.5rem 0.7rem;
-  font-size: 1.6rem;
+  padding: 0.35rem 0.2rem;
+  font-size: 1.5rem;
 }
 .tut-chip-word {
-  font-size: 1rem;
+  font-size: 0.9rem;
   font-weight: 800;
 }
 .tut-chip.on {
   border-color: currentColor;
   background: #3b2a63;
 }
+/* ⭐ da lição feita: no canto do chip */
+.tut-star {
+  position: absolute;
+  top: -0.45rem;
+  right: -0.35rem;
+  font-size: 1rem;
+  filter: drop-shadow(0 1px 1px #0008);
+}
 .tut-stage {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
+  gap: 0.75rem;
   padding: 0 1rem 1rem;
   text-align: center;
 }
+/* deitado: as lições numa coluna à esquerda, a lição à direita */
+@media (orientation: landscape) and (min-width: 900px) {
+  .tut-body {
+    display: grid;
+    grid-template-columns: 31rem 1fr;
+    align-items: center;
+  }
+  .tut-groups {
+    margin: 0;
+    padding: 0 1rem 1rem;
+    gap: 0.6rem 1rem;
+  }
+  .tut-stage {
+    height: 100%;
+  }
+}
 .tut-word {
   margin: 0;
-  font-size: clamp(2.5rem, 8vmin, 4rem);
+  font-size: clamp(2.25rem, 7vmin, 3.5rem);
   font-weight: 900;
   animation: pop 0.2s ease-out;
 }
 .tut-howto {
   margin: 0;
-  font-size: clamp(1.1rem, 3vmin, 1.5rem);
-  max-width: 34rem;
+  font-size: clamp(1.1rem, 3vmin, 1.4rem);
+  max-width: 30rem;
+}
+.tut-safety {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  color: var(--yellow);
+  font-weight: 700;
+}
+.tut-safety .chip {
+  color: var(--fg);
+  font-weight: 700;
+  min-height: 3rem;
 }
 .tut-warn {
   margin: 0;
   color: #ff8a80;
 }
+.tut-note {
+  margin: 0;
+  color: #9be59f;
+  font-weight: 700;
+}
 .tut-piece {
-  min-height: 14rem;
+  min-height: 13rem;
   display: grid;
   place-items: center;
+}
+/* rodapé da lição: ouvir, acertos (3 = ⭐) e próxima */
+.tut-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+.tut-foot .chip {
+  min-height: 3rem;
+}
+.tut-progress {
+  min-width: 7rem;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.25rem;
+}
+.tut-dot {
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+}
+.tut-dot.on {
+  background: var(--yellow);
+  border-color: var(--yellow);
+  animation: pop 0.2s ease-out;
+}
+.tut-done {
+  color: var(--yellow);
+  font-weight: 900;
+  animation: pop 0.25s ease-out;
+}
+.tut-next.big {
+  padding: 0.75rem 1.5rem;
+  font-size: 1.3rem;
 }
 
 /* sensores */

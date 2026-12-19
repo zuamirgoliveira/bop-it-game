@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ACTIONS, ALL_ACTIONS, Action, isMotion } from '../engine/actions';
 import { runner } from '../engine/runner';
-import { addLearned, getActiveId } from '../engine/players';
+import { activeProfile, addLearned, addStar, loadStars, upsertProfiles } from '../engine/players';
+import { tuningOf } from '../engine/tuning';
 import { BopButton, PullLever, TwistKnob } from '../components/Pieces';
 import {
   FlickPad, GolfClub, HammerNail, MotionCard, SelfieCamera, SingMic,
@@ -17,7 +18,7 @@ const HOWTO: Record<Action, string> = {
   selfie: 'Toque na câmera para tirar a foto.',
   hammer: 'Bata 2 vezes no prego, rapidinho.',
   flick: 'Dê um peteleco: deslize o dedo rápido para cima.',
-  sing: 'Segure o microfone até a barra encher.',
+  sing: 'Segure o microfone até o anel encher.',
   shout: 'Grite bem alto perto do tablet!',
   golf: 'Arraste o taco para a esquerda até ficar amarelo e solte.',
   pop: 'Toque 3 vezes no balão, rapidinho, até ele estourar!',
@@ -28,59 +29,117 @@ const HOWTO: Record<Action, string> = {
   saw: 'Sacuda o tablet para frente e para trás com força, como uma serra.',
 };
 
+/** Cuidado nas lições de mexer o tablet e de gritar. */
+const SAFETY: Partial<Record<Action, string>> = {
+  drink: 'Segure o tablet com as duas mãos.',
+  cradle: 'Segure firme, com as duas mãos.',
+  answer: 'Segure com as duas mãos, como um volante.',
+  saw: 'Faça sentado e segure firme.',
+  shout: 'Grite perto do tablet, sem encostar a boca.',
+};
+
+/**
+ * A trilha: as 3 peças do Clássico primeiro (é com elas que se começa a jogar) e depois
+ * as peças extras do Ação, agrupadas pelo tipo de gesto.
+ */
+export const LESSON_GROUPS: { id: string; label: string; actions: Action[] }[] = [
+  { id: 'classico', label: 'Clássico', actions: ['bop', 'twist', 'pull'] },
+  { id: 'tocar', label: 'Tocar', actions: ['selfie', 'pop', 'hammer', 'sing'] },
+  { id: 'arrastar', label: 'Arrastar', actions: ['flick', 'golf', 'scrub'] },
+  { id: 'mexer', label: 'Mexer o tablet', actions: ['drink', 'cradle', 'answer', 'saw'] },
+  { id: 'voz', label: 'Voz', actions: ['shout'] },
+];
+const TRAIL = LESSON_GROUPS.flatMap((g) => g.actions);
+/** Acertos na lição para ganhar a ⭐. */
+export const STAR_HITS = 3;
+
 const usesSensor = (a: Action) => isMotion(a) || a === 'shout';
 
 export function TutorialScreen({ onExit, initial }: { onExit: () => void; initial?: Action }) {
-  const [action, setAction] = useState<Action>(initial ?? 'bop');
+  const [action, setAction] = useState<Action>(initial ?? TRAIL[0]);
   const [hits, setHits] = useState(0);
   const [progress, setProgress] = useState(0);
   const [sensor, setSensor] = useState(true);
   const [flash, setFlash] = useState(0);
   // a mão animada mostra o gesto até a primeira tentativa em cada peça
   const [tried, setTried] = useState(false);
+  // perfil ativo: as estrelas são dele; "sem mexer o tablet" vale também aqui
+  const [me, setMe] = useState(activeProfile);
+  const myId = me?.id ?? '';
+  const touchOnly = tuningOf(me).touchOnly;
+  const [stars, setStars] = useState(() => new Set(loadStars(myId)));
+  const [swapped, setSwapped] = useState(false);
   const current = useRef(action);
   const rearm = useRef<number>();
+  const hitsRef = useRef(0);
 
-  const success = useCallback((a: Action) => {
-    if (a !== current.current) return;
-    const audio = runner.audio;
-    audio?.actionSfx(a, audio.now, 0.8);
-    navigator.vibrate?.(40);
-    // acertou aqui: na partida, a peça já não precisa da mão animada (para o perfil ativo)
-    addLearned(getActiveId(), a);
-    setHits((h) => h + 1);
-    setFlash((f) => f + 1);
-    setProgress(1);
-    // sensores: rearmar para poder repetir
-    if (usesSensor(a)) {
-      clearTimeout(rearm.current);
-      rearm.current = window.setTimeout(() => arm(a), 700);
-    }
-  }, []);
+  const success = useCallback(
+    (a: Action) => {
+      if (a !== current.current) return;
+      const audio = runner.audio;
+      audio?.actionSfx(a, audio.now, 0.8);
+      navigator.vibrate?.(40);
+      // acertou aqui: na partida, a peça já não precisa da mão animada (para o perfil ativo)
+      addLearned(myId, a);
+      hitsRef.current++;
+      setHits(hitsRef.current);
+      if (hitsRef.current === STAR_HITS) {
+        addStar(myId, a);
+        setStars((s) => new Set(s).add(a));
+        audio?.fanfare(audio.now + 0.25);
+      }
+      setFlash((f) => f + 1);
+      setProgress(1);
+      // sensores: rearmar para poder repetir
+      if (usesSensor(a) && !touchOnly) {
+        clearTimeout(rearm.current);
+        rearm.current = window.setTimeout(() => arm(a), 700);
+      }
+    },
+    [myId, touchOnly],
+  );
 
   const arm = useCallback(
     (a: Action) => {
       setProgress(0);
       if (!usesSensor(a)) return;
+      // quem joga sem mexer o tablet: o cartão vira botão, como na partida
+      if (touchOnly) {
+        setSensor(false);
+        return;
+      }
       runner.practice(a, setProgress, () => success(a)).then(() => {
         // dá tempo de chegar a 1ª leitura do sensor antes de decidir se há sensor
         setTimeout(() => setSensor(a === 'shout' ? runner.micAvailable : runner.motionAvailable), 600);
       });
     },
-    [success],
+    [success, touchOnly],
   );
 
   const select = async (a: Action) => {
     current.current = a;
+    hitsRef.current = 0;
     setAction(a);
     setHits(0);
     setTried(false);
-    setSensor(true);
+    setSensor(!touchOnly);
     clearTimeout(rearm.current);
     runner.stopPractice();
     const audio = await runner.ensureAudio();
     audio.voice(a, audio.now + 0.05);
     arm(a);
+  };
+
+  /** "Não dá agora? Trocar por toque": muda o perfil (sem mexer o tablet), aqui e na partida. */
+  const swapToTouch = () => {
+    if (!me) return;
+    const p = { ...me, tune: { ...tuningOf(me), touchOnly: true } };
+    upsertProfiles([p]);
+    setMe(p);
+    setSwapped(true);
+    clearTimeout(rearm.current);
+    runner.stopPractice();
+    setSensor(false);
   };
 
   useEffect(
@@ -96,7 +155,7 @@ export function TutorialScreen({ onExit, initial }: { onExit: () => void; initia
   useEffect(() => {
     if (!initial) return;
     select(initial);
-    document.querySelector('.tut-chip.on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+    document.querySelector('.tut-chip.on')?.scrollIntoView({ block: 'nearest' });
   }, []);
 
   const p = { onAct: () => success(action), active: true, demo: !tried };
@@ -128,6 +187,8 @@ export function TutorialScreen({ onExit, initial }: { onExit: () => void; initia
   })();
 
   const def = ACTIONS[action];
+  const starred = stars.has(action);
+  const next = TRAIL[TRAIL.indexOf(action) + 1];
 
   return (
     <main className="tutorial">
@@ -138,51 +199,111 @@ export function TutorialScreen({ onExit, initial }: { onExit: () => void; initia
         <h2>
           <Emoji>🎓</Emoji> Aprender
         </h2>
-        <span className="tut-hits">
-          <Emoji>✅</Emoji>
-          <span className="sr-only">Acertos:</span> {hits}
+        <span className="tut-stars">
+          <Emoji>⭐</Emoji>
+          <span className="sr-only">Estrelas:</span> {stars.size} de {ALL_ACTIONS.length}
         </span>
       </header>
 
-      <nav className="tut-list" aria-label="Ações">
-        {ALL_ACTIONS.map((a) => (
-          <button
-            key={a}
-            className={`tut-chip cmd-${a} ${a === action ? 'on' : ''}`}
-            aria-pressed={a === action}
-            onClick={() => select(a)}
-          >
-            <span aria-hidden="true">{ACTIONS[a].icon}</span>
-            <span className="tut-chip-word">{ACTIONS[a].word}</span>
-          </button>
-        ))}
-      </nav>
+      <div className="tut-body">
+        <nav className="tut-groups" aria-label="Lições">
+          {LESSON_GROUPS.map((g) => (
+            <section key={g.id} className="tut-group" aria-labelledby={`grupo-${g.id}`}>
+              <h3 id={`grupo-${g.id}`}>{g.label}</h3>
+              <div className="tut-group-chips">
+                {g.actions.map((a) => (
+                  <button
+                    key={a}
+                    className={`tut-chip cmd-${a} ${a === action ? 'on' : ''}`}
+                    aria-pressed={a === action}
+                    onClick={() => select(a)}
+                  >
+                    <span aria-hidden="true">{ACTIONS[a].icon}</span>
+                    <span className="tut-chip-word">{ACTIONS[a].word}</span>
+                    {stars.has(a) && (
+                      <span className="tut-star">
+                        <Emoji>⭐</Emoji>
+                        <span className="sr-only">(com estrela)</span>
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </section>
+          ))}
+        </nav>
 
-      <section className="tut-stage">
-        <h3 className={`tut-word cmd-${action}`} key={`w${flash}`}>
-          <Emoji>{def.icon}</Emoji> {def.word}
-        </h3>
-        <p className="tut-howto">{HOWTO[action]}</p>
-        {usesSensor(action) && !sensor && (
-          <p className="tut-warn">
-            {action === 'shout'
-              ? 'Microfone não permitido: no jogo este cartão vira um botão de toque.'
-              : 'Sensor de movimento indisponível: no jogo este cartão vira um botão de toque.'}
-          </p>
-        )}
-        <div className="tut-piece" onPointerDownCapture={() => setTried(true)}>
-          {piece}
-        </div>
-        <button
-          className="chip"
-          onClick={async () => {
-            const audio = await runner.ensureAudio();
-            audio.voice(action, audio.now + 0.05);
-          }}
-        >
-          <Emoji>🔊</Emoji> Ouvir comando
-        </button>
-      </section>
+        <section className="tut-stage" aria-labelledby="tut-word">
+          <h3 id="tut-word" className={`tut-word cmd-${action}`} key={`w${flash}`}>
+            <Emoji>{def.icon}</Emoji> {def.word}
+          </h3>
+          <p className="tut-howto">{HOWTO[action]}</p>
+          {usesSensor(action) &&
+            (touchOnly ? (
+              // perfil sem mexer o tablet: o cartão é um botão, aqui e no jogo
+              <p className="tut-note">
+                {swapped ? 'Pronto! Agora é só tocar no cartão, aqui e no jogo.' : 'Neste perfil, é só tocar no cartão.'}
+              </p>
+            ) : (
+              <>
+                <div className="tut-safety">
+                  <span>
+                    <Emoji>⚠️</Emoji> {SAFETY[action]}
+                  </span>
+                  {me && (
+                    <button className="chip" onClick={swapToTouch}>
+                      Não dá agora? Trocar por toque
+                    </button>
+                  )}
+                </div>
+                {!sensor && (
+                  <p className="tut-warn">
+                    {action === 'shout'
+                      ? 'Microfone não permitido: no jogo este cartão vira um botão de toque.'
+                      : 'Sensor de movimento indisponível: no jogo este cartão vira um botão de toque.'}
+                  </p>
+                )}
+              </>
+            ))}
+          <div className="tut-piece" onPointerDownCapture={() => setTried(true)}>
+            {piece}
+          </div>
+          <div className="tut-foot">
+            <button
+              className="chip"
+              onClick={async () => {
+                const audio = await runner.ensureAudio();
+                audio.say(`${def.word.replace('!', '')}. ${HOWTO[action]}`);
+              }}
+            >
+              <Emoji>🔊</Emoji> Ouvir
+            </button>
+            {/* 3 acertos = ⭐ (a lição que já tinha estrela continua treinando) */}
+            <span className="tut-progress" aria-live="polite">
+              {starred && hits >= STAR_HITS ? (
+                <span className="tut-done">
+                  <Emoji>⭐</Emoji> Muito bem!
+                </span>
+              ) : (
+                <>
+                  <span className="sr-only">
+                    {Math.min(hits, STAR_HITS)} de {STAR_HITS} acertos
+                  </span>
+                  {Array.from({ length: STAR_HITS }, (_, i) => (
+                    <span key={i} className={`tut-dot ${i < hits ? 'on' : ''}`} aria-hidden="true" />
+                  ))}
+                  {starred && <Emoji>⭐</Emoji>}
+                </>
+              )}
+            </span>
+            {next && (
+              <button className={starred ? 'big tut-next' : 'btn2 tut-next'} onClick={() => select(next)}>
+                Próxima <Emoji>▶</Emoji>
+              </button>
+            )}
+          </div>
+        </section>
+      </div>
     </main>
   );
 }

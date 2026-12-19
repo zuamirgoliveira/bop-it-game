@@ -122,10 +122,66 @@ const CENARIOS = {
     await sleep(300);
     await p.shot(foto('sensores'));
   },
+  // Aprender como trilha: as 15 lições em grupos, sem rolar; 3 acertos = ⭐; Próxima ▶;
+  // dica de segurança nas lições de sensor; ⭐ N de 15 no botão do menu
   async aprender(p, foto) {
     await p.tapSel(SEL.aprender);
+    await p.waitFor(`!!document.querySelector('.tut-groups')`, 3000);
     await sleep(500);
+    await cabeNaTela(p, '.tut-chip, .tut-word, .tut-piece, .tut-foot');
     await p.shot(foto('aprender'));
+    for (let i = 0; i < 3; i++) {
+      await p.tapSel(PECA.bop);
+      await sleep(250);
+    }
+    await p.waitFor(`!!document.querySelector('.tut-done')`, 2000);
+    if (!(await p.eval(`!!document.querySelector('.tut-chip.cmd-bop .tut-star')`))) throw new Error('sem a ⭐ no chip do Bate!');
+    if (!(await p.eval(`JSON.parse(localStorage.getItem('bopit.stars') || '[]').includes('bop')`)))
+      throw new Error('a ⭐ não ficou guardada');
+    await sleep(300);
+    await p.shot(foto('aprender-estrela'));
+    await p.tapSel('.tut-next');
+    await p.waitFor(`!!document.querySelector('.tut-chip.cmd-twist.on')`, 2000);
+    await p.tapSel('.tut-chip.cmd-drink');
+    await p.waitFor(`!!document.querySelector('.tut-safety')`, 2000);
+    await sleep(800);
+    await cabeNaTela(p, '.tut-chip, .tut-word, .tut-safety, .tut-warn, .tut-piece, .tut-foot');
+    await p.shot(foto('aprender-sensor'));
+    await p.tapSel('texto=Voltar');
+    await p.waitFor(`!!document.querySelector('.learn-stars')`, 3000);
+    const menu = await p.eval(`document.querySelector('.learn-stars').textContent`);
+    if (!menu.includes('1 de 15')) throw new Error(`estrelas no menu: "${menu}"`);
+    await p.shot(foto('aprender-menu'));
+  },
+  // Aprender com perfil: "Não dá agora? Trocar por toque" muda o perfil (sem mexer o tablet),
+  // o cartão vira botão e a ⭐ fica no perfil
+  async aprenderPerfil(p, foto) {
+    await p.eval(`localStorage.setItem('bopit.profiles', JSON.stringify([
+      { id: 'vo', name: 'Vó Lia', avatar: '🐢', color: '#2ec4b6', help: 'muita', best: {} }]));
+      localStorage.setItem('bopit.profile', 'vo')`);
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`);
+    await p.tapSel(SEL.aprender);
+    await p.waitFor(`!!document.querySelector('.tut-groups')`, 3000);
+    await p.tapSel('.tut-chip.cmd-saw');
+    await p.waitFor(`!!document.querySelector('.tut-safety .chip')`, 2000);
+    await sleep(500);
+    await p.shot(foto('aprender-perfil-sensor'));
+    await p.tapSel('.tut-safety .chip');
+    await p.waitFor(`!!document.querySelector('.tut-note')`, 2000);
+    const vo = await p.eval(`JSON.parse(localStorage.getItem('bopit.profiles')).find((x) => x.id === 'vo')`);
+    if (vo.tune?.touchOnly !== true) throw new Error('o perfil não ficou "sem mexer o tablet"');
+    if (!(await p.eval(`!!document.querySelector('.motion-card.tap')`))) throw new Error('o cartão não virou botão');
+    for (let i = 0; i < 3; i++) {
+      await p.tapSel(PECA.saw);
+      await sleep(250);
+    }
+    await p.waitFor(`!!document.querySelector('.tut-done')`, 2000);
+    const depois = await p.eval(`({ perfil: JSON.parse(localStorage.getItem('bopit.profiles')).find((x) => x.id === 'vo').stars,
+      convidado: localStorage.getItem('bopit.stars') })`);
+    if (!depois.perfil?.includes('saw') || depois.convidado) throw new Error(`⭐ fora do perfil: ${JSON.stringify(depois)}`);
+    await sleep(300);
+    await p.shot(foto('aprender-perfil-toque'));
   },
   async classico(p, foto) {
     await p.tapSel(SEL.classico);
@@ -633,9 +689,6 @@ const CENARIOS = {
     // Aprender: a mão mostra o gesto até a primeira tentativa
     await p.tapSel(SEL.aprender);
     await p.waitFor(`!!document.querySelector('.tut-piece')`, 3000);
-    // em pé, a lista de peças rola de lado: traz o chip para a tela antes de tocar
-    await p.eval(`document.querySelector('.tut-chip.cmd-hammer').scrollIntoView({ inline: 'center', block: 'nearest' })`);
-    await sleep(300);
     await p.tapSel('.tut-chip.cmd-hammer');
     await sleep(500);
     if (!(await p.eval(`!!document.querySelector('.tut-piece .gesture-hand.hand-tap2')`))) throw new Error('sem a mão no Aprender');
@@ -702,7 +755,7 @@ const CENARIOS = {
 const ROTEIRO = [
   ['menu', DEITADO, ''], ['menu', EM_PE, '-em-pe'], ['recordes', DEITADO, ''], ['config', DEITADO, ''], ['gravar', DEITADO, ''],
   ['sensores', DEITADO, ''],
-  ['aprender', DEITADO, ''],
+  ['aprender', DEITADO, ''], ['aprender', EM_PE, '-em-pe'], ['aprenderPerfil', DEITADO, ''],
   ['classico', DEITADO, ''], ['erro', DEITADO, ''], ['pausa', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passa', EM_PE, '-em-pe'], ['passaJogo', DEITADO, ''],
   ['passaPodio', DEITADO, ''], ['teclado', DEITADO, ''], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
   ['ajustes', DEITADO, ''], ['vidas', DEITADO, ''], ['pecas', DEITADO, ''], ['pecas', EM_PE, '-em-pe'],
@@ -849,6 +902,15 @@ async function abrirPagina() {
     },
   };
   return p;
+}
+
+/** Falha se algum dos elementos sai da tela (ou fica cortado nela). */
+async function cabeNaTela(p, sel) {
+  const fora = await p.eval(`[...document.querySelectorAll(${JSON.stringify(sel)})].filter((e) => {
+    const b = e.getBoundingClientRect();
+    return b.left < -1 || b.top < -1 || b.right > innerWidth + 1 || b.bottom > innerHeight + 1;
+  }).map((e) => e.className)`);
+  if (fora.length) throw new Error(`fora da tela: ${fora.join(' | ')}`);
 }
 
 /** Espera um comando que ainda não foi visto (cada comando novo é um elemento novo). */
