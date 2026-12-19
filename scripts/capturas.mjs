@@ -209,7 +209,64 @@ const CENARIOS = {
     await p.eval('history.back()');
     await p.waitFor(`!document.querySelector('.cal-card') && !!document.querySelector('.adult')`, 2000);
   },
-  // Área dos adultos: som e ritmo, perfis (editar e criar sem trocar quem joga), vozes, sensores
+  // relatório local: a partida fica no perfil de quem jogou; frases, tabela, zerar
+  async relatorio(p, foto) {
+    await p.eval(`localStorage.setItem('bopit.profiles', JSON.stringify([
+      { id: 'ana', name: 'Ana', avatar: '🐼', color: '#e71d36', help: 'nenhuma', best: {} },
+      { id: 'leo', name: 'Léo', avatar: '🦊', color: '#3a86ff', help: 'muita', best: {} }]));
+      localStorage.setItem('bopit.profile', 'ana');
+      localStorage.setItem('bopit.stats', JSON.stringify({ leo: { since: '2026-12-01', games: 4, helps: { tempoExtra: 4 },
+        pieces: { bop: { hits: 9, timeout: 1, reactMs: 4500, reactN: 9 },
+          twist: { hits: 5, wrong: 3, instead: { pull: 3 }, reactMs: 3500, reactN: 5 },
+          hammer: { hits: 2, timeout: 2, reactMs: 1800, reactN: 2 }, saw: { timeout: 2 },
+          golf: { hits: 3, reactMs: 5400, reactN: 3 } },
+        lessons: { golf: { open: 3, done: 1 } } } }))`);
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`);
+    // uma partida da Ana: acerta o Bate! e erra o comando seguinte
+    await p.tapSel(SEL.classico);
+    await proximoComando(p);
+    await jogar(p);
+    await proximoComando(p);
+    await errar(p);
+    await p.waitFor(`!!document.querySelector('.end-card')`, 6000);
+    const ana = await p.eval(`JSON.parse(localStorage.getItem('bopit.stats')).ana`);
+    const erros = Object.values(ana?.pieces ?? {}).reduce((n, x) => n + x.early + x.wrong + x.timeout, 0);
+    if (ana?.games !== 1 || ana.pieces.bop?.hits !== 1 || erros !== 1) throw new Error(`partida da Ana no relatório: ${JSON.stringify(ana)}`);
+    await p.eval('history.back()'); // fim de jogo → menu
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`, 3000);
+    await abrirAdultos(p);
+    await p.tapSel('texto=Relatório');
+    await p.waitFor(`!!document.querySelector('.report-card')`, 2000);
+    if (!(await p.eval(`document.querySelector('.report-summary')?.textContent.includes('1 partida')`)))
+      throw new Error('o relatório não abriu na Ana, com 1 partida');
+    await sleep(200);
+    await p.shot(foto('relatorio-ana'));
+    // Léo: as frases e a tabela
+    await p.tapSel('[aria-labelledby="report-who"] button:nth-child(2)');
+    await p.waitFor(`document.querySelector('.report-highlights')?.textContent.includes('Martela! causa 40% dos erros por tempo.')`, 2000);
+    const frases = await p.eval(`[...document.querySelectorAll('.report-highlights li')].map((li) => li.textContent)`);
+    for (const f of ['Quando o jogo pede Gira!, toca Puxa! (3 vezes).', 'Reação mais lenta: Tacada!, 1,8 s em média.', 'Lição deixada antes da ⭐: Tacada! (2 vezes).'])
+      if (!frases.includes(f)) throw new Error(`falta a frase "${f}": ${JSON.stringify(frases)}`);
+    if ((await p.eval(`document.querySelectorAll('.report-table tbody tr').length`)) !== 5) throw new Error('a tabela não tem as 5 peças do Léo');
+    await sleep(200);
+    await p.shot(foto('relatorio'));
+    // zerar o do Léo (segurando): o da Ana fica. Deitado, o cartão rola até o rodapé
+    await p.eval(`document.querySelector('.report-card .btn-danger').scrollIntoView({ block: 'center' })`);
+    await sleep(200);
+    const r = await p.rect('.report-card .btn-danger');
+    await p.toque('touchStart', [[r.x + r.w / 2, r.y + r.h / 2]]);
+    await sleep(2300);
+    await p.toque('touchEnd', []);
+    await p.waitFor(`!!document.querySelector('.report-empty')`, 2000);
+    const resto = await p.eval(`Object.keys(JSON.parse(localStorage.getItem('bopit.stats')))`);
+    if (resto.join() !== 'ana') throw new Error(`depois de zerar o Léo: ${resto}`);
+    // o Voltar fecha o relatório e fica na Área dos adultos
+    await sleep(500);
+    await p.eval('history.back()');
+    await p.waitFor(`!document.querySelector('.report-card') && !!document.querySelector('.adult')`, 2000);
+  },
+  // Área dos adultos: som e vozes, perfis (editar e criar sem trocar quem joga), sensores
   async adultos(p, foto) {
     await p.eval(`localStorage.setItem('bopit.profiles', JSON.stringify([
       { id: 'ana', name: 'Ana', avatar: '🐼', color: '#e71d36', help: 'muita', best: {},
@@ -281,6 +338,9 @@ const CENARIOS = {
     }
     await p.waitFor(`!!document.querySelector('.tut-done')`, 2000);
     if (!(await p.eval(`!!document.querySelector('.tut-chip.cmd-bop .tut-star')`))) throw new Error('sem a ⭐ no chip do Bate!');
+    // relatório: a visita à lição e a ⭐ ficam registradas (sem perfil: chave '')
+    const licao = await p.eval(`JSON.parse(localStorage.getItem('bopit.stats') || '{}')['']?.lessons?.bop`);
+    if (licao?.open !== 1 || licao?.done !== 1) throw new Error(`lição do Bate! no relatório: ${JSON.stringify(licao)}`);
     if (!(await p.eval(`JSON.parse(localStorage.getItem('bopit.stars') || '[]').includes('bop')`)))
       throw new Error('a ⭐ não ficou guardada');
     await sleep(300);
@@ -1015,6 +1075,7 @@ const CENARIOS = {
 const ROTEIRO = [
   ['menu', DEITADO, ''], ['menu', EM_PE, '-em-pe'], ['recordes', DEITADO, ''], ['config', DEITADO, ''], ['gravar', DEITADO, ''],
   ['sensores', DEITADO, ''], ['adultos', DEITADO, ''], ['ritmoToque', DEITADO, ''], ['ritmoToque', EM_PE, '-em-pe'],
+  ['relatorio', DEITADO, ''], ['relatorio', EM_PE, '-em-pe'],
   ['aprender', DEITADO, ''], ['aprender', EM_PE, '-em-pe'], ['aprenderPerfil', DEITADO, ''],
   ['desafio', DEITADO, ''], ['desafio', EM_PE, '-em-pe'], ['boasVindas', DEITADO, ''], ['boasVindas', EM_PE, '-em-pe'],
   ['som', DEITADO, ''], ['som', EM_PE, '-em-pe'],

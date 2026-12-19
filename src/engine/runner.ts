@@ -7,6 +7,7 @@ import { PassSession } from './session';
 import { MotionTracker } from './motion';
 import { MicMeter } from './mic';
 import { loadNames, loadVoices } from './voices';
+import { helpsOf, recordFail, recordGame, recordHit } from './stats';
 import { AudioEngine, soundMix } from './audio';
 import {
   ACTION_CONFIG, BEATS_PER_BAR, CLASSIC_CONFIG, FailReason, Game, GameConfig, GameEvent, KIDS_CONFIG, NEW_ACTION_REQUESTS,
@@ -283,6 +284,7 @@ export class Runner {
     this.errors = o.errors;
     this.livesLeft = o.errors === 'vidas' ? LIVES : 0;
     this.idleMisses = 0;
+    recordGame(me?.id ?? '', helpsOf(me, o.errors)); // relatório: a partida e as ajudas ligadas
     game.start(this.audio!.now + 0.15);
     this.visual = [];
     this.session = null;
@@ -383,6 +385,7 @@ export class Runner {
     this.errors = 'acaba'; // no Passa!, quem erra sai (ou perde a rodada)
     this.lastPass = { players, set };
     this.session = new PassSession(players);
+    for (const p of players) recordGame(p.id, helpsOf(p, 'acaba'));
     this.newPassGame(set);
     this.set({
       status: 'passing', mode: 'passa', pieceSet: set, score: 0, bpm: this.game!.bpm, count: 0, level: 1, command: null,
@@ -641,6 +644,7 @@ export class Runner {
     for (const e of events) {
       if (e.type === 'hit') {
         a.actionSfx(action, a.now, 0.7);
+        recordHit(this.learnerId, action, e.reaction);
         this.session?.hit();
         this.idleMisses = 0;
         this.learn(action);
@@ -663,6 +667,8 @@ export class Runner {
   }
 
   private handleFail(e: Extract<GameEvent, { type: 'fail' }>) {
+    // relatório: o erro é de quem está com o tablet (no Passa!, o da vez)
+    recordFail(this.learnerId, e.reason, e.expected, e.got);
     if (this.session) return this.handlePassFail(e);
     if (this.errors === 'sem-fim' || (this.errors === 'vidas' && this.livesLeft > 1)) return this.loseLife(e);
     if (this.errors === 'vidas') this.livesLeft = 0;

@@ -746,10 +746,12 @@ select {
   width: min(60rem, 100%);
   margin: 0 auto;
 }
+/* em pé, as colunas somem e os cartões ficam numa fila só, com o técnico por último */
 .adult-col {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+  display: contents;
+}
+.adult-tech {
+  order: 1;
 }
 @media (orientation: landscape) and (min-width: 900px) {
   .adult-grid {
@@ -759,6 +761,12 @@ select {
   .adult-col {
     flex: 1;
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .adult-tech {
+    order: 0;
   }
 }
 .adult-card {
@@ -788,6 +796,64 @@ select {
   flex: none;
   font-size: 1.3rem;
   color: var(--muted);
+}
+/* relatório local: por perfil e por peça */
+.card.report-card {
+  width: min(52rem, 100%);
+  max-width: 52rem;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.25rem 1.5rem;
+  text-align: left;
+}
+.report-card p {
+  margin: 0;
+}
+.report-note,
+.report-empty {
+  color: var(--muted);
+}
+.report-summary {
+  font-size: 1.15rem;
+}
+.report-highlights {
+  margin: 0;
+  padding-left: 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 1.1rem;
+}
+.report-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 1rem;
+}
+.report-table th,
+.report-table td {
+  padding: 0.45rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+.report-table thead th {
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.95rem;
+  white-space: normal;
+}
+.report-table th:first-child {
+  text-align: left;
+}
+.report-table tbody th {
+  font-weight: 800;
+}
+.report-card .editor-delete {
+  margin-right: auto;
+  align-self: center;
 }
 /* acertar o ritmo: escutar 4 batidas, tocar junto com 8 */
 .card.cal-card {

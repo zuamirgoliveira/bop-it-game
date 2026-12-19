@@ -49,6 +49,7 @@ src/
     session.ts             # PassSession: vez, eliminação, melhor de 5 (2 jogadores)
     lessons.ts             # trilha do Aprender: grupos de lições, estrelas e minidesafio
     calibrate.ts           # acertar o ritmo por toque: mediana dos toques → atraso (latencyMs)
+    stats.ts               # relatório local: acertos, erros por motivo, reação, ajudas e lições, por perfil e peça
     *.test.ts              # testes do motor
   components/
     Pieces.tsx             # Bate!, Gira!, Puxa! (peças clássicas)
@@ -57,6 +58,7 @@ src/
     SettingsModal.tsx      # Ajustes 🔧: som, "Como <nome> joga" e a entrada da Área dos adultos (segure 3 s)
     SoundDialog.tsx        # volumes separados (música, voz, efeitos), som suave e velocidade da voz do Android
     CalibrateDialog.tsx    # acertar o ritmo: 4 cliques para escutar, 8 para tocar junto (Área dos adultos)
+    ReportDialog.tsx       # relatório local: frases, tabela por peça, ajudas; exportar em JSON e zerar
     Dialog.tsx             # diálogo acessível: role, foco no botão principal, Tab preso
     HoldButton.tsx         # botão "segure N s" (barra e, com `ring`, anel): protege o que é de adulto ou técnico
     ProfilePicker.tsx      # "Quem vai jogar?": escolher e criar perfil (editar fica na Área dos adultos)
@@ -72,7 +74,7 @@ src/
     PassSetupScreen.tsx    # Passa!: peças (Clássico/Ação) e jogadores (perfis salvos ou novos)
     GameScreen.tsx         # partida (HUD, comando, tabuleiro de peças, fim de jogo)
     TutorialScreen.tsx     # 🎓 Aprender: trilha de lições em grupos, ⭐ a cada 3 acertos, sem tempo nem erro
-    AdultScreen.tsx        # Área dos adultos: som e ritmo, perfis, vozes, sensores
+    AdultScreen.tsx        # Área dos adultos: som e vozes (volumes, ritmo, gravar), perfis e relatório, sensores
     RecordScreen.tsx       # grava as vozes: comandos, "Passa!" e nomes dos perfis (em sequência ou um por um)
     WelcomeScreen.tsx      # boas-vindas na primeira abertura: "Quem vai jogar?" e a primeira lição
     SensorsScreen.tsx      # diagnóstico ao vivo dos sensores + gravação de traços JSON
@@ -186,6 +188,7 @@ A gravação na tela [RecordScreen](src/screens/RecordScreen.tsx) captura **PCM 
 - `bopit.profiles` (perfis, cada um com `best` por modo solo, `tune`, os ajustes, `learned`, as peças que já acertou, e `stars`, as lições do Aprender com ⭐; sem `tune` = Normal) e `bopit.profile` (id do perfil ativo; vazio = sem perfil), em [players.ts](src/engine/players.ts);
 - `bopit.learned` e `bopit.stars`: peças que quem joga **sem perfil** já acertou e lições em que ganhou ⭐;
 - `bopit.best`: recordes de quem joga **sem perfil** (`vox`, `beat`, `acao`) e o recorde do grupo no Passa! (`passa`). `getBest`/`setBest` escolhem sozinhos entre o perfil ativo e esse registro;
+- `bopit.stats`: o relatório local ([stats.ts](src/engine/stats.ts)), por id de perfil ('' = sem perfil): por peça, acertos, reação e erros por motivo (antes da hora na peça tocada; peça errada e tempo na peça pedida); partidas e ajudas ligadas; visitas e ⭐ das lições. O runner registra acertos (`input`), erros (`handleFail`, de quem está com o tablet: `learnerId`) e partidas (`begin`, `startPass`); o Aprender, as lições;
 - `bopit.welcomed`: já passou pelas boas-vindas. A primeira abertura é quando não há **nenhuma** chave `bopit.*` (`isFirstOpen`, lido antes de o menu gravar a lista de perfis): quem já jogava não vê as boas-vindas;
 - `bopit.passRoster` (ids da última escalação do Passa!) e `bopit.passSet` (peças do Passa!);
 - `bopit.players`: jogadores do Passa! de antes dos perfis. Viram perfis na primeira leitura de `loadProfiles` e ficam intactos (voltar para uma versão antiga não perde nada).
@@ -256,7 +259,7 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
 
 ## Interface
 
-- **Fluxo das telas:** primeira abertura → WelcomeScreen ("Quem vai jogar?": criar um perfil ou jogar sem) → Aprender na primeira lição (Bate!); Menu → chip de perfil → "Quem vai jogar?" (escolher, criar); Menu → (Clássico | Ação; Beat oculto) → GameScreen; Menu → Passa! → PassSetupScreen → GameScreen (passagem e pódio são sobreposições); Menu → 🎓 Aprender → 🏁 Desafio (na última lição de cada grupo) → GameScreen (minidesafio; no fim, de volta ao Aprender ou a uma partida); Menu → 🔧 Ajustes → "Como <nome> joga" (editor do perfil de quem joga) | Área dos adultos (só segurando 3 s, `HoldButton`) → Volumes e voz, Atraso, Perfis (editar, criar, apagar), Gravar vozes, Sensores. O fim de jogo leva ao Aprender já na peça que falhou ("Treinar").
+- **Fluxo das telas:** primeira abertura → WelcomeScreen ("Quem vai jogar?": criar um perfil ou jogar sem) → Aprender na primeira lição (Bate!); Menu → chip de perfil → "Quem vai jogar?" (escolher, criar); Menu → (Clássico | Ação; Beat oculto) → GameScreen; Menu → Passa! → PassSetupScreen → GameScreen (passagem e pódio são sobreposições); Menu → 🎓 Aprender → 🏁 Desafio (na última lição de cada grupo) → GameScreen (minidesafio; no fim, de volta ao Aprender ou a uma partida); Menu → 🔧 Ajustes → "Como <nome> joga" (editor do perfil de quem joga) | Área dos adultos (só segurando 3 s, `HoldButton`) → Volumes e voz, Acertar o ritmo, Ajuste fino do atraso, Gravar vozes (comandos e nomes), Perfis (editar, criar, apagar), Relatório, Sensores. O fim de jogo leva ao Aprender já na peça que falhou ("Treinar").
 - **Aprender** ([TutorialScreen.tsx](src/screens/TutorialScreen.tsx)): trilha de 15 lições em 5 grupos (`LESSON_GROUPS`: Clássico, Tocar, Arrastar, Mexer o tablet, Voz), todas na tela, sem rolagem. Cada lição tem a instrução escrita e falada (🔊), a mão animada até a primeira tentativa, 3 acertos = ⭐ (guardada no perfil) e "Próxima ▶"; na última lição de um grupo com 2 peças ou mais, "🏁 Desafio" (o minidesafio). Nas lições de sensor, uma dica de segurança e, com perfil, "Não dá agora? Trocar por toque", que liga o "sem mexer o tablet" do perfil.
 - **Voltar do Android** ([back.ts](src/back.ts)): cada tela fora do menu e cada diálogo abre uma camada (`openLayer`). Na partida, o Voltar pausa (e, pausada, continua); nas outras telas, volta ao menu (Gravar vozes e Sensores voltam à Área dos adultos: `PARENT` em App.tsx); num diálogo, fecha. Abra e feche camadas nos toques, nunca em efeitos (o StrictMode os repete).
 - A área de jogo usa `touch-action: none` e `user-select: none`, para arrastar uma peça não rolar a página.

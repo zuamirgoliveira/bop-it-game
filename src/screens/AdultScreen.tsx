@@ -7,11 +7,13 @@ import { ProfileEditor } from '../components/ProfileEditor';
 import { PresetTag } from '../components/ProfilePicker';
 import { SoundDialog } from '../components/SoundDialog';
 import { CalibrateDialog } from '../components/CalibrateDialog';
+import { ReportDialog } from '../components/ReportDialog';
 import { Emoji } from '../components/a11y';
 
 /**
- * Área dos adultos (entra segurando 3 s, nos Ajustes): som e ritmo, vozes, perfis e a
- * tela técnica dos sensores. Fica longe do toque da criança, sem pedir conta nem senha.
+ * Área dos adultos (entra segurando 3 s, nos Ajustes): som e vozes, perfis com o
+ * relatório, e a tela técnica dos sensores. Fica longe do toque da criança, sem pedir
+ * conta nem senha.
  */
 export function AdultScreen({
   onExit,
@@ -24,6 +26,7 @@ export function AdultScreen({
 }) {
   const sound = useDialogLayer<true>();
   const calibrate = useDialogLayer<true>();
+  const report = useDialogLayer<true>();
   const editor = useDialogLayer<{ profile: Profile; isNew: boolean }>();
   const [profiles, setProfiles] = useState(loadProfiles);
   const [latency, setLatency] = useState(getSettings().latencyMs);
@@ -51,11 +54,11 @@ export function AdultScreen({
         <span className="hud-spacer" aria-hidden="true" />
       </header>
 
-      {/* duas colunas deitado (cada uma com a sua altura), uma em pé */}
+      {/* deitado, duas colunas (cada uma com a sua altura); em pé, uma, com o técnico por último */}
       <div className="adult-grid">
         <div className="adult-col">
           <section className="adult-card" aria-labelledby="adult-sound">
-            <h3 id="adult-sound">Som e ritmo</h3>
+            <h3 id="adult-sound">Som e vozes</h3>
             <button className="settings-item" onClick={() => sound.show(true)}>
               <span>
                 <Emoji>🎚️</Emoji> Volumes e voz
@@ -86,17 +89,25 @@ export function AdultScreen({
                 }}
               />
             </label>
-          </section>
-          <section className="adult-card" aria-labelledby="adult-voices">
-            <h3 id="adult-voices">Vozes</h3>
             <button className="settings-item" onClick={onRecord}>
               <span>
-                <Emoji>🎤</Emoji> Gravar vozes
+                <Emoji>🎤</Emoji> Gravar vozes <small className="settings-tech">comandos e nomes</small>
+              </span>
+              <Emoji>›</Emoji>
+            </button>
+          </section>
+
+          <section className="adult-card adult-tech" aria-labelledby="adult-tech">
+            <h3 id="adult-tech">Técnico</h3>
+            <button className="settings-item" onClick={onSensors}>
+              <span>
+                <Emoji>📡</Emoji> Sensores <small className="settings-tech">diagnóstico</small>
               </span>
               <Emoji>›</Emoji>
             </button>
           </section>
         </div>
+
         <div className="adult-col">
           <section className="adult-card adult-profiles" aria-labelledby="adult-profiles">
             <h3 id="adult-profiles">Perfis</h3>
@@ -128,12 +139,9 @@ export function AdultScreen({
             <button className="btn2" onClick={() => editor.show({ profile: newProfile(profiles), isNew: true })}>
               <Emoji>＋</Emoji> Novo perfil
             </button>
-          </section>
-          <section className="adult-card" aria-labelledby="adult-tech">
-            <h3 id="adult-tech">Técnico</h3>
-            <button className="settings-item" onClick={onSensors}>
+            <button className="settings-item" onClick={() => report.show(true)}>
               <span>
-                <Emoji>📡</Emoji> Sensores <small className="settings-tech">diagnóstico</small>
+                <Emoji>📊</Emoji> Relatório <small className="settings-tech">acertos e erros por peça</small>
               </span>
               <Emoji>›</Emoji>
             </button>
@@ -152,6 +160,7 @@ export function AdultScreen({
           onClose={calibrate.hide}
         />
       )}
+      {report.value && <ReportDialog onClose={report.hide} />}
       {editor.value && (
         <ProfileEditor
           key={editor.value.profile.id}

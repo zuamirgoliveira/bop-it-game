@@ -4,6 +4,7 @@ import { runner } from '../engine/runner';
 import { activeProfile, addLearned, addStar, loadStars, upsertProfiles } from '../engine/players';
 import { tuningOf } from '../engine/tuning';
 import { DRILL_HITS, LESSON_GROUPS, STAR_HITS, TRAIL, groupOf, hasDrill } from '../engine/lessons';
+import { recordLesson } from '../engine/stats';
 import { BopButton, PullLever, TwistKnob } from '../components/Pieces';
 import {
   FlickPad, GolfClub, HammerNail, MotionCard, SelfieCamera, SingMic,
@@ -80,6 +81,7 @@ export function TutorialScreen({
       setHits(hitsRef.current);
       if (hitsRef.current === STAR_HITS) {
         addStar(myId, a);
+        recordLesson(myId, a, 'done');
         setStars((s) => new Set(s).add(a));
         audio?.fanfare(audio.now + 0.25);
       }
@@ -144,6 +146,15 @@ export function TutorialScreen({
     },
     [],
   );
+
+  // relatório: cada visita a uma lição (a ⭐ marca a visita concluída); a ref evita
+  // contar duas vezes quando o StrictMode repete o efeito
+  const visited = useRef<Action | null>(null);
+  useEffect(() => {
+    if (visited.current === action) return;
+    visited.current = action;
+    recordLesson(myId, action, 'open');
+  }, [action, myId]);
 
   // veio do "Treinar" do fim de jogo: fala o comando, arma o sensor e mostra o chip
   // (só na montagem)

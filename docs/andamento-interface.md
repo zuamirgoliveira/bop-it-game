@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 2.9 em andamento: partes 1 (Área dos adultos), 2 (acertar o ritmo por toque) e 3 (gravação em sequência e nomes falados) feitas. Próximo: parte 4, o relatório local (seção 11 da proposta, que a 7.12 põe na Área dos adultos): por perfil e por peça, acertos, erros por motivo, tempo de reação, uso das ajudas e lições abandonadas, com exportação em JSON. Depois: item 2.10 (pré-permissão do microfone).
+Item 2.9 feito (4 partes: Área dos adultos, acertar o ritmo por toque, gravação em sequência com nomes falados, relatório local). Próximo: item 2.10, pré-permissão do microfone (proposta, 7.12): na primeira vez no modo Ação, uma tela explica "O jogo vai pedir o microfone para o Grita!" antes do diálogo do Android.
 
 ## Itens
 
@@ -63,7 +63,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 2.6 | Mão animada no 1º pedido de cada peça; setas e progresso em todas | feito |
 | 2.7 | Aprender como trilha: grupos, estrelas, "Próxima", minidesafio, instrução falada | feito |
 | 2.8 | Volumes separados, som suave, velocidade da voz sintética | feito |
-| 2.9 | Área dos adultos, calibração do atraso por toque, gravação em sequência, nomes falados | em andamento (parte 3 de 4) |
+| 2.9 | Área dos adultos, calibração do atraso por toque, gravação em sequência, nomes falados | feito (com o relatório local) |
 | 2.10 | Pré-permissão do microfone | pendente |
 
 ### Fase 3: identidade e encanto
@@ -215,6 +215,13 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Efeito para quem joga:** quem ainda não lê (crianças pequenas) e quem enxerga pouco sabe de quem é a vez pelo som, sem depender do cartão. Com as vozes da família, o jogo chama cada um com a voz de alguém conhecido.
   - **Validar no tablet:** se a voz do Android encadeia "Passa" e o nome sem cortar; se o fim automático da gravação corta palavras com o microfone do Tab A9.
   - Capturas: `gravar` ganhou a seção dos nomes (perfil "Ana") e a sequência: grava o Bate! com o microfone falso do Chrome, passa para o 2, vai até o 17 (o nome da Ana) e volta para a lista com o Voltar, com o Bate! gravado. `passaJogo` confere que a voz do Android diz "Vez de <nome>" no começo e na rodada nova.
+- 2.9, parte 4: relatório local (proposta, 7.12 e seção 11). A 7.12 põe o relatório na Área dos adultos; por isso ele entrou neste item.
+  - **O que registra** (`bopit.stats`, por perfil; '' para quem joga sem perfil): por peça, os acertos e o tempo de reação; os erros antes da hora (na peça tocada), de peça errada (na peça pedida, com a que tocaram no lugar) e de tempo (na peça pedida); as partidas e, em cada uma, as ajudas ligadas (Tempo extra, toque antes da hora não conta, um toque, sem mexer o tablet, 3 vidas, sem fim); no Aprender, as visitas a cada lição e quantas chegaram à ⭐. No Passa!, cada acerto e erro vai para quem está com o tablet, e a partida conta para todos os jogadores.
+  - **Tempo de reação:** do instante em que o comando é ouvido (com o atraso do som descontado) até o acerto. Valores fora de 0 a 10 s não entram na média.
+  - **Onde ver** (Área dos adultos → Perfis → "📊 Relatório"): de quem; o resumo (partidas desde quando, acertos, erros, reação média); frases quando há pelo menos 3 casos ("Martela! causa 40% dos erros por tempo.", "Quando o jogo pede Gira!, toca Puxa! (3 vezes).", "5 toques antes de ouvir o comando, mais na peça Bate!.", "Reação mais lenta: Tacada!, 1,8 s em média.", "Lição deixada antes da ⭐: Tacada! (2 vezes)."); a tabela por peça; as ajudas usadas. "Exportar" baixa tudo em JSON, como os traços dos sensores; "Zerar" (segurando 2 s) apaga o registro de uma pessoa. Nada sai do aparelho.
+  - **Área dos adultos reorganizada** para caber deitada sem rolar, com 3 perfis: "Som e vozes" (volumes, acertar o ritmo, ajuste fino, gravar vozes) e "Técnico" de um lado; "Perfis", com o Relatório, do outro. Em pé, numa coluna só, com o Técnico por último.
+  - **Efeito para quem joga:** nada muda na partida. O adulto vê onde cada pessoa tropeça (a peça que estoura o tempo, a que confunde com outra, a lição que deixa de lado) e ajusta o "Como <nome> joga" com dados, sem chutar. Os mesmos dados servem para calibrar limiares e predefinições.
+  - Capturas: cenário `relatorio`, deitado e em pé: a partida da Ana (1 acerto, 1 erro) fica no perfil dela; as frases e a tabela de um registro semeado (Léo); "Zerar" apaga só o do Léo; o Voltar fecha o relatório. `aprender` confere a visita e a ⭐ da lição do Bate! no registro.
 
 ## Pendências que dependem do dono
 
