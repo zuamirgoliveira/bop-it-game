@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 2.7 em andamento, em 3 partes. Parte 1 feita: trilha em grupos, estrelas, "Próxima", instrução falada e lições de sensor com dica de segurança e troca por toque. Próximo: parte 2, o minidesafio no fim de cada grupo (5 comandos a 60 BPM, sem erro); depois, a parte 3, a primeira abertura ("Quem vai jogar?" e a primeira lição, que ficou do 2.1).
+Item 2.7 em andamento, em 3 partes. Feitas: parte 1 (trilha em grupos, estrelas, "Próxima", instrução falada, lições de sensor com dica de segurança e troca por toque) e parte 2 (minidesafio no fim de cada grupo). Próximo: parte 3, a primeira abertura ("Quem vai jogar?" e a primeira lição, que ficou do 2.1).
 
 ## Itens
 
@@ -165,6 +165,15 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Lições de sensor:** dica de segurança em amarelo ("Segure o tablet com as duas mãos", "Faça sentado e segure firme", "Grite perto do tablet, sem encostar a boca"). Com perfil ativo, "Não dá agora? Trocar por toque" liga o "sem mexer o tablet" do perfil, o mesmo ajuste de "Peças e gestos" (2.4): o cartão vira botão, aqui e na partida. Sem perfil, não há onde guardar a troca, e o botão não aparece. Para um perfil que já joga sem mexer o tablet, o cartão é botão desde o início, sem ligar sensor nem pedir o microfone.
   - **Efeito para quem joga:** a pessoa vê todas as lições, sabe quanto já fez e tem sempre um próximo passo. Quem não lê (criança pequena, idoso com pouca leitura ou visão) ouve a instrução inteira. Quem não pode mexer o tablet (tablet preso num suporte, tremor, cadeira de rodas, idoso com pouca firmeza) troca as lições de sensor por toque sem precisar de um adulto nos ajustes.
 - Capturas: cenário `aprender`, deitado e em pé: as 15 lições e a lição cabem na tela; 3 toques no Bate! dão a ⭐, que fica guardada; "Próxima" leva ao Gira!; o Bebe! mostra a dica de segurança; o menu mostra "⭐ 1 de 15". Cenário `aprenderPerfil`: "Trocar por toque" muda o perfil, o cartão vira botão e a ⭐ fica no perfil.
+- 2.7, parte 2: minidesafio no fim de cada grupo.
+  - **Onde:** nos grupos com 2 peças ou mais (Clássico, Tocar, Arrastar, Mexer o tablet), o "Próxima ▶" da última lição vira "🏁 Desafio". O Voz (só o Grita!) não tem. Como o "Próxima", o botão fica verde depois da ⭐, mas funciona antes.
+  - **Como é:** as peças do grupo, a 60 BPM, sem acelerar, até 5 acertos seguidos. Um erro encerra. O sorteio sai do saco desde o primeiro comando (`skipIntro`), sem repetir a ordem da trilha. Valem as ajudas de quem joga: Tempo extra, toque antes da hora, brilho, um toque, sem mexer o tablet, e a mão animada com prazo maior na peça que a pessoa ainda não acertou. Não há recorde nem vidas.
+  - **Tabuleiro:** o grupo Clássico usa o tabuleiro do Clássico. Os outros mostram só as peças do grupo: numa linha com o tablet deitado, em 2 colunas em pé. No placar, 5 pontos acendem a cada acerto, no lugar da pontuação e do recorde.
+  - **Fim:** quem vence vê "🏁 Desafio cumprido!", com fanfarra. Depois do Clássico, o convite principal é "▶ Jogar Clássico" (o fluxo 7.1 vai da primeira lição à partida), e "🎓 Continuar aprendendo" fica ao lado. Depois dos outros grupos, o principal é "Continuar aprendendo", que leva à primeira lição do grupo seguinte, e ao lado fica "▶ Jogar Ação". Quem erra vê a revelação de sempre ("Era esta!") e depois "Quase!", com "↺ Tentar de novo" e "🎓 Treinar <peça>". Na pausa, "Sair do desafio" volta ao Aprender, na última lição do grupo; no fim, o Voltar do Android faz o mesmo.
+  - **Decisão para validar:** "sem erro" (proposta, 7.2) virou "5 seguidos, sem errar": um erro encerra e a pessoa tenta de novo. A outra leitura seria um desafio em que errar não conta.
+  - **No código:** `startDrill(grupo)` no runner e `snap.drill`. O início das partidas solo foi para `begin`, usado por `start` e `startDrill`; o Clássico e o Ação continuam começando do mesmo jeito. Os grupos, a trilha e as constantes do minidesafio foram para `src/engine/lessons.ts`, com testes. `endPractice` não desliga mais os sensores se a partida já começou: o Aprender fecha logo depois de abrir o minidesafio, e o Mexer o tablet perderia o sensor.
+  - **Efeito para quem joga:** é a ponte entre o treino sem tempo e a partida. Tem o ritmo e a voz do jogo, mas é devagar, curto e só com as peças que a pessoa acabou de aprender. Quem erra ouve "Quase!" e tenta de novo na hora, sem placar de derrota.
+- Capturas: cenário `desafio`, deitado e em pé: do Puxa!, "Desafio" abre o Clássico em miniatura; 5 acertos dão "Desafio cumprido!" sem gravar recorde; "Continuar aprendendo" leva à Selfie!; no Tocar, só as 4 peças (em 2 colunas em pé); um erro mostra "Quase!"; "Tentar de novo" recomeça e "Sair do desafio" volta ao Canta!.
 
 ## Pendências que dependem do dono
 

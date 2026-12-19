@@ -1,7 +1,8 @@
 import {
   ALL_ACTIONS, Action, CLASSIC_POOL, VOICE_KEYS, actionModePool, createUnlockOrder, isMotion, touchIgnored,
 } from './actions';
-import { HELP, Player, activeProfile, addLearned, loadLearned } from './players';
+import { HELP, Player, Profile, activeProfile, addLearned, loadLearned } from './players';
+import { DRILL_BPM, DRILL_HITS, groupById } from './lessons';
 import { PassSession } from './session';
 import { MotionTracker } from './motion';
 import { MicMeter } from './mic';
@@ -51,6 +52,15 @@ export interface PassView {
   ranking?: string[];
   /** `performance.now()` a partir do qual o "Pronto!" aceita toque. */
   readyAt: number;
+}
+
+/** Minidesafio do Aprender: as peças de um grupo, devagar, até `goal` acertos sem erro. */
+export interface DrillView {
+  /** Grupo de lições (lessons.ts). */
+  group: string;
+  goal: number;
+  /** Fez os `goal` acertos (status `over`, sem `fail`). */
+  won: boolean;
 }
 
 export interface Snapshot {
@@ -109,6 +119,8 @@ export interface Snapshot {
   motionAvailable: boolean;
   /** Microfone permitido para o Grita!? (senão, o cartão vira botão) */
   micAvailable: boolean;
+  /** Minidesafio do Aprender em andamento ou no fim (null nas partidas). */
+  drill: DrillView | null;
 }
 
 const TICK_MS = 25;
@@ -131,7 +143,7 @@ export class Runner {
     count: 0, beat: -1, timeBar: true, demo: false, level: 1, speedupId: 0, command: null, pool: CLASSIC_POOL, nextPiece: null, unlocked: null, unlockId: 0,
     commandId: 0, glow: true, lives: null, endless: false, oneTap: false, off: [],
     lastHit: null, hitId: 0, fail: null, best: 0, newRecord: false,
-    motionProgress: 0, motionAvailable: false, micAvailable: false,
+    motionProgress: 0, motionAvailable: false, micAvailable: false, drill: null,
   };
   private session: PassSession | null = null;
   /** Ordem de liberação das peças da partida (só no Ação). */
@@ -196,6 +208,57 @@ export class Runner {
 
   /** Chamar dentro do handler de clique do botão Jogar. */
   async start(mode: Mode) {
+    // "Como <nome> joga": velocidade, aceleração, erros e peças do perfil ativo (sem perfil, o Normal)
+    const me = activeProfile();
+    const tune = tuningOf(me);
+    // modo Ação: ordem de liberação nova a cada partida (fáceis primeiro), sem as peças desligadas
+    const order = unlockOrderFor(tune, createUnlockOrder);
+    const base = mode === 'acao' ? { ...ACTION_CONFIG, pool: (score: number) => actionModePool(score, order) } : CLASSIC_CONFIG;
+    const endless = tune.errors === 'sem-fim';
+    await this.begin(me, new Game(applyTuning(base, tune)), {
+      errors: tune.errors,
+      order: mode === 'acao' ? order : null,
+      sensors: { motion: mode === 'acao', mic: mode === 'acao' },
+      snap: {
+        mode, pieceSet: mode === 'acao' ? 'acao' : 'vox', best: endless ? 0 : getBest(mode), endless,
+        off: mode === 'acao' ? tune.off : [], drill: null,
+      },
+    });
+  }
+
+  /**
+   * Minidesafio do Aprender: as peças de um grupo, a 60 BPM, até 5 acertos seguidos. Um
+   * erro encerra ("Quase!"); não há recorde. Chamar dentro do toque (libera o áudio).
+   */
+  async startDrill(groupId: string) {
+    const group = groupById(groupId);
+    if (!group) return;
+    const me = activeProfile();
+    const cfg: GameConfig = { ...KIDS_CONFIG, startBpm: DRILL_BPM, maxBpm: DRILL_BPM, pool: group.actions, skipIntro: true };
+    await this.begin(me, new Game(cfg), {
+      errors: 'acaba',
+      order: null,
+      sensors: { motion: group.actions.some(isMotion), mic: group.actions.includes('shout') },
+      snap: {
+        mode: 'vox', pieceSet: 'vox', best: 0, endless: false, off: [],
+        drill: { group: group.id, goal: DRILL_HITS, won: false },
+      },
+    });
+  }
+
+  /** Começa uma partida solo (modos e minidesafio): áudio, tela, ajudas de quem joga e contagem. */
+  private async begin(
+    me: Profile | null,
+    game: Game,
+    o: {
+      errors: Errors;
+      /** Ordem de liberação (só no Ação). */
+      order: Action[] | null;
+      /** Sensores e microfone que as peças em jogo usam. */
+      sensors: { motion: boolean; mic: boolean };
+      snap: Pick<Snapshot, 'mode' | 'pieceSet' | 'best' | 'endless' | 'off' | 'drill'>;
+    },
+  ) {
     await this.ensureAudio();
     this.audio!.setMuted(getSettings().muted);
     this.requestWakeLock();
@@ -203,41 +266,33 @@ export class Runner {
 
     this.stopTimer();
     this.clearOops();
-    // "Como <nome> joga": velocidade, aceleração, erros e peças do perfil ativo (sem perfil, o Normal)
-    const me = activeProfile();
-    const tune = tuningOf(me);
-    // modo Ação: ordem de liberação nova a cada partida (fáceis primeiro), sem as peças desligadas
-    const order = unlockOrderFor(tune, createUnlockOrder);
-    this.order = mode === 'acao' ? order : null;
-    const base = mode === 'acao' ? { ...ACTION_CONFIG, pool: (score: number) => actionModePool(score, order) } : CLASSIC_CONFIG;
-    this.game = new Game(applyTuning(base, tune));
+    this.order = o.order;
+    this.game = game;
     this.applyTurn(me);
     this.asked.clear();
-    this.errors = tune.errors;
-    this.livesLeft = tune.errors === 'vidas' ? LIVES : 0;
+    this.errors = o.errors;
+    this.livesLeft = o.errors === 'vidas' ? LIVES : 0;
     this.idleMisses = 0;
-    this.game.start(this.audio!.now + 0.15);
+    game.start(this.audio!.now + 0.15);
     this.visual = [];
     this.session = null;
-    const endless = tune.errors === 'sem-fim';
     this.set({
-      status: 'countin', mode, pieceSet: mode === 'acao' ? 'acao' : 'vox', pass: null, score: 0, bpm: this.game.bpm,
+      status: 'countin', pass: null, score: 0, bpm: game.bpm,
       count: 0, beat: -1, level: 1, command: null, ...this.pieces(),
-      lastHit: null, fail: null, best: endless ? 0 : getBest(mode), newRecord: false,
-      lives: this.livesLeft ? { left: this.livesLeft, max: LIVES } : null, endless,
-      off: mode === 'acao' ? tune.off : [],
+      lastHit: null, fail: null, newRecord: false,
+      lives: this.livesLeft ? { left: this.livesLeft, max: LIVES } : null,
+      ...o.snap,
     });
     // sem mexer o tablet: nem liga os sensores, nem pede o microfone
-    this.enableSensors(mode === 'acao' && !tune.touchOnly);
+    this.enableSensors(o.sensors.motion && !this.touchOnly, o.sensors.mic && !this.touchOnly);
     this.timer = window.setInterval(this.tick, TICK_MS);
   }
 
-  private enableSensors(on: boolean) {
-    if (on) {
-      this.motion.enable();
-      // pede o microfone já no início, para o aviso não aparecer no meio da partida
-      this.mic.requestPermission().then(() => this.set(this.sensorFlags()));
-    } else this.motion.disable();
+  private enableSensors(motion: boolean, mic = motion) {
+    if (motion) this.motion.enable();
+    else this.motion.disable();
+    // pede o microfone já no início, para o aviso não aparecer no meio da partida
+    if (mic) this.mic.requestPermission().then(() => this.set(this.sensorFlags()));
   }
 
   /** Sensores que valem para quem joga agora (sem mexer o tablet = nenhum: os cartões viram botões). */
@@ -277,7 +332,8 @@ export class Runner {
 
   /** "Jogar de novo": repete o último modo (no Passa!, com os mesmos jogadores). */
   restart() {
-    if (this.snap.mode === 'passa' && this.lastPass) this.startPass(this.lastPass.players, this.lastPass.set);
+    if (this.snap.drill) this.startDrill(this.snap.drill.group);
+    else if (this.snap.mode === 'passa' && this.lastPass) this.startPass(this.lastPass.players, this.lastPass.set);
     else this.start(this.snap.mode);
   }
 
@@ -321,7 +377,7 @@ export class Runner {
     this.set({
       status: 'passing', mode: 'passa', pieceSet: set, score: 0, bpm: this.game!.bpm, count: 0, level: 1, command: null,
       ...this.pieces(), lastHit: null, fail: null, best: getBest('passa'), newRecord: false, lives: null, endless: false,
-      off: [], oneTap: false,
+      off: [], oneTap: false, drill: null,
       pass: this.passView({ reason: 'start', readyAt: 0 }),
     });
     this.enableSensors(set === 'acao');
@@ -529,6 +585,8 @@ export class Runner {
   }
 
   endPractice() {
+    // o Aprender fecha ao abrir o minidesafio: não desliga os sensores que ele acabou de ligar
+    if (this.timer !== undefined) return;
     this.stopPractice();
     this.motion.disable();
     this.unlockOrientation();
@@ -578,6 +636,7 @@ export class Runner {
           lastHit: action, hitId: this.snap.hitId + 1,
           ...(this.session ? { pass: this.passView({ reason: null }) } : {}),
         });
+        if (this.snap.drill && this.game.score >= this.snap.drill.goal) return this.winDrill();
       } else if (e.type === 'speedup') {
         a.speedup(a.now + 0.15);
         this.set({ bpm: e.bpm, level: this.snap.level + 1, speedupId: this.snap.speedupId + 1 });
@@ -598,7 +657,8 @@ export class Runner {
     a.fail(a.now);
     navigator.vibrate?.([80, 60, 200]);
     const score = this.game!.score;
-    const newRecord = score > 0 && score > this.snap.best;
+    // minidesafio: sem recorde
+    const newRecord = !this.snap.drill && score > 0 && score > this.snap.best;
     if (newRecord) {
       setBest(this.snap.mode, score);
       a.fanfare(a.now + 0.9);
@@ -609,6 +669,21 @@ export class Runner {
       best: Math.max(score, this.snap.best), newRecord,
       lives: this.snap.lives && { ...this.snap.lives, left: 0 },
     });
+    this.wakeLock?.release().catch(() => {});
+    this.wakeLock = null;
+    this.unlockOrientation();
+  }
+
+  /** Minidesafio vencido: a música para na hora e vem a fanfarra. */
+  private winDrill() {
+    const a = this.audio!;
+    this.stopTimer();
+    this.game!.handoff();
+    this.motion.disarm();
+    this.mic.disarm();
+    this.visual = [];
+    a.fanfare(a.now + 0.3);
+    this.set({ status: 'over', command: null, drill: { ...this.snap.drill!, won: true } });
     this.wakeLock?.release().catch(() => {});
     this.wakeLock = null;
     this.unlockOrientation();

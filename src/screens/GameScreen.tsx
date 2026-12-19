@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ACTIONS, ALL_ACTIONS, Action, CLASSIC_POOL, UNLOCK_EVERY } from '../engine/actions';
-import { FAIL_REVEAL_MS, PassView, Snapshot, runner } from '../engine/runner';
+import { FAIL_REVEAL_MS, Mode, PassView, Snapshot, runner } from '../engine/runner';
+import { afterGroup, groupById } from '../engine/lessons';
 import { Player, activeProfile } from '../engine/players';
 import { BopButton, PullLever, TwistKnob } from '../components/Pieces';
 import {
@@ -51,7 +52,17 @@ function FailLine({ fail }: { fail: Fail }) {
   );
 }
 
-export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (a: Action) => void }) {
+export function GameScreen({
+  onExit,
+  onTrain,
+  onPlay,
+}: {
+  onExit: () => void;
+  /** Abre o Aprender nesta peça. */
+  onTrain: (a: Action) => void;
+  /** Começa uma partida (do fim do minidesafio). Chamado dentro do toque. */
+  onPlay: (m: Mode) => void;
+}) {
   const s = useSyncExternalStore(runner.subscribe, runner.getSnapshot);
   const input = (a: Action) => runner.input(a);
 
@@ -106,6 +117,9 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
   // ações de sensor: a instrução vai embaixo do comando; sem sensor, o cartão vira botão
   const sensorOk = s.command === 'shout' ? s.micAvailable : s.motionAvailable;
   const all = s.pieceSet === 'acao';
+  // minidesafio do Aprender: o grupo do Clássico usa o tabuleiro de sempre; os outros, o deles
+  const drill = s.drill;
+  const drillGroup = drill ? groupById(drill.group) : null;
 
   return (
     <main className="game">
@@ -120,24 +134,38 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
           </div>
         ) : null}
         {s.lives && <Lives {...s.lives} />}
-        <div className={`score ${hitOn ? `bump-${s.hitId % 2}` : ''}`}>
-          <span className="sr-only">Pontos: </span>
-          {s.score}
-          {hitOn && (
-            <span className={`plus-one cmd-${s.lastHit}`} key={s.hitId} aria-hidden="true">
-              +1
+        {drill ? (
+          // minidesafio: um ponto por acerto, até a meta (sem pontuação nem recorde)
+          <div className="drill-dots">
+            <span className="sr-only">
+              Desafio: {s.score} de {drill.goal}
             </span>
-          )}
-        </div>
-        {/* o lugar fica, para o placar não mudar de posição; "🏆 0" não aparece */}
-        <div className="best">
-          {s.best > 0 && (
-            <>
-              <Emoji>🏆</Emoji>
-              <span className="sr-only">Recorde:</span> {s.best}
-            </>
-          )}
-        </div>
+            {Array.from({ length: drill.goal }, (_, i) => (
+              <span key={i} className={i < s.score ? 'on' : ''} aria-hidden="true" />
+            ))}
+          </div>
+        ) : (
+          <>
+            <div className={`score ${hitOn ? `bump-${s.hitId % 2}` : ''}`}>
+              <span className="sr-only">Pontos: </span>
+              {s.score}
+              {hitOn && (
+                <span className={`plus-one cmd-${s.lastHit}`} key={s.hitId} aria-hidden="true">
+                  +1
+                </span>
+              )}
+            </div>
+            {/* o lugar fica, para o placar não mudar de posição; "🏆 0" não aparece */}
+            <div className="best">
+              {s.best > 0 && (
+                <>
+                  <Emoji>🏆</Emoji>
+                  <span className="sr-only">Recorde:</span> {s.best}
+                </>
+              )}
+            </div>
+          </>
+        )}
       </header>
 
       {/* leitor de tela: o comando na hora em que aparece; o placar a cada 5 pontos */}
@@ -204,7 +232,7 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
       </div>
 
       <OneTap.Provider value={s.oneTap}>
-        <section className={`board ${all ? 'all' : ''}`}>
+        <section className={`board ${all ? 'all' : ''} ${drill && drill.group !== 'classico' ? 'drill' : ''}`}>
           {(all ? ALL_ACTIONS : s.pool).map((a) => {
             // peça desligada no perfil: a célula fica vazia (as outras não mudam de lugar)
             if (all && s.off.includes(a))
@@ -290,9 +318,21 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
             <Emoji>↺</Emoji> Recomeçar
           </button>
           <button className="btn2" onClick={onExit}>
-            <Emoji>🏠</Emoji> Sair da partida
+            {drill ? (
+              <>
+                <Emoji>🎓</Emoji> Sair do desafio
+              </>
+            ) : (
+              <>
+                <Emoji>🏠</Emoji> Sair da partida
+              </>
+            )}
           </button>
         </Dialog>
+      )}
+
+      {s.status === 'over' && drill && drillGroup && (drill.won || (s.fail && revealed)) && (
+        <DrillEnd drill={drill} group={drillGroup} score={s.score} fail={s.fail} onTrain={onTrain} onPlay={onPlay} />
       )}
 
       {s.status === 'over' && s.pass?.ranking && revealed && (
@@ -341,7 +381,7 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
         </Dialog>
       )}
 
-      {s.status === 'over' && s.fail && !s.pass && revealed && (
+      {s.status === 'over' && s.fail && !s.pass && !drill && revealed && (
         <Dialog className="end-card" labelledBy="end-title" describedBy="end-score">
             <p className="fail" id="end-title">
               <FailLine fail={s.fail} />
@@ -387,6 +427,88 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
 }
 
 const byId = (pass: PassView, id: string): Player => pass.players.find((p) => p.id === id)!;
+
+/**
+ * Fim do minidesafio. Venceu: depois do Clássico, o convite é jogar; depois dos outros
+ * grupos, seguir a trilha. Errou: "Quase!", com tentar de novo ou treinar a peça.
+ */
+function DrillEnd({
+  drill,
+  group,
+  score,
+  fail,
+  onTrain,
+  onPlay,
+}: {
+  drill: NonNullable<Snapshot['drill']>;
+  group: NonNullable<ReturnType<typeof groupById>>;
+  score: number;
+  fail: Fail | null;
+  onTrain: (a: Action) => void;
+  onPlay: (m: Mode) => void;
+}) {
+  const next = afterGroup(group) ?? group.actions[0];
+  if (drill.won) {
+    const classic = group.id === 'classico';
+    const learn = (
+      <button className={classic ? 'btn2' : 'big'} data-autofocus={classic ? undefined : true} onClick={() => onTrain(next)}>
+        <Emoji>🎓</Emoji> Continuar aprendendo
+      </button>
+    );
+    const play = (
+      <button
+        className={classic ? 'big' : 'btn2'}
+        data-autofocus={classic ? true : undefined}
+        onClick={() => onPlay(classic ? 'vox' : 'acao')}
+      >
+        <Emoji>▶</Emoji> Jogar {classic ? 'Clássico' : 'Ação'}
+      </button>
+    );
+    return (
+      <Dialog className="end-card drill-card" labelledBy="drill-title" describedBy="drill-sub">
+        <p className="drill-title" id="drill-title">
+          <Emoji>🏁</Emoji> Desafio cumprido!
+        </p>
+        <p className="end-best" id="drill-sub">
+          {drill.goal} seguidos, sem errar.
+        </p>
+        <div className="row">
+          {classic ? (
+            <>
+              {play}
+              {learn}
+            </>
+          ) : (
+            <>
+              {learn}
+              {play}
+            </>
+          )}
+        </div>
+      </Dialog>
+    );
+  }
+  const train = fail && fail.reason !== 'early' ? fail.expected : undefined;
+  return (
+    <Dialog className="end-card drill-card" labelledBy="drill-title" describedBy="drill-sub">
+      <p className="fail" id="drill-title">
+        {fail && <FailLine fail={fail} />}
+      </p>
+      <div id="drill-sub">
+        <p className="final again">Quase!</p>
+        <p className="end-best">{score > 0 ? `Você fez ${score} de ${drill.goal}.` : `Faça ${drill.goal} seguidos.`}</p>
+      </div>
+      <div className="row">
+        <button className="big" data-autofocus onClick={() => runner.restart()}>
+          <Emoji>↺</Emoji> Tentar de novo
+        </button>
+        <button className="btn2" onClick={() => onTrain(train ?? group.actions[0])}>
+          <Emoji>🎓</Emoji> {train ? `Treinar ${ACTIONS[train].word}` : 'Voltar ao Aprender'}
+        </button>
+      </div>
+    </Dialog>
+  );
+}
 
 /**
  * Ritmo visível: 4 pontos, um por tempo do compasso, que acendem quando a batida é ouvida.

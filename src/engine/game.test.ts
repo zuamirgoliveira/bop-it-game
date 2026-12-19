@@ -200,6 +200,32 @@ function seeded(seed: number) {
   };
 }
 
+describe('minidesafio (skipIntro)', () => {
+  it('sorteia do saco desde o 1º comando, sem prazo de peça nova', () => {
+    const pool: Action[] = ['selfie', 'pop', 'hammer', 'sing'];
+    const firsts = new Set<Action>();
+    for (let seed = 1; seed <= 8; seed++) {
+      const g = new Game({ ...KIDS_CONFIG, startBpm: 60, maxBpm: 60, pool, skipIntro: true }, seeded(seed));
+      g.start(0);
+      const seen: Action[] = [];
+      let t = 0;
+      for (let i = 0; i < pool.length; i++) {
+        const c = run(g, t, t + 10).find((e) => e.type === 'command') as Extract<GameEvent, { type: 'command' }>;
+        // 3 batidas a 60 BPM: nada de prazo de novidade
+        expect(c.deadline - c.time).toBeCloseTo(3);
+        seen.push(c.action);
+        t = c.time + 0.3;
+        g.input(c.action, t);
+      }
+      // todas saem uma vez antes de repetir
+      expect(new Set(seen).size).toBe(pool.length);
+      firsts.add(seen[0]);
+    }
+    // e não sempre na ordem da lista
+    expect(firsts.size).toBeGreaterThan(1);
+  });
+});
+
 describe('saco embaralhado', () => {
   const pool: Action[] = ['bop', 'twist', 'pull', 'selfie', 'pop'];
 

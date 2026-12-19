@@ -3,6 +3,7 @@ import { ACTIONS, ALL_ACTIONS, Action, isMotion } from '../engine/actions';
 import { runner } from '../engine/runner';
 import { activeProfile, addLearned, addStar, loadStars, upsertProfiles } from '../engine/players';
 import { tuningOf } from '../engine/tuning';
+import { DRILL_HITS, LESSON_GROUPS, STAR_HITS, TRAIL, groupOf, hasDrill } from '../engine/lessons';
 import { BopButton, PullLever, TwistKnob } from '../components/Pieces';
 import {
   FlickPad, GolfClub, HammerNail, MotionCard, SelfieCamera, SingMic,
@@ -38,24 +39,18 @@ const SAFETY: Partial<Record<Action, string>> = {
   shout: 'Grite perto do tablet, sem encostar a boca.',
 };
 
-/**
- * A trilha: as 3 peças do Clássico primeiro (é com elas que se começa a jogar) e depois
- * as peças extras do Ação, agrupadas pelo tipo de gesto.
- */
-export const LESSON_GROUPS: { id: string; label: string; actions: Action[] }[] = [
-  { id: 'classico', label: 'Clássico', actions: ['bop', 'twist', 'pull'] },
-  { id: 'tocar', label: 'Tocar', actions: ['selfie', 'pop', 'hammer', 'sing'] },
-  { id: 'arrastar', label: 'Arrastar', actions: ['flick', 'golf', 'scrub'] },
-  { id: 'mexer', label: 'Mexer o tablet', actions: ['drink', 'cradle', 'answer', 'saw'] },
-  { id: 'voz', label: 'Voz', actions: ['shout'] },
-];
-const TRAIL = LESSON_GROUPS.flatMap((g) => g.actions);
-/** Acertos na lição para ganhar a ⭐. */
-export const STAR_HITS = 3;
-
 const usesSensor = (a: Action) => isMotion(a) || a === 'shout';
 
-export function TutorialScreen({ onExit, initial }: { onExit: () => void; initial?: Action }) {
+export function TutorialScreen({
+  onExit,
+  onDrill,
+  initial,
+}: {
+  onExit: () => void;
+  /** Minidesafio do grupo (abre a partida). Chamado dentro do toque. */
+  onDrill: (group: string) => void;
+  initial?: Action;
+}) {
   const [action, setAction] = useState<Action>(initial ?? TRAIL[0]);
   const [hits, setHits] = useState(0);
   const [progress, setProgress] = useState(0);
@@ -188,6 +183,9 @@ export function TutorialScreen({ onExit, initial }: { onExit: () => void; initia
 
   const def = ACTIONS[action];
   const starred = stars.has(action);
+  // no fim de cada grupo (com 2 peças ou mais), o passo seguinte da trilha é o minidesafio
+  const group = groupOf(action);
+  const drill = hasDrill(group) && group.actions.at(-1) === action;
   const next = TRAIL[TRAIL.indexOf(action) + 1];
 
   return (
@@ -296,10 +294,20 @@ export function TutorialScreen({ onExit, initial }: { onExit: () => void; initia
                 </>
               )}
             </span>
-            {next && (
-              <button className={starred ? 'big tut-next' : 'btn2 tut-next'} onClick={() => select(next)}>
-                Próxima <Emoji>▶</Emoji>
+            {drill ? (
+              <button className={starred ? 'big tut-next' : 'btn2 tut-next'} onClick={() => onDrill(group.id)}>
+                <Emoji>🏁</Emoji> Desafio
+                <span className="sr-only">
+                  {' '}
+                  do grupo {group.label}: {DRILL_HITS} seguidos, devagar
+                </span>
               </button>
+            ) : (
+              next && (
+                <button className={starred ? 'big tut-next' : 'btn2 tut-next'} onClick={() => select(next)}>
+                  Próxima <Emoji>▶</Emoji>
+                </button>
+              )
             )}
           </div>
         </section>

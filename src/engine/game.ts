@@ -38,6 +38,11 @@ export interface GameConfig {
    * por acertos, a vez dura mais ou menos o mesmo tempo a partida inteira.
    */
   passEveryBeats?: [number, number];
+  /**
+   * Minidesafio do Aprender: as peças já foram ensinadas, então o sorteio sai direto do
+   * saco embaralhado, sem pedir cada peça nova na ordem (nem dar a ela prazo de novidade).
+   */
+  skipIntro?: boolean;
 }
 
 /** Batidas por compasso (o "Passa!" sai sempre no tempo 1). */
@@ -124,6 +129,7 @@ export class Game {
     this.countInEnd = cfg.countInBeats;
     this.passTarget = this.drawPass();
     this.bag = new CommandBag(rng);
+    if (cfg.skipIntro) for (const a of this.pool) this.introduced.add(a);
   }
 
   get spb() {

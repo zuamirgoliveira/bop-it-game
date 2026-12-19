@@ -7,6 +7,7 @@ import { TutorialScreen } from './screens/TutorialScreen';
 import { PassSetupScreen } from './screens/PassSetupScreen';
 import { Mode, runner } from './engine/runner';
 import type { Action } from './engine/actions';
+import { groupById } from './engine/lessons';
 import { BackResult, Layer, openLayer } from './back';
 
 type Screen = 'menu' | 'game' | 'sensors' | 'record' | 'tutorial' | 'passSetup';
@@ -19,7 +20,10 @@ export function App() {
   /** Camada do botão Voltar: existe enquanto a tela não é o menu. */
   const layer = useRef<Layer | null>(null);
 
-  /** Voltar do Android: na partida, pausa (ou continua, se já pausada); fora dela, volta ao menu. */
+  /**
+   * Voltar do Android: na partida, pausa (ou continua, se já pausada); fora dela, volta ao
+   * menu. No fim do minidesafio, volta ao Aprender.
+   */
   const onBack = (): BackResult => {
     if (current.current === 'game') {
       const st = runner.snap.status;
@@ -29,6 +33,10 @@ export function App() {
         return 'stay';
       }
       runner.stop();
+      if (runner.snap.drill) {
+        backToLessons();
+        return 'stay';
+      }
     }
     layer.current = null; // o Voltar já tirou a entrada do histórico
     current.current = 'menu';
@@ -52,18 +60,27 @@ export function App() {
     go('game');
   };
 
+  /** Saiu do minidesafio: de volta ao Aprender, na última lição do grupo. */
+  const backToLessons = () => {
+    const g = runner.snap.drill && groupById(runner.snap.drill.group);
+    setLearn(g ? g.actions[g.actions.length - 1] : undefined);
+    go('tutorial');
+  };
+
   if (screen === 'game')
     return (
       <GameScreen
         onExit={() => {
           runner.stop();
-          go('menu');
+          if (runner.snap.drill) backToLessons();
+          else go('menu');
         }}
         onTrain={(a) => {
           runner.stop();
           setLearn(a);
           go('tutorial');
         }}
+        onPlay={play}
       />
     );
   if (screen === 'passSetup')
@@ -79,7 +96,19 @@ export function App() {
     );
   if (screen === 'sensors') return <SensorsScreen onExit={() => go('menu')} />;
   if (screen === 'record') return <RecordScreen onExit={() => go('menu')} />;
-  if (screen === 'tutorial') return <TutorialScreen initial={learn} onExit={() => go('menu')} />;
+  if (screen === 'tutorial')
+    return (
+      <TutorialScreen
+        initial={learn}
+        onExit={() => go('menu')}
+        onDrill={(group) => {
+          // dentro do toque: libera o áudio
+          runner.startDrill(group);
+          runner.immersive();
+          go('game');
+        }}
+      />
+    );
   return (
     <Menu
       onPlay={play}

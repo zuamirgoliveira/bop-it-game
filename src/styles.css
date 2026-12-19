@@ -1089,6 +1089,27 @@ select {
 .mode.acao {
   background: #f57c00;
 }
+/* Minidesafio do Aprender (grupos além do Clássico): só as peças do grupo, numa linha
+   deitado e em 2 colunas em pé (com número ímpar, a última fica centrada) */
+.board.drill {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  gap: 1.5rem 2rem;
+}
+@media (orientation: portrait) {
+  .board.drill {
+    display: grid;
+    grid-template: none;
+    grid-template-columns: repeat(2, auto);
+    justify-content: space-evenly;
+    align-content: space-evenly;
+  }
+  .board.drill > .slot:last-child:nth-child(odd) > .piece {
+    grid-column: 1 / -1;
+  }
+}
+
 /* Modo Ação: as 13 peças sempre na tela, em grade.
    Deitado 5×3, em pé 3×5; o Bate! fica na célula central. */
 .board.all {
@@ -1649,6 +1670,28 @@ select {
 }
 .end-home {
   margin-top: 0.5rem;
+}
+/* minidesafio do Aprender: placar de pontos (um por acerto, até a meta) e o fim */
+.drill-dots {
+  display: flex;
+  gap: 0.5rem;
+}
+.drill-dots span {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  border: 3px solid var(--line);
+}
+.drill-dots span.on {
+  background: var(--yellow);
+  border-color: var(--yellow);
+  animation: pop 0.2s ease-out;
+}
+.drill-title {
+  margin: 0 0 0.25rem;
+  font-size: 2.25rem;
+  font-weight: 900;
+  color: var(--yellow);
 }
 
 /* erro: a peça certa pulsa com "Era esta!"; a peça tocada ganha um ✕ */

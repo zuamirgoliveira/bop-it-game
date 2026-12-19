@@ -153,6 +153,52 @@ const CENARIOS = {
     if (!menu.includes('1 de 15')) throw new Error(`estrelas no menu: "${menu}"`);
     await p.shot(foto('aprender-menu'));
   },
+  // minidesafio no fim de cada grupo do Aprender: 5 seguidos a 60 BPM, sem recorde; erro = "Quase!"
+  async desafio(p, foto) {
+    await p.tapSel(SEL.aprender);
+    await p.waitFor(`!!document.querySelector('.tut-groups')`, 3000);
+    await p.tapSel('.tut-chip.cmd-pull');
+    await sleep(300);
+    await p.tapSel('texto=Desafio');
+    for (let i = 0; i < 5; i++) {
+      await proximoComando(p);
+      await sleep(150);
+      if (i === 1) await p.shot(foto('desafio-classico'));
+      if (!(await jogar(p))) throw new Error('comando sem gesto conhecido');
+    }
+    await p.waitFor(`!!document.querySelector('.drill-card .drill-title')`, 3000);
+    const best = await p.eval(`localStorage.getItem('bopit.best')`);
+    if (best && JSON.parse(best).vox) throw new Error(`o minidesafio virou recorde: ${best}`);
+    await sleep(400);
+    await p.shot(foto('desafio-vitoria'));
+    await p.tapSel('texto=Continuar aprendendo');
+    await p.waitFor(`!!document.querySelector('.tut-chip.cmd-selfie.on')`, 3000);
+    // grupo Tocar: tabuleiro só com as 4 peças; um erro de propósito
+    await p.tapSel('.tut-chip.cmd-sing');
+    await sleep(300);
+    await p.tapSel('texto=Desafio');
+    await p.waitFor(`!!document.querySelector('.board.drill')`, 3000);
+    await proximoComando(p);
+    await sleep(150);
+    await cabeNaTela(p, '.board.drill .piece');
+    await p.shot(foto('desafio-tocar'));
+    const pedido = await p.eval(`[...document.querySelector(${JSON.stringify(SEL.comando)}).classList].find((c) => c.startsWith('cmd-')).slice(4)`);
+    if (pedido === 'selfie') {
+      const r = await p.rect(PECA.hammer);
+      for (let i = 0; i < 2; i++) {
+        await p.tap(r.x + r.w / 2, r.y + r.h / 2);
+        await sleep(110);
+      }
+    } else await p.tapSel(PECA.selfie);
+    await p.waitFor(`!!document.querySelector('.drill-card .again')`, 4000);
+    await sleep(300);
+    await p.shot(foto('desafio-quase'));
+    await p.tapSel('texto=Tentar de novo');
+    await p.waitFor(`!document.querySelector('.drill-card')`, 2000);
+    await p.tapSel(SEL.pausar);
+    await p.tapSel('texto=Sair do desafio');
+    await p.waitFor(`!!document.querySelector('.tut-chip.cmd-sing.on')`, 3000);
+  },
   // Aprender com perfil: "Não dá agora? Trocar por toque" muda o perfil (sem mexer o tablet),
   // o cartão vira botão e a ⭐ fica no perfil
   async aprenderPerfil(p, foto) {
@@ -756,6 +802,7 @@ const ROTEIRO = [
   ['menu', DEITADO, ''], ['menu', EM_PE, '-em-pe'], ['recordes', DEITADO, ''], ['config', DEITADO, ''], ['gravar', DEITADO, ''],
   ['sensores', DEITADO, ''],
   ['aprender', DEITADO, ''], ['aprender', EM_PE, '-em-pe'], ['aprenderPerfil', DEITADO, ''],
+  ['desafio', DEITADO, ''], ['desafio', EM_PE, '-em-pe'],
   ['classico', DEITADO, ''], ['erro', DEITADO, ''], ['pausa', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passa', EM_PE, '-em-pe'], ['passaJogo', DEITADO, ''],
   ['passaPodio', DEITADO, ''], ['teclado', DEITADO, ''], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
   ['ajustes', DEITADO, ''], ['vidas', DEITADO, ''], ['pecas', DEITADO, ''], ['pecas', EM_PE, '-em-pe'],
