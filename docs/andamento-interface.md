@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Fase 2 concluída (2.10, pré-permissão do microfone, feito). Próximo: item 3.1, tokens de design e cores das ações num só lugar (proposta, seção 8): as cores, os tamanhos e os raios viram variáveis em `:root`, e cada ação ganha a cor da paleta nova num lugar só, usado no comando, na peça e no Aprender.
+Item 3.1 feito (tokens de design e a paleta nova das ações). Próximo: item 3.2, fontes empacotadas e ícones SVG (proposta, 8.3 e 8.4): duas famílias livres (OFL) em woff2 guardadas pelo Workbox para o uso offline, uma de alta legibilidade para a interface e uma arredondada para o comando, o placar e o logo; os ícones da interface (modos, ajustes, pausa, voltar, som, cadeado, estrela, troféu, Tempo extra) em SVG, num só estilo.
 
 ## Itens
 
@@ -70,7 +70,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 
 | Item | O que é | Status |
 |---|---|---|
-| 3.1 | Tokens de design e cores das ações num só lugar (paleta nova) | pendente |
+| 3.1 | Tokens de design e cores das ações num só lugar (paleta nova) | feito |
 | 3.2 | Fontes empacotadas e ícones SVG | pendente |
 | 3.3 | Peças redesenhadas em SVG e tabuleiro de encaixes | pendente |
 | 3.4 | Temas Alto contraste, Calmo e Claro; animações reduzidas | pendente |
@@ -230,6 +230,16 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Efeito para quem joga:** o pedido do Android deixa de pegar a pessoa de surpresa no meio do toque em "Ação". A criança (ou o adulto ao lado) sabe para que serve e o que tocar; quem não quer abrir o microfone tem um caminho claro, sem perder o modo Ação.
   - **Validar no tablet:** se a explicação some depois de "Permitir" e de "Não permitir" no pedido do Chrome; se ela volta quando o pedido é fechado sem resposta (o Chrome bloqueia o pedido depois de algumas recusas, e aí a permissão conta como "não permitida").
   - Capturas: cenário `microfone`, deitado e em pé. O Chrome de teste diz sempre "permitido" (interface falsa do microfone); por isso a permissão é simulada na página, em "perguntar" até o primeiro pedido aceito. Confere: a explicação antes da partida (que não começa), o Voltar fechando, "Jogar sem microfone" sem pedido de microfone, a explicação de volta e "Continuar" pedindo, o Ação direto depois de permitido, e a lição do Grita! esperando o toque em "Usar o microfone".
+
+- 3.1: tokens de design e cores das ações num só lugar (proposta, 8.2 e 8.3).
+  - **Tokens em `:root`:** a base (fundo, superfícies `--bg2` e `--bg3`, texto, texto secundário, tinta escura, contorno, foco), as cores da interface (vermelho, azul, amarelo, verde e `--hint`, a dica de gesto), uma cor por ação (`--c-bop`…), a tipografia (`--fs-min` 14 px, corpo, rótulo de peça, título, botão, placar), o espaço (`--sp-1` a `--sp-6`) e o raio (`--r-sm` a `--r-xl` e `--r-pill`). Os valores de tipo, espaço e raio são os que já existiam: trocá-los por tokens não mudou nada na tela. Os valores soltos que não batem com a escala (por exemplo, `gap: 0.6rem`) ficaram como estavam e entram na escala quando cada componente for refeito (3.3).
+  - **Cores das ações num só lugar:** antes cada cor se repetia em duas ou três regras (`.cmd-*`, a classe da peça, `.motion-*`). Agora há um bloco, "cor de cada ação", com uma linha por ação, e as peças usam `var(--c)` e três tons tirados dela com `color-mix`: borda (`--c-shade`), base que afunda (`--c-deep`) e brilho (`--c-light`). Mudar uma cor em `:root` muda o comando, a peça, o Aprender e as listas juntos. As cores ficam só no CSS: nenhum código TypeScript desenha com elas (a sujeira do Limpa! é cor de sujeira, e as cores dos perfis são outra coisa).
+  - **Paleta nova** (a aprovada no mockup; proposta, 8.2): Bate! `#f2403a`, Gira! `#2a6ff5`, Puxa! `#ffc41a`, Selfie! `#ff5c9d`, Estoura! `#b685ff`, Peteleco! `#2fd4c0`, Martela! `#8394ad`, Canta! `#e357e0`, Tacada! `#279443`, Limpa! `#8fe0ff`, Bebe! `#ff8a3d`, Nina! `#cdb2ff`, Atende! `#7ed957`, Serra! `#ff9b8f`, Grita! `#fff06a`. Conferido: todas ficam acima de 3:1 contra o encaixe; o Gira! fica em 3,47:1 (a proposta arredondou para 3,5).
+  - **O que não mudou:** as partes "de verdade" de algumas peças continuam com as cores próprias (a lente azul do Selfie!, a madeira do Martela! e do Limpa!, a grama da Tacada!). O redesenho das peças é o 3.3.
+  - **Texto abaixo de 14 px corrigido:** os títulos dos grupos do Aprender (12,8 → 14 px) e a seta ▼ do Puxa! no tabuleiro do Ação.
+  - **Efeito para quem joga:** os pares que se confundiam ficam com cores bem diferentes: Bate!/Estoura!, Selfie!/Nina!, Martela!/Serra! e Gira!/Bebe!. Puxa! e Grita! continuam amarelos, mas o Grita! é bem mais claro. Para quem tem daltonismo, a menor distância entre duas cores subiu de 4 para 10 (deuteranopia) e de 5 para 12 (tritanopia). Na protanopia ela caiu de 9 para 6: Selfie! e Martela! ficam parecidos, e o que separa os dois é o desenho e o lugar no tabuleiro, como a proposta já dizia. Quem já conhecia o jogo vai notar as cores novas no Estoura! (lilás), no Bebe! (laranja), no Martela! (azul-acinzentado) e no Nina! (lilás-claro).
+  - **Validar no tablet:** as cores na tela do Tab A9 (brilho e saturação mudam de um aparelho para outro), em especial o Gira! sobre o encaixe escuro e o Grita! amarelo-claro ao lado do Puxa!.
+  - Capturas: nenhuma mudança de cenário (os seletores não mudaram); as telas com peças foram revistas.
 
 ## Pendências que dependem do dono
 

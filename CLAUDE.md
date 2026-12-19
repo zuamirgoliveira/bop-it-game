@@ -27,7 +27,7 @@ Pela rede local (`http://`), toque e áudio funcionam, mas **sensores, microfone
 - **vite-plugin-pwa** (Workbox, `registerType: 'autoUpdate'`): o app funciona offline e é instalável.
 - **Web Audio API**: todo o áudio é **sintetizado em código**. Não há arquivos de som; a única exceção são as vozes gravadas pelo jogador.
 - **Vitest** para testes do motor, que roda sem navegador.
-- Sem CSS framework: um único [src/styles.css](src/styles.css) com variáveis em `:root`.
+- Sem CSS framework: um único [src/styles.css](src/styles.css). Os **tokens de design** ficam em `:root`: cores da base e da interface, uma cor por ação (`--c-<id>`), tipografia (`--fs-*`, nada abaixo de `--fs-min`, 14 px), espaço (`--sp-*`) e raio (`--r-*`). Código novo usa os tokens; os temas (item 3.4) só trocam os valores.
 
 ## Estrutura
 
@@ -256,7 +256,7 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
    - no elemento do gesto, espalhe `{...pieceA11y(id, onAct)}` e ponha `<GestureDesc action={id} />`; escreva o gesto em `GESTURE` ([a11y.tsx](src/components/a11y.tsx)). Enter e Espaço fazem o gesto inteiro.
 4. **Ligar a peça** no `switch` de [GameScreen.tsx](src/screens/GameScreen.tsx) **e** no de [TutorialScreen.tsx](src/screens/TutorialScreen.tsx). Na tela Aprender, escrever a instrução em `HOWTO` e, se for de sensor, a dica de segurança em `SAFETY`; pôr a ação num grupo de `LESSON_GROUPS` em [lessons.ts](src/engine/lessons.ts) (a grade do Aprender cabe na tela com até 4 lições por grupo).
 5. **Se for de sensor:** criar o detector em `motion.ts` (ou `mic.ts`), registrá-lo em `createDetector` / `isMotion` e dar prazo extra em `KIDS_CONFIG.extraBeats`.
-6. **Estilos** em `styles.css`: `.cmd-<id>` (cor do comando) e o tamanho da peça dentro de `.board.all`.
+6. **Estilos** em `styles.css`: a cor em `:root` (`--c-<id>`, com pelo menos 3:1 contra o encaixe `--bg2`), uma linha no bloco "cor de cada ação" (`.cmd-<id>, .<classe da peça> { --c: var(--c-<id>); color: var(--c); }`) e o tamanho da peça dentro de `.board.all`. Dentro da peça, use `var(--c)` e os tons tirados dela (`--c-shade` na borda, `--c-deep` na base que afunda, `--c-light` no brilho), nunca a cor escrita à mão.
 7. **Testes:** detectores ganham casos com movimentos simulados em `motion.test.ts`. Se mudar a ordem dos níveis, atualize as expectativas de `actionModePool` em `game.test.ts`.
 
 ## Interface
@@ -267,7 +267,7 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
 - A área de jogo usa `touch-action: none` e `user-select: none`, para arrastar uma peça não rolar a página.
 - **Leitor de tela e teclado:** cada peça é um botão com o nome do comando e o gesto como descrição; Enter e Espaço fazem o gesto inteiro. O comando é anunciado numa região `aria-live` (a área visual do comando fica `aria-hidden`), e o placar a cada 5 pontos. Sobreposições usam `<Dialog>`, com `data-autofocus` no botão principal. Emoji ao lado de texto vai em `<Emoji>` (o leitor de tela não lê). Foco visível: anel amarelo de 4 px (`--focus`).
 - **Layout:** com 3 peças, linha deitada ou grade 2×2 em pé. No modo Ação, grade **5×3 deitado / 3×5 em pé**, com o Bate! fixo na célula central (`.board.all`).
-- **Cores:** cada ação tem uma cor própria (`.cmd-<id>`), usada no comando, na peça e na tela Aprender.
+- **Cores:** cada ação tem uma cor própria (`--c-<id>` em `:root`, a paleta aprovada na proposta, seção 8.2), usada no comando, na peça, no Aprender e nas listas pela classe `.cmd-<id>`. A cor nunca é a única pista: a palavra, o desenho e o lugar no tabuleiro identificam a peça.
 - **Animações:** respeitam `prefers-reduced-motion` onde se repetem. O flash do Selfie! é só na peça, nunca na tela inteira.
 
 ### Trocar o ícone
