@@ -181,3 +181,22 @@ describe('toque antes da hora', () => {
     expect(g.input('pull', c.time + 0.2)[0]).toMatchObject({ type: 'fail', reason: 'wrong' });
   });
 });
+
+describe('barra de prazo', () => {
+  it('desligada no Começando; ligada no Normal, no Desafio e para quem não tem perfil', () => {
+    expect(PRESETS.comecando.tune.timeBar).toBe(false);
+    expect(PRESETS.normal.tune.timeBar).toBe(true);
+    expect(PRESETS.desafio.tune.timeBar).toBe(true);
+    expect(tuningOf(null).timeBar).toBe(true);
+    expect(tuningOf({ tune: { timeBar: 'sim' } } as never).timeBar).toBe(true);
+  });
+
+  it('faz parte da predefinição: ligar no Começando o torna personalizado', () => {
+    const comBarra = { ...presetValues('comecando'), tune: { ...PRESETS.comecando.tune, timeBar: true } };
+    expect(presetOf(comBarra)).toBeNull();
+    expect(tuningSummary(comBarra)).toBe('Começando, mas com barra de tempo');
+    expect(tuningSummary({ help: 'nenhuma', tune: { timeBar: false } })).toBe('Normal, mas sem barra de tempo');
+    // trocar de predefinição troca a barra junto
+    expect(applyPreset(comBarra, 'comecando').tune.timeBar).toBe(false);
+  });
+});

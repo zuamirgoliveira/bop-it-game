@@ -6,7 +6,7 @@ import { MicMeter } from './mic';
 import { loadVoices } from './voices';
 import { AudioEngine } from './audio';
 import {
-  ACTION_CONFIG, CLASSIC_CONFIG, FailReason, Game, GameConfig, GameEvent, KIDS_CONFIG, NEW_ACTION_REQUESTS,
+  ACTION_CONFIG, BEATS_PER_BAR, CLASSIC_CONFIG, FailReason, Game, GameConfig, GameEvent, KIDS_CONFIG, NEW_ACTION_REQUESTS,
 } from './game';
 import { Errors, Glow, LIVES, applyTuning, tuningOf, unlockOrderFor } from './tuning';
 import { getBest, setBest, getSettings } from './storage';
@@ -66,6 +66,10 @@ export interface Snapshot {
   bpm: number;
   /** Contagem de entrada na tela (4, 3, 2, 1); 0 fora dela. Muda quando a batida é ouvida. */
   count: number;
+  /** Tempo do compasso que acabou de soar (0–3; -1 antes da primeira batida): os 4 pontos da batida. */
+  beat: number;
+  /** Barra de prazo embaixo do comando (ajuste de quem joga); o quanto falta vem de `deadlineLeft()`. */
+  timeBar: boolean;
   /** Nível de velocidade: 1 no início, +1 a cada aceleração. */
   level: number;
   /** Incrementa a cada aceleração (para mostrar o "Mais rápido!"). */
@@ -120,7 +124,7 @@ export class Runner {
   private wakeLock: WakeLockSentinel | null = null;
   snap: Snapshot = {
     status: 'idle', mode: 'vox', pieceSet: 'vox', pass: null, score: 0, bpm: KIDS_CONFIG.startBpm,
-    count: 0, level: 1, speedupId: 0, command: null, pool: CLASSIC_POOL, nextPiece: null, unlocked: null, unlockId: 0,
+    count: 0, beat: -1, timeBar: true, level: 1, speedupId: 0, command: null, pool: CLASSIC_POOL, nextPiece: null, unlocked: null, unlockId: 0,
     commandId: 0, glow: true, lives: null, endless: false, oneTap: false, off: [],
     lastHit: null, hitId: 0, fail: null, best: 0, newRecord: false,
     motionProgress: 0, motionAvailable: false, micAvailable: false,
@@ -145,6 +149,8 @@ export class Runner {
   private oopsTimer: number | undefined;
   /** Sem mexer o tablet (quem joga): sensores e microfone valem como indisponíveis. */
   private touchOnly = false;
+  /** Comando na tela: quando soou e até quando vale (tempo de áudio), para a barra de prazo. */
+  private cmdWindow: { start: number; end: number } | null = null;
 
   constructor() {
     if (typeof document === 'undefined') return;
@@ -209,7 +215,7 @@ export class Runner {
     const endless = tune.errors === 'sem-fim';
     this.set({
       status: 'countin', mode, pieceSet: mode === 'acao' ? 'acao' : 'vox', pass: null, score: 0, bpm: this.game.bpm,
-      count: 0, level: 1, command: null, ...this.pieces(),
+      count: 0, beat: -1, level: 1, command: null, ...this.pieces(),
       lastHit: null, fail: null, best: endless ? 0 : getBest(mode), newRecord: false,
       lives: this.livesLeft ? { left: this.livesLeft, max: LIVES } : null, endless,
       off: mode === 'acao' ? tune.off : [],
@@ -242,7 +248,7 @@ export class Runner {
     this.game!.setIgnoreEarly(t.earlyOk);
     this.glowMode = t.glow;
     this.touchOnly = t.touchOnly;
-    this.set({ oneTap: t.oneTap, ...this.sensorFlags() });
+    this.set({ oneTap: t.oneTap, timeBar: t.timeBar, ...this.sensorFlags() });
   }
 
   /** Peças em jogo e, no Ação, a próxima a liberar. */
@@ -315,7 +321,7 @@ export class Runner {
     g.resume(this.audio.now + 0.15);
     this.visual = [];
     this.set({
-      status: 'countin', command: null, bpm: g.bpm, count: 0, ...this.pieces(), fail: null, lastHit: null,
+      status: 'countin', command: null, bpm: g.bpm, count: 0, beat: -1, ...this.pieces(), fail: null, lastHit: null,
       pass: this.passView({ reason: null }),
     });
   }
@@ -364,7 +370,7 @@ export class Runner {
     this.idleMisses = 0;
     g.resume(this.audio.now + 0.15);
     this.visual = [];
-    this.set({ status: 'countin', command: null, count: 0, lastHit: null, ...this.pieces() });
+    this.set({ status: 'countin', command: null, count: 0, beat: -1, lastHit: null, ...this.pieces() });
   }
 
   stop() {
@@ -376,6 +382,16 @@ export class Runner {
     this.wakeLock = null;
     this.unlockOrientation();
     this.set({ status: 'idle', command: null });
+  }
+
+  /**
+   * Quanto do prazo do comando na tela ainda resta (1 → 0), ou null sem comando. Lido a
+   * cada quadro pela barra de prazo, fora do estado do React (snapshot só muda por evento).
+   */
+  deadlineLeft(): number | null {
+    const w = this.cmdWindow;
+    if (!w || !this.audio || this.snap.status !== 'playing' || !this.snap.command) return null;
+    return Math.min(1, Math.max(0, (w.end - this.heardNow()) / (w.end - w.start)));
   }
 
   /** Tempo de áudio "ouvido" agora, descontando a latência e a calibração. */
@@ -421,9 +437,10 @@ export class Runner {
     this.visual = this.visual.filter((e) => e.time > heard);
     for (const e of due) {
       if (e.type === 'beat') {
-        // contagem 4-3-2-1 na tela, no instante em que cada batida é ouvida
-        if (e.count !== this.snap.count) this.set({ count: e.count });
+        // contagem 4-3-2-1 e os 4 pontos da batida, no instante em que cada batida é ouvida
+        this.set({ count: e.count, beat: e.index % BEATS_PER_BAR });
       } else if (e.type === 'command') {
+        this.cmdWindow = { start: e.time, end: e.deadline };
         const n = (this.asked.get(e.action) ?? 0) + 1;
         this.asked.set(e.action, n);
         const glow = this.glowMode === 'sempre' || (this.glowMode === 'novas' && n <= NEW_ACTION_REQUESTS);
@@ -614,7 +631,7 @@ export class Runner {
     }
     g.resume(this.audio.now + 0.15);
     this.visual = [];
-    this.set({ status: 'countin', command: null, count: 0, fail: null, lastHit: null, ...this.pieces() });
+    this.set({ status: 'countin', command: null, count: 0, beat: -1, fail: null, lastHit: null, ...this.pieces() });
   }
 
   private clearOops() {

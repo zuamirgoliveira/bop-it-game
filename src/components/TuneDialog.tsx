@@ -26,6 +26,10 @@ const ERRORS_OPTS: Opt<Errors>[] = [
   { value: 'vidas', label: `${LIVES} vidas`, icon: '❤️' },
   { value: 'sem-fim', label: 'Sem fim' },
 ];
+const BAR_OPTS: Opt<'sim' | 'nao'>[] = [
+  { value: 'sim', label: 'Mostra' },
+  { value: 'nao', label: 'Não mostra' },
+];
 
 const secs = (s: number) => s.toFixed(1).replace('.', ',');
 
@@ -79,14 +83,23 @@ export function TuneDialog({
               onChange={(v) => set({ maxBpm: v })}
             />
           )}
+          {/* uma linha só: do tempo no começo ao tempo na velocidade máxima */}
           <p className="tune-time" aria-live="polite">
-            Para responder: <strong>{secs(responseSeconds(t.startBpm, h))} s</strong> no começo
+            Para responder: {!fixed && 'de '}
+            <strong>{secs(responseSeconds(t.startBpm, h))} s</strong>
             {!fixed && (
               <>
-                {' '}· <strong>{secs(responseSeconds(Math.max(t.startBpm, t.maxBpm), h))} s</strong> no máximo
+                {' '}a <strong>{secs(responseSeconds(Math.max(t.startBpm, t.maxBpm), h))} s</strong>
               </>
             )}
           </p>
+          <Choice
+            id="tune-bar"
+            label="Barra de tempo na partida"
+            value={t.timeBar ? 'sim' : 'nao'}
+            options={BAR_OPTS}
+            onChange={(v) => set({ timeBar: v === 'sim' })}
+          />
         </section>
 
         <section className="tune-col" aria-labelledby="tune-helps">

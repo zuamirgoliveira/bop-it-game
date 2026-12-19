@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 2.4 feito. Próximo: item 2.5 (batida visível contínua e barra de prazo opcional, seção 7.5 da proposta).
+Item 2.5 feito. Próximo: item 2.6 (mão animada no 1º pedido de cada peça; setas e progresso em todas as peças, seção 7.3 da proposta).
 
 ## Itens
 
@@ -59,7 +59,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 2.2 | Ajudas por perfil e predefinições Começando, Normal e Desafio | feito |
 | 2.3 | Vidas e modo Tranquilo | feito |
 | 2.4 | Escolher peças, modo um toque, sensores por toque, ordem fixa | feito |
-| 2.5 | Batida visível contínua e barra de prazo opcional | pendente |
+| 2.5 | Batida visível contínua e barra de prazo opcional | feito |
 | 2.6 | Mão animada no 1º pedido de cada peça; setas e progresso em todas | pendente |
 | 2.7 | Aprender como trilha: grupos, estrelas, "Próxima", minidesafio, instrução falada | pendente |
 | 2.8 | Volumes separados, som suave, velocidade da voz sintética | pendente |
@@ -139,9 +139,17 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Efeito para quem joga:** com um toque, toda peça fica tão fácil de acionar quanto o Bate!, e o desafio passa a ser só ouvir e achar a peça (dificuldade motora, idosos, crianças pequenas). Sem mexer o tablet, quem não pode ou não deve mexê-lo (tablet apoiado numa mesa ou na cadeira de rodas, tremor, segurança) joga o Ação com cartões. Desligar peças adapta o jogo ao lugar (sem o Grita! num lugar silencioso) e à pessoa. A ordem fixa dá previsibilidade (TEA).
   - **Fica para o 3.3:** "Desafio: peças trocando de lugar a cada 20 pontos" (proposta, 7.4). No tabuleiro clássico em pé, a posição de cada peça está presa à área da grade pela classe; trocar de lugar pede posições por índice, que entram com o tabuleiro de encaixes.
 - Capturas: cenário `pecas`, deitado e em pé: editor e diálogo sem rolar; no Ação, peças desligadas fora, a ordem fixa (a próxima é a Selfie!) e três acertos com um toque só, inclusive no Gira! e no Puxa!. Para caber em pé, os cartões do editor ficaram um pouco mais baixos.
+- 2.5: ritmo visível. A contagem 4-3-2-1 e o "Mais rápido!" vieram no 1.5; faltavam a batida contínua e o prazo.
+  - **Batida:** 4 pontos embaixo do comando, um por tempo do compasso, que acendem quando a batida é ouvida (`snap.beat`: uma atualização do snapshot por batida). Ficam num lugar fixo, com ou sem comando na tela, e só aparecem enquanto a música toca: somem na pausa, na passagem do Passa! e no "Ops!". Na contagem, cada número acende um ponto, o que ensina a ligar os pontos à batida. Com movimento reduzido, o ponto só acende, sem crescer.
+  - **Barra de prazo:** duas barras na cor do comando, uma de cada lado dos pontos, que esvaziam em direção ao centro até o fim do prazo. O evento `command` passou a levar o `deadline`, que já inclui o Tempo extra e os extras das ações de sensor e de peça nova. `runner.deadlineLeft()` diz quanto resta pelo relógio do áudio, e a barra é desenhada a cada quadro direto no DOM (`requestAnimationFrame`), fora do estado do React. A barra não pisca nem muda de cor no fim, para não afligir.
+  - **Ajuste do perfil** (`Tuning.timeBar`): "Barra de tempo na partida" (Mostra / Não mostra), nos ajustes finos, embaixo do tempo para responder. Faz parte das predefinições: desligada no Começando, ligada no Normal e no Desafio, e por isso também para quem joga sem perfil. No Passa!, vale a de quem está com o tablet.
+  - **Efeito para quem joga:** quem não ouve bem a música passa a ver o ritmo (lugar barulhento, deficiência auditiva, som desligado). Quem precisa de referência visual de tempo (TDAH, idosos) vê quanto falta para responder. Para algumas crianças, ver o tempo correr gera ansiedade: por isso o Começando não mostra a barra, e qualquer perfil pode desligá-la.
+  - **Para validar:** a barra aparece para quem joga sem perfil, porque esse é o Normal. É a primeira mudança visível na partida de quem já joga hoje; se for melhor manter o jogo de sempre igual, basta trocar o padrão do Normal para desligado (`NORMAL_PRESET` em tuning.ts).
+  - Ajustes finos: o tempo para responder cabe numa linha ("Para responder: de 4,3 s a 2,7 s"). Deitado, Cancelar e Pronto sobem para a coluna da direita (também em "Peças e gestos"), para a linha nova caber sem rolar. A área do comando ficou 1 rem mais alta, cerca de 16 px a menos para o tabuleiro.
+- Capturas: cenário `ritmo`, deitado e em pé: o ponto aceso anda na contagem, a barra aparece com o comando e esvazia, some na pausa, e o Começando mostra só os pontos.
 
 ## Pendências que dependem do dono
 
 - **Vozes padrão empacotadas** (proposta, 7.10): muda o princípio de não ter arquivos de som.
-- **Validação no tablet** de cada fase antes de ir para a `main`. Pontos que só o aparelho confirma: a trava de orientação (1.8); o Voltar e a pausa ao trocar de app, no navegador e no app instalado (1.9).
+- **Validação no tablet** de cada fase antes de ir para a `main`. Pontos que só o aparelho confirma: a trava de orientação (1.8); o Voltar e a pausa ao trocar de app, no navegador e no app instalado (1.9); se os pontos da batida acendem junto com o som (2.5: dependem do ajuste de atraso, como o julgamento de cedo e tarde).
 - **Testes com pessoas** do público (proposta, seção 11).

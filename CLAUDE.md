@@ -57,7 +57,7 @@ src/
     HoldButton.tsx         # botão "segure 2 s": protege o que é de adulto ou técnico
     ProfilePicker.tsx      # "Quem vai jogar?": escolher, criar e editar perfil
     ProfileEditor.tsx      # editor de perfil: nome, bicho, cor, como joga (predefinição); apagar segurando
-    TuneDialog.tsx         # ajustes finos: velocidade, aceleração, Tempo extra, toque antes da hora, brilho, erros
+    TuneDialog.tsx         # ajustes finos: velocidade, aceleração, barra de tempo, Tempo extra, toque antes da hora, brilho, erros
     PiecesDialog.tsx       # peças e gestos: um toque, sensores por toque, peças do Ação e ordem de liberação
     TuneParts.tsx          # controles dos dois diálogos (Choice, Stepper)
     TempoExtra.tsx         # escolha do Tempo extra (🐢 Bastante · 🐇 Um pouco · Nenhum) e selo ✓
@@ -103,7 +103,7 @@ Todo tempo do jogo é medido em **segundos de `AudioContext.currentTime`**, nunc
 
 Máquina de estados `countin → playing → over`, sem dependência de navegador.
 
-- `advance(now, horizon)`: agenda as batidas até `horizon`. Na batida certa, emite o próximo comando e o prazo `deadline = tempo + (windowBeats + extraBeats[ação]) × segundos por batida`. Se `now > deadline`, a partida acaba por **timeout**.
+- `advance(now, horizon)`: agenda as batidas até `horizon`. Na batida certa, emite o próximo comando e o prazo `deadline = tempo + (windowBeats + extraBeats[ação]) × segundos por batida` (mais o Tempo extra da vez e o de ação nova; o evento `command` leva o `deadline`, para a barra de prazo). Se `now > deadline`, a partida acaba por **timeout**.
 - `input(action, t)`:
   - antes do comando ser ouvido → **early** (erro); com `setIgnoreEarly(true)` (ajuda do perfil), o toque é ignorado;
   - ação diferente da pedida → **wrong** (erro);
@@ -127,13 +127,14 @@ O `Game` recebe um `rng` injetável: os testes usam um gerador determinístico.
 Singleton exportado como `runner`. Responsabilidades:
 - **`start(mode)`** — deve ser chamado **dentro do handler de toque** (política de autoplay). Desbloqueia o áudio, carrega as vozes gravadas, pede o *wake lock* e cria o `Game`. No modo Ação, liga o `MotionTracker`, pede a permissão do microfone e sorteia a ordem de liberação (`createUnlockOrder`).
 - **Agendamento** (`tick` a cada 25 ms, com lookahead de 120 ms): repassa as batidas e os comandos ao `AudioEngine`. No modo **Beat**, o comando é o som da peça; nos outros, a voz.
-- **Fila visual:** o comando só aparece na tela quando seu som é ouvido. Nesse momento, se for ação de sensor, **arma o detector** daquela ação.
+- **Fila visual:** o comando só aparece na tela quando seu som é ouvido. Nesse momento, se for ação de sensor, **arma o detector** daquela ação. Cada batida ouvida atualiza `snap.count` (contagem 4-3-2-1) e `snap.beat` (tempo do compasso, 0–3: os 4 pontos embaixo do comando).
+- **Barra de prazo:** `deadlineLeft()` diz quanto resta do prazo do comando na tela (1 → 0), pelo relógio do áudio. O GameScreen desenha a barra a cada quadro com `requestAnimationFrame`, direto no DOM: o snapshot nunca muda por quadro.
 - **`input(action)`**: repassa ao `Game` e toca o efeito de confirmação. Em qualquer resultado (acerto ou erro), desarma os detectores.
 - **Pausa** (`pause` / `continuePlay`): status `paused`, por cima da partida ou da passagem do Passa!. Reaproveita `handoff`/`resume`: a música para na hora, o comando em aberto é descartado e a volta tem contagem de 4 no mesmo BPM. Pausa sozinha quando o app vai para segundo plano (`visibilitychange`) ou sai da tela cheia.
 - **Tela cheia e orientação** (`immersive`, `lockOrientation`): a partida trava a tela na orientação em que o tablet estava; no fim ou ao sair, ela volta a girar.
 - **Treino** (`practice` / `stopPractice` / `endPractice`): usa os mesmos detectores na tela Aprender, sem `Game`.
 - **Erro que não encerra** (ajuste "Quando errar": 3 vidas ou sem fim, só nos modos solo): `loseLife` põe o status `oops` (a peça certa aparece, a música para, `slowDown`) e, depois de `FAIL_REVEAL_MS` + `OOPS_MS`, retoma com contagem. `snap.lives` alimenta os corações do placar; no sem fim (`snap.endless`) não há recorde, e 3 estouros de tempo seguidos (`IDLE_PAUSE_MISSES`) pausam a partida.
-- **Ajustes de quem joga** ([tuning.ts](src/engine/tuning.ts)): nos modos solo, `start` monta o `Game` com `applyTuning(config do modo, tuningOf(perfil ativo))` (velocidade no começo e máxima; aceleração "devagar" dobra `hitsPerStep`, "não acelera" põe o teto no começo; a janela do Clássico só encolhe com aceleração normal). `applyTurn` aplica as ajudas de quem está com o tablet: Tempo extra, toque antes da hora, brilho (`snap.glow`: a peça pedida acende sempre, só nos `NEW_ACTION_REQUESTS` primeiros pedidos dela, ou nunca), um toque (`snap.oneTap`) e sem mexer o tablet (`touchOnly`: `sensorFlags()` diz que sensor e microfone não estão disponíveis, então os cartões viram botões; nos modos solo, os sensores nem ligam e o microfone nem é pedido). No Ação, as peças desligadas (`snap.off`) saem da ordem de liberação (`unlockOrderFor`), que pode ser fixa. No Passa!, a velocidade, as peças e a ordem são as do grupo; as ajudas mudam a cada vez. As predefinições só mexem nos campos de dificuldade (`applyPreset` mantém as adaptações).
+- **Ajustes de quem joga** ([tuning.ts](src/engine/tuning.ts)): nos modos solo, `start` monta o `Game` com `applyTuning(config do modo, tuningOf(perfil ativo))` (velocidade no começo e máxima; aceleração "devagar" dobra `hitsPerStep`, "não acelera" põe o teto no começo; a janela do Clássico só encolhe com aceleração normal). `applyTurn` aplica as ajudas de quem está com o tablet: Tempo extra, toque antes da hora, barra de prazo (`snap.timeBar`; desligada no Começando), brilho (`snap.glow`: a peça pedida acende sempre, só nos `NEW_ACTION_REQUESTS` primeiros pedidos dela, ou nunca), um toque (`snap.oneTap`) e sem mexer o tablet (`touchOnly`: `sensorFlags()` diz que sensor e microfone não estão disponíveis, então os cartões viram botões; nos modos solo, os sensores nem ligam e o microfone nem é pedido). No Ação, as peças desligadas (`snap.off`) saem da ordem de liberação (`unlockOrderFor`), que pode ser fixa. No Passa!, a velocidade, as peças e a ordem são as do grupo; as ajudas mudam a cada vez. As predefinições só mexem nos campos de dificuldade (`applyPreset` mantém as adaptações).
 
 ### Áudio ([audio.ts](src/engine/audio.ts))
 

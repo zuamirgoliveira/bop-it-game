@@ -481,17 +481,34 @@ select {
   font-size: 1.05rem;
   font-weight: 700;
 }
-/* tablet deitado: Velocidade à esquerda, Ajudas à direita (tudo cabe sem rolar) */
+/* tablet deitado: a 1ª seção à esquerda; a 2ª e os botões à direita, com os botões
+   alinhados ao fim da coluna da esquerda (tudo cabe sem rolar) */
 @media (orientation: landscape) and (min-width: 900px) {
   .card.tune-card {
     width: min(56rem, 100%);
     max-width: 56rem;
-  }
-  .tune-cols {
     display: grid;
     grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: 'head head' 'a b' 'a foot';
     column-gap: 2rem;
     align-items: start;
+  }
+  .tune-cols {
+    display: contents;
+  }
+  .tune-card h2 {
+    grid-area: head;
+  }
+  .tune-col:first-child {
+    grid-area: a;
+  }
+  .tune-col:last-child {
+    grid-area: b;
+  }
+  .tune-card .editor-foot {
+    grid-area: foot;
+    align-self: end;
   }
 }
 .tune-opts {
@@ -726,12 +743,13 @@ select {
   color: var(--muted);
   font-size: 1.2rem;
 }
-/* Área do comando: a 1ª linha (comando, contagem) fica sempre no mesmo lugar;
-   a 2ª (dica de sensor ou "Mais rápido!") aparece embaixo sem empurrar nada. */
+/* Área do comando: a 1ª linha (comando, contagem) fica sempre no mesmo lugar; logo
+   abaixo, a linha do ritmo; a última (dica de sensor ou "Mais rápido!") aparece
+   embaixo sem empurrar nada. */
 .callout {
   --cmd-size: clamp(3rem, 10vmin, 5.5rem);
   position: relative;
-  height: calc(var(--cmd-size) + 3.25rem);
+  height: calc(var(--cmd-size) + 4.25rem);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -806,6 +824,55 @@ select {
 .lives {
   font-size: 1.5rem;
 }
+/* Ritmo visível: 4 pontos, um por tempo, e a barra de prazo dos dois lados. Fica
+   num lugar fixo, com ou sem comando na tela; sutil, para não competir com ele. */
+.rhythm {
+  position: absolute;
+  top: calc(0.6rem + var(--cmd-size) + 0.4rem);
+  left: 50%;
+  translate: -50% 0;
+  height: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.beats {
+  display: flex;
+  gap: 0.6rem;
+}
+.beats span {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  transition: background-color 0.08s, scale 0.08s;
+}
+.beats span.on {
+  background: var(--fg);
+  box-shadow: 0 0 0.5rem rgba(255, 255, 255, 0.6);
+  scale: 1.2;
+}
+/* a barra esvazia em direção aos pontos; a cor é a do comando (.cmd-<id>) */
+.time-bar {
+  width: min(9rem, 20vw);
+  height: 0.4rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  display: flex;
+}
+.time-bar > span {
+  flex: 1;
+  border-radius: inherit;
+  background: currentColor;
+}
+.time-bar.start > span {
+  transform-origin: right;
+}
+.time-bar.end > span {
+  transform-origin: left;
+}
+
 /* contagem de entrada: 4, 3, 2, 1, um número por batida */
 .count {
   font-size: var(--cmd-size);
@@ -2124,6 +2191,10 @@ select {
   /* o botão de gravar continua mostrando que está gravando, sem pulsar */
   .rec-btn.on {
     box-shadow: 0 0 0 0.3rem #fff, 0 0 24px var(--red);
+  }
+  /* a batida só acende, sem crescer */
+  .beats span.on {
+    scale: none;
   }
 }
 @keyframes hit-glow-a { 40% { filter: drop-shadow(0 0 24px currentColor) brightness(1.2); } }

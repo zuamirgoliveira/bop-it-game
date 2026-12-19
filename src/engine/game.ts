@@ -67,7 +67,8 @@ export type GameEvent =
   /** `count`: na contagem de entrada, quantas batidas faltam contando esta (4, 3, 2, 1); fora dela, 0. */
   | { type: 'beat'; time: number; index: number; spb: number; countin: boolean; count: number }
   | { type: 'pass'; time: number }
-  | { type: 'command'; time: number; action: Action }
+  /** `deadline`: até quando a resposta vale (para a barra de prazo na tela). */
+  | { type: 'command'; time: number; action: Action; deadline: number }
   | { type: 'hit'; time: number; action: Action; reaction: number }
   | { type: 'speedup'; time: number; bpm: number }
   | { type: 'fail'; time: number; reason: FailReason; expected?: Action; got?: Action };
@@ -235,7 +236,7 @@ export class Game {
         }
         this.pending = { action, time, deadline: time + beats * this.spb };
         this.status = 'playing';
-        out.push({ type: 'command', time, action });
+        out.push({ type: 'command', time, action, deadline: this.pending.deadline });
       }
 
       this.beatIndex++;

@@ -109,8 +109,23 @@ describe('modo Ação', () => {
     expect(c.action).toBe('selfie');
     // selfie normalmente teria 3 batidas; recém-liberada tem 3 + 2
     const limit = (3 + NEW_ACTION_EXTRA_BEATS) * g.spb;
+    expect(c.deadline - c.time).toBeCloseTo(limit);
     expect(run(g, c.time, c.time + limit - 0.3 * g.spb).some((e) => e.type === 'fail')).toBe(false);
     expect(run(g, c.time + limit - 0.3 * g.spb, c.time + limit + 0.5 * g.spb).at(-1)).toMatchObject({ type: 'fail', reason: 'timeout' });
+  });
+
+  it('o comando leva o prazo (barra de tempo), com o extra da ação e o da vez', () => {
+    // Bate! no começo da partida: 3 batidas (as primeiras peças não ganham o extra de ação nova)
+    let g = new Game(KIDS_CONFIG, () => 0);
+    g.start(0);
+    let c = run(g, 0, 4).find((e) => e.type === 'command') as Extract<GameEvent, { type: 'command' }>;
+    expect(c.deadline - c.time).toBeCloseTo(3 * g.spb);
+    // ação de movimento (+2) com o Tempo extra de quem joga (+2)
+    g = new Game({ ...KIDS_CONFIG, pool: ['drink'] }, () => 0);
+    g.setTurnExtraBeats(2);
+    g.start(0);
+    c = run(g, 0, 4).find((e) => e.type === 'command') as Extract<GameEvent, { type: 'command' }>;
+    expect(c.deadline - c.time).toBeCloseTo((3 + 2 + 2) * g.spb);
   });
 
   it('dá prazo extra às ações de movimento', () => {

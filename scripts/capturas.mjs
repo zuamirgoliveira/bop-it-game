@@ -518,6 +518,47 @@ const CENARIOS = {
     await sleep(200);
     await p.shot(foto('pecas-acao'));
   },
+  // ritmo visível: 4 pontos que acendem a cada batida; barra de prazo que esvazia (não no Começando)
+  async ritmo(p, foto) {
+    const aceso = `[...document.querySelectorAll('.beats span')].findIndex((x) => x.classList.contains('on'))`;
+    // quanto resta na barra (escala horizontal da parte cheia); null sem barra
+    const barra = `(() => { const b = document.querySelector('.time-bar.end > span'); if (!b) return null;
+      const m = getComputedStyle(b).transform; return m === 'none' ? 1 : new DOMMatrix(m).a; })()`;
+    await p.tapSel(SEL.classico);
+    // na contagem, cada número acende um ponto, e o ponto aceso anda com a batida
+    await p.waitFor(`!!document.querySelector('.callout .count') && ${aceso} >= 0`, 5000);
+    await sleep(100);
+    await p.shot(foto('ritmo-contagem'));
+    const antes = await p.eval(aceso);
+    await p.waitFor(`${aceso} !== ${antes}`, 1500);
+    // com o comando, a barra aparece cheia e vai esvaziando
+    await proximoComando(p);
+    const cheia = await p.eval(barra);
+    if (cheia === null) throw new Error('sem barra de prazo no Normal');
+    await sleep(900);
+    const depois = await p.eval(barra);
+    if (!(depois < cheia - 0.1 && depois > 0)) throw new Error(`a barra não esvaziou: ${cheia} → ${depois}`);
+    await p.shot(foto('ritmo-prazo'));
+    // pausado: a música para e o ritmo sai da tela
+    await p.tapSel(SEL.pausar);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.pausado)})`, 2000);
+    if (await p.eval(`!!document.querySelector('.rhythm')`)) throw new Error('o ritmo ficou na tela com a partida pausada');
+    await p.tapSel(SEL.sair);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`, 3000);
+    // Começando: só os pontos, sem a barra
+    await p.eval(`localStorage.setItem('bopit.profiles', JSON.stringify([
+      { id: 'ana', name: 'Ana', avatar: '🐼', color: '#e71d36', help: 'muita', best: {},
+        tune: { startBpm: 70, maxBpm: 110, accel: 'devagar', earlyOk: true, glow: 'sempre', errors: 'vidas', timeBar: false } }]));
+      localStorage.setItem('bopit.profile', 'ana')`);
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`);
+    await p.tapSel(SEL.classico);
+    await proximoComando(p);
+    await sleep(400);
+    if ((await p.eval(barra)) !== null) throw new Error('o Começando mostrou a barra de prazo');
+    if ((await p.eval(`document.querySelectorAll('.beats span').length`)) !== 4) throw new Error('sem os 4 pontos da batida');
+    await p.shot(foto('ritmo-sem-barra'));
+  },
   // leitor de tela e teclado: papel, nome e gesto das peças, região viva do comando,
   // Enter faz o gesto inteiro, foco preso nos diálogos
   async teclado(p, foto) {
@@ -580,6 +621,7 @@ const ROTEIRO = [
   ['classico', DEITADO, ''], ['erro', DEITADO, ''], ['pausa', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passa', EM_PE, '-em-pe'], ['passaJogo', DEITADO, ''],
   ['passaPodio', DEITADO, ''], ['teclado', DEITADO, ''], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
   ['ajustes', DEITADO, ''], ['vidas', DEITADO, ''], ['pecas', DEITADO, ''], ['pecas', EM_PE, '-em-pe'],
+  ['ritmo', DEITADO, ''], ['ritmo', EM_PE, '-em-pe'],
 ];
 
 // Cenários lentos: só rodam quando pedidos pelo nome (ex.: node scripts/capturas.mjs acaoLonga).

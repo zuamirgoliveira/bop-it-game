@@ -181,6 +181,10 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
             {cmd.word}
           </span>
         )}
+        {/* a batida (enquanto a música toca) e o prazo do comando, logo abaixo dele */}
+        {(s.status === 'countin' || s.status === 'playing') && (
+          <Rhythm beat={s.beat} command={s.command} commandId={s.commandId} bar={s.timeBar} />
+        )}
         {cmd?.hint ? (
           <span className="cmd-hint">{sensorOk ? cmd.hint : 'Toque no cartão!'}</span>
         ) : newPiece ? (
@@ -382,6 +386,55 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
 }
 
 const byId = (pass: PassView, id: string): Player => pass.players.find((p) => p.id === id)!;
+
+/**
+ * Ritmo visível: 4 pontos, um por tempo do compasso, que acendem quando a batida é ouvida.
+ * Com a barra de prazo ligada no perfil, duas barras na cor do comando, uma de cada lado,
+ * esvaziam em direção aos pontos até o fim do prazo. Elas são desenhadas a cada quadro
+ * direto no DOM, lendo o relógio do áudio: o snapshot só muda uma vez por batida.
+ */
+function Rhythm({
+  beat,
+  command,
+  commandId,
+  bar,
+}: {
+  beat: number;
+  command: Action | null;
+  commandId: number;
+  bar: boolean;
+}) {
+  const sides = useRef<HTMLSpanElement[]>([]);
+  const show = bar && command !== null;
+  useEffect(() => {
+    if (!show) return;
+    let raf = 0;
+    const draw = () => {
+      const t = `scaleX(${runner.deadlineLeft() ?? 0})`;
+      for (const el of sides.current) el.style.transform = t;
+      raf = requestAnimationFrame(draw);
+    };
+    draw();
+    return () => cancelAnimationFrame(raf);
+  }, [show, commandId]);
+  const side = (i: number) =>
+    show && (
+      <span className={`time-bar ${i ? 'end' : 'start'}`}>
+        <span ref={(el) => void (el && (sides.current[i] = el))} />
+      </span>
+    );
+  return (
+    <span className={`rhythm ${command ? `cmd-${command}` : ''}`}>
+      {side(0)}
+      <span className="beats">
+        {[0, 1, 2, 3].map((i) => (
+          <span key={i} className={i === beat ? 'on' : ''} />
+        ))}
+      </span>
+      {side(1)}
+    </span>
+  );
+}
 
 /** Corações: cheios para as vidas que restam, vazios para as perdidas. */
 function Hearts({ left, max }: { left: number; max: number }) {

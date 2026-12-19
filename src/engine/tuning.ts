@@ -28,6 +28,8 @@ export interface Tuning {
   earlyOk: boolean;
   glow: Glow;
   errors: Errors;
+  /** Barra embaixo do comando que esvazia até o prazo. Desligada no Começando: ver o relógio aflige algumas crianças. */
+  timeBar: boolean;
   /** Gestos: toda peça funciona com um toque, como o Bate! (motor fino, idosos). */
   oneTap: boolean;
   /** Sem mexer o tablet: Bebe!, Nina!, Atende!, Serra! e Grita! viram cartões de tocar. */
@@ -39,7 +41,7 @@ export interface Tuning {
 }
 
 /** Campos de dificuldade: as predefinições definem estes. Os de adaptação (peças, gestos, sensores, ordem) não mudam com elas. */
-type PresetTune = Pick<Tuning, 'startBpm' | 'maxBpm' | 'accel' | 'earlyOk' | 'glow' | 'errors'>;
+type PresetTune = Pick<Tuning, 'startBpm' | 'maxBpm' | 'accel' | 'earlyOk' | 'glow' | 'errors' | 'timeBar'>;
 
 export const START_BPM_RANGE: [number, number] = [60, 120];
 export const MAX_BPM_RANGE: [number, number] = [100, 160];
@@ -48,7 +50,15 @@ const ACCELS: Accel[] = ['nao', 'devagar', 'normal'];
 const GLOWS: Glow[] = ['sempre', 'novas', 'nunca'];
 const ERRORS: Errors[] = ['acaba', 'vidas', 'sem-fim'];
 
-const NORMAL_PRESET: PresetTune = { startBpm: 85, maxBpm: 140, accel: 'normal', earlyOk: false, glow: 'sempre', errors: 'acaba' };
+const NORMAL_PRESET: PresetTune = {
+  startBpm: 85,
+  maxBpm: 140,
+  accel: 'normal',
+  earlyOk: false,
+  glow: 'sempre',
+  errors: 'acaba',
+  timeBar: true,
+};
 
 /** O jogo como sempre foi. */
 export const NORMAL_TUNING: Tuning = { ...NORMAL_PRESET, oneTap: false, touchOnly: false, off: [], fixedOrder: false };
@@ -66,7 +76,7 @@ export const PRESETS: Record<PresetId, { label: string; icon: string; desc: stri
     icon: '🌱',
     desc: 'Mais devagar, com mais tempo e 3 vidas. Tocar antes da hora não conta.',
     help: 'muita',
-    tune: { startBpm: 70, maxBpm: 110, accel: 'devagar', earlyOk: true, glow: 'sempre', errors: 'vidas' },
+    tune: { startBpm: 70, maxBpm: 110, accel: 'devagar', earlyOk: true, glow: 'sempre', errors: 'vidas', timeBar: false },
   },
   normal: { label: 'Normal', icon: '🙂', desc: 'O jogo de sempre.', help: 'nenhuma', tune: NORMAL_PRESET },
   desafio: {
@@ -74,7 +84,7 @@ export const PRESETS: Record<PresetId, { label: string; icon: string; desc: stri
     icon: '🔥',
     desc: 'Começa rápido, vai mais longe e a peça pedida não brilha.',
     help: 'nenhuma',
-    tune: { startBpm: 100, maxBpm: 160, accel: 'normal', earlyOk: false, glow: 'nunca', errors: 'acaba' },
+    tune: { startBpm: 100, maxBpm: 160, accel: 'normal', earlyOk: false, glow: 'nunca', errors: 'acaba', timeBar: true },
   },
 };
 
@@ -93,6 +103,7 @@ export function tuningOf(p?: Pick<Player, 'tune'> | null): Tuning {
     earlyOk: typeof s.earlyOk === 'boolean' ? s.earlyOk : n.earlyOk,
     glow: oneOf(s.glow, GLOWS, n.glow),
     errors: oneOf(s.errors, ERRORS, n.errors),
+    timeBar: typeof s.timeBar === 'boolean' ? s.timeBar : n.timeBar,
     oneTap: typeof s.oneTap === 'boolean' ? s.oneTap : n.oneTap,
     touchOnly: typeof s.touchOnly === 'boolean' ? s.touchOnly : n.touchOnly,
     off: Array.isArray(s.off) ? EXTRAS.filter((a) => s.off!.includes(a)) : n.off,
@@ -162,6 +173,7 @@ export function tuningSummary(p: Pick<Player, 'help' | 'tune'>): string {
       t.earlyOk !== b.earlyOk && (t.earlyOk ? 'tocar antes não conta' : 'tocar antes é erro'),
       t.glow !== b.glow && GLOW_TEXT[t.glow],
       t.errors !== b.errors && ERRORS_TEXT[t.errors],
+      t.timeBar !== b.timeBar && (t.timeBar ? 'com barra de tempo' : 'sem barra de tempo'),
     ].filter((x): x is string => !!x);
   };
   const near = PRESET_ORDER.map((id) => ({ id, d: diffs(id) })).reduce((a, b) => (b.d.length < a.d.length ? b : a));
