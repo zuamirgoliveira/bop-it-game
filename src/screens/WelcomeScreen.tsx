@@ -1,7 +1,7 @@
 import { Profile, newProfile, setActiveId, upsertProfiles } from '../engine/players';
 import { ProfileEditor } from '../components/ProfileEditor';
 import { useDialogLayer } from '../components/Dialog';
-import { Emoji } from '../components/a11y';
+import { Icon } from '../components/Icon';
 
 /**
  * Primeira abertura do app: quem vai jogar (cria um perfil ou joga sem) e, em seguida,
@@ -26,7 +26,7 @@ export function WelcomeScreen({ onDone }: { onDone: () => void }) {
       <h2 className="welcome-ask">Quem vai jogar?</h2>
       <div className="welcome-actions">
         <button className="big" onClick={() => editor.show(newProfile([]))}>
-          <Emoji>🙂</Emoji> Criar um perfil
+          <Icon name="novoPerfil" /> Criar um perfil
         </button>
         <button className="btn2" onClick={onDone}>
           Jogar sem perfil

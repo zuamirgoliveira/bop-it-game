@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ACTIONS, ALL_ACTIONS, isMotion } from '../engine/actions';
+import { Icon } from '../components/Icon';
 
 /** Rótulos dos traços: as ações de movimento do catálogo ("bebe", "nina"…) e "parado". */
 const TRACE_LABELS = [
@@ -87,7 +88,7 @@ export function SensorsScreen({ onExit }: { onExit: () => void }) {
     <main className="sensors">
       <header className="hud">
         <button className="chip" onClick={onExit}>
-          ← Voltar
+          <Icon name="voltar" /> Voltar
         </button>
         <h2>Diagnóstico de sensores</h2>
       </header>
@@ -110,7 +111,7 @@ Pico de aceleração:     ${peak.toFixed(1)} m/s²`}
           ))}
         </select>
         <button className="chip" onClick={record} disabled={!!recording.current}>
-          ⏺ Gravar traço (5 s)
+          <Icon name="gravar" filled /> Gravar traço (5 s)
         </button>
       </div>
       {rec && <p>{rec}</p>}

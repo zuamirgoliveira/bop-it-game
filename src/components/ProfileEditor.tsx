@@ -6,7 +6,7 @@ import { HoldButton } from './HoldButton';
 import { PiecesDialog } from './PiecesDialog';
 import { Check } from './TempoExtra';
 import { TuneDialog } from './TuneDialog';
-import { Emoji } from './a11y';
+import { Glyph, Icon } from './Icon';
 
 /**
  * Criar ou editar um perfil: quem é (nome, bicho, cor), peças e gestos (adaptações) e
@@ -82,7 +82,7 @@ export function ProfileEditor({
           {/* adaptações: não mudam com a predefinição */}
           <button className="preset" aria-haspopup="dialog" onClick={() => pieces.show(true)}>
             <span className="preset-icon" aria-hidden="true">
-              ✋
+              <Icon name="mao" />
             </span>
             <span className="preset-text">
               <strong>Peças e gestos</strong>
@@ -99,7 +99,7 @@ export function ProfileEditor({
               <button key={id} className={`preset ${preset === id ? 'on' : ''}`} aria-pressed={preset === id} onClick={() => set(applyPreset(draft, id))}>
                 {preset === id && <Check />}
                 <span className="preset-icon" aria-hidden="true">
-                  {pr.icon}
+                  <Glyph icon={pr.icon} />
                 </span>
                 <span className="preset-text">
                   <strong>{pr.label}</strong>
@@ -112,7 +112,7 @@ export function ProfileEditor({
           <button className={`preset ${preset ? '' : 'on'}`} aria-haspopup="dialog" onClick={() => tune.show(true)}>
             {!preset && <Check />}
             <span className="preset-icon" aria-hidden="true">
-              ⚙️
+              <Icon name="ajustes" />
             </span>
             <span className="preset-text">
               <strong>{preset ? 'Ajustes finos' : 'Personalizado'}</strong>
@@ -132,7 +132,7 @@ export function ProfileEditor({
         {/* apagar fica numa linha própria, longe do Pronto */}
         {!isNew && (
           <HoldButton className="btn-danger editor-delete" onDone={onDelete}>
-            <Emoji>🗑</Emoji> Apagar perfil
+            <Icon name="apagar" /> Apagar perfil
           </HoldButton>
         )}
       </Dialog>

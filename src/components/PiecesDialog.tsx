@@ -5,6 +5,7 @@ import { Dialog } from './Dialog';
 import { Check } from './TempoExtra';
 import { Choice, Opt } from './TuneParts';
 import { Emoji } from './a11y';
+import { Icon } from './Icon';
 
 type Adapt = Pick<Tuning, 'oneTap' | 'touchOnly' | 'off' | 'fixedOrder'>;
 
@@ -47,7 +48,7 @@ export function PiecesDialog({
   return (
     <Dialog className="tune-card pieces-card" labelledBy="pieces-title">
       <h2 id="pieces-title">
-        <Emoji>✋</Emoji> Peças e gestos de {name}
+        <Icon name="mao" /> Peças e gestos de {name}
       </h2>
 
       <div className="tune-cols">

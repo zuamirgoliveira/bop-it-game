@@ -70,6 +70,7 @@ src/
     TuneParts.tsx          # controles dos dois diálogos (Choice, Stepper)
     TempoExtra.tsx         # escolha do Tempo extra (🐢 Bastante · 🐇 Um pouco · Nenhum) e selo ✓
     a11y.tsx               # semântica das peças (pieceA11y, GESTURE) e Emoji decorativo
+    Icon.tsx               # ícones da interface em SVG (desenhos do Lucide, ISC) e Glyph (ícone ou emoji de avatar)
     GestureHint.tsx        # mão animada que faz o gesto da peça (peça que a pessoa ainda não sabe; Aprender)
   screens/
     Menu.tsx               # tela inicial: chip de perfil, Clássico, Ação, Passa! + 🎓 Aprender (⭐ N de 15) + 🔧
@@ -81,6 +82,7 @@ src/
     WelcomeScreen.tsx      # boas-vindas na primeira abertura: "Quem vai jogar?" e a primeira lição
     SensorsScreen.tsx      # diagnóstico ao vivo dos sensores + gravação de traços JSON
 src/fonts/                 # fontes empacotadas (woff2) e as licenças OFL; LEIAME.md diz de onde vieram
+public/licencas.txt        # licenças de terceiros que vão com o app (ícones do Lucide e as duas fontes)
 docs/modo-jogo.md          # especificação dos 4 modos multijogador (ainda não implementados)
 docs/proposta-interface.md # estudo de UX, UI e acessibilidade e roteiro da reforma da interface
 docs/andamento-interface.md # andamento da reforma: status de cada item e como retomar
@@ -267,7 +269,7 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
 - **Aprender** ([TutorialScreen.tsx](src/screens/TutorialScreen.tsx)): trilha de 15 lições em 5 grupos (`LESSON_GROUPS`: Clássico, Tocar, Arrastar, Mexer o tablet, Voz), todas na tela, sem rolagem. Cada lição tem a instrução escrita e falada (🔊), a mão animada até a primeira tentativa, 3 acertos = ⭐ (guardada no perfil) e "Próxima ▶"; na última lição de um grupo com 2 peças ou mais, "🏁 Desafio" (o minidesafio). Nas lições de sensor, uma dica de segurança e, com perfil, "Não dá agora? Trocar por toque", que liga o "sem mexer o tablet" do perfil. Na do Grita!, se o Android ainda vai perguntar, o microfone só é pedido no toque em "🎤 Usar o microfone".
 - **Voltar do Android** ([back.ts](src/back.ts)): cada tela fora do menu e cada diálogo abre uma camada (`openLayer`). Na partida, o Voltar pausa (e, pausada, continua); nas outras telas, volta ao menu (Gravar vozes e Sensores voltam à Área dos adultos: `PARENT` em App.tsx); num diálogo, fecha. Abra e feche camadas nos toques, nunca em efeitos (o StrictMode os repete).
 - A área de jogo usa `touch-action: none` e `user-select: none`, para arrastar uma peça não rolar a página.
-- **Leitor de tela e teclado:** cada peça é um botão com o nome do comando e o gesto como descrição; Enter e Espaço fazem o gesto inteiro. O comando é anunciado numa região `aria-live` (a área visual do comando fica `aria-hidden`), e o placar a cada 5 pontos. Sobreposições usam `<Dialog>`, com `data-autofocus` no botão principal. Emoji ao lado de texto vai em `<Emoji>` (o leitor de tela não lê). Foco visível: anel amarelo de 4 px (`--focus`).
+- **Leitor de tela e teclado:** cada peça é um botão com o nome do comando e o gesto como descrição; Enter e Espaço fazem o gesto inteiro. O comando é anunciado numa região `aria-live` (a área visual do comando fica `aria-hidden`), e o placar a cada 5 pontos. Sobreposições usam `<Dialog>`, com `data-autofocus` no botão principal. Ícones da interface são SVG (`<Icon name="…" />` em [Icon.tsx](src/components/Icon.tsx), na cor do texto e escondidos do leitor de tela); emoji só nos bichos dos perfis e, até o redesenho das peças, nos ícones das ações, sempre em `<Emoji>` (o leitor de tela não lê). Dados que trazem um ou outro (opções de `Choice`, Tempo extra, predefinições) passam por `<Glyph>`. Foco visível: anel amarelo de 4 px (`--focus`).
 - **Layout:** com 3 peças, linha deitada ou grade 2×2 em pé. No modo Ação, grade **5×3 deitado / 3×5 em pé**, com o Bate! fixo na célula central (`.board.all`).
 - **Cores:** cada ação tem uma cor própria (`--c-<id>` em `:root`, a paleta aprovada na proposta, seção 8.2), usada no comando, na peça, no Aprender e nas listas pela classe `.cmd-<id>`. A cor nunca é a única pista: a palavra, o desenho e o lugar no tabuleiro identificam a peça.
 - **Animações:** respeitam `prefers-reduced-motion` onde se repetem. O flash do Selfie! é só na peça, nunca na tela inteira.

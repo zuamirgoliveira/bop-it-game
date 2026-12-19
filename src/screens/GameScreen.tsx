@@ -10,6 +10,7 @@ import {
 import { BalloonPop, ScrubWindow } from '../components/PopScrub';
 import { Dialog } from '../components/Dialog';
 import { Emoji, OneTap } from '../components/a11y';
+import { Icon } from '../components/Icon';
 
 type Fail = NonNullable<Snapshot['fail']>;
 
@@ -37,7 +38,7 @@ function FailLine({ fail }: { fail: Fail }) {
   if (fail.reason === 'early' || !fail.expected)
     return (
       <>
-        Calma! Espere ouvir o comando <Emoji>👂</Emoji>
+        Calma! Espere ouvir o comando <Icon name="ouvido" />
       </>
     );
   const exp = ACTIONS[fail.expected];
@@ -125,7 +126,7 @@ export function GameScreen({
     <main className="game">
       <header className="hud">
         <button className="btn2 pause-btn" onClick={() => runner.pause()}>
-          <Emoji>⏸</Emoji> Pausar
+          <Icon name="pausar" /> Pausar
         </button>
         {chip ? (
           <div className="turn" style={{ background: chip.color }}>
@@ -159,7 +160,7 @@ export function GameScreen({
             <div className="best">
               {s.best > 0 && (
                 <>
-                  <Emoji>🏆</Emoji>
+                  <Icon name="trofeu" />
                   <span className="sr-only">Recorde:</span> {s.best}
                 </>
               )}
@@ -221,12 +222,12 @@ export function GameScreen({
         ) : newPiece ? (
           // no Ação, a peça nova e a aceleração chegam no mesmo acerto: uma faixa só
           <span className="speedup unlock" key={`u${s.unlockId}`}>
-            ✨ Peça nova: {newPiece.icon} {newPiece.word}
+            <Icon name="novidade" /> Peça nova: {newPiece.icon} {newPiece.word}
             {fast && <small>· mais rápido</small>}
           </span>
         ) : fast ? (
           <span className="speedup" key={`s${s.speedupId}`}>
-            ⏩ Mais rápido! <small>Velocidade {s.level}</small>
+            <Icon name="rapido" /> Mais rápido! <small>Velocidade {s.level}</small>
           </span>
         ) : null}
       </div>
@@ -309,22 +310,22 @@ export function GameScreen({
       {s.status === 'paused' && (
         <Dialog className="pause-card" labelledBy="pause-title">
           <h2 id="pause-title">
-            <Emoji>⏸</Emoji> Pausado
+            <Icon name="pausar" /> Pausado
           </h2>
           <button className="big" data-autofocus onClick={() => runner.continuePlay()}>
-            <Emoji>▶</Emoji> Continuar
+            <Icon name="jogar" /> Continuar
           </button>
           <button className="btn2" onClick={() => runner.restart()}>
-            <Emoji>↺</Emoji> Recomeçar
+            <Icon name="denovo" /> Recomeçar
           </button>
           <button className="btn2" onClick={onExit}>
             {drill ? (
               <>
-                <Emoji>🎓</Emoji> Sair do desafio
+                <Icon name="aprender" /> Sair do desafio
               </>
             ) : (
               <>
-                <Emoji>🏠</Emoji> Sair da partida
+                <Icon name="inicio" /> Sair da partida
               </>
             )}
           </button>
@@ -338,7 +339,7 @@ export function GameScreen({
       {s.status === 'over' && s.pass?.ranking && revealed && (
         <Dialog className="podium" labelledBy="podium-title">
             <p className="podium-title" id="podium-title">
-              <Emoji>🏆</Emoji> {byId(s.pass, s.pass.ranking[0]).name} venceu!
+              <Icon name="trofeu" /> {byId(s.pass, s.pass.ranking[0]).name} venceu!
             </p>
             {s.pass.ranking.map((id, i) => {
               const p = byId(s.pass!, id);
@@ -362,7 +363,7 @@ export function GameScreen({
             {/* o recorde do Passa! é a soma dos acertos de todos: dito por extenso */}
             {s.newRecord ? (
               <p className="new-record">
-                <Emoji>🎉</Emoji> Novo recorde do grupo: {s.score} acertos juntos!
+                <Icon name="festa" /> Novo recorde do grupo: {s.score} acertos juntos!
               </p>
             ) : (
               <p className="end-best">
@@ -372,10 +373,10 @@ export function GameScreen({
             )}
             <div className="row">
               <button className="big" data-autofocus onClick={() => runner.restart()}>
-                <Emoji>▶</Emoji> Jogar de novo
+                <Icon name="jogar" /> Jogar de novo
               </button>
               <button className="btn2" onClick={onExit}>
-                <Emoji>🏠</Emoji> Início
+                <Icon name="inicio" /> Início
               </button>
             </div>
         </Dialog>
@@ -397,7 +398,7 @@ export function GameScreen({
               )}
               {s.newRecord ? (
                 <p className="new-record">
-                  <Emoji>🎉</Emoji> Novo recorde!
+                  <Icon name="festa" /> Novo recorde!
                 </p>
               ) : s.score > 0 && s.best === s.score ? (
                 <p className="end-best">Igualou seu recorde!</p>
@@ -409,16 +410,16 @@ export function GameScreen({
             </div>
             <div className="row">
               <button className="big" data-autofocus onClick={() => runner.restart()}>
-                <Emoji>▶</Emoji> Jogar de novo
+                <Icon name="jogar" /> Jogar de novo
               </button>
               {s.fail.reason !== 'early' && s.fail.expected && (
                 <button className="btn2" onClick={() => onTrain(s.fail!.expected!)}>
-                  <Emoji>🎓</Emoji> Treinar {ACTIONS[s.fail.expected].word}
+                  <Icon name="aprender" /> Treinar {ACTIONS[s.fail.expected].word}
                 </button>
               )}
             </div>
             <button className="btn2 end-home" onClick={onExit}>
-              <Emoji>🏠</Emoji> Início
+              <Icon name="inicio" /> Início
             </button>
         </Dialog>
       )}
@@ -452,7 +453,7 @@ function DrillEnd({
     const classic = group.id === 'classico';
     const learn = (
       <button className={classic ? 'btn2' : 'big'} data-autofocus={classic ? undefined : true} onClick={() => onTrain(next)}>
-        <Emoji>🎓</Emoji> Continuar aprendendo
+        <Icon name="aprender" /> Continuar aprendendo
       </button>
     );
     const play = (
@@ -461,13 +462,13 @@ function DrillEnd({
         data-autofocus={classic ? true : undefined}
         onClick={() => onPlay(classic ? 'vox' : 'acao')}
       >
-        <Emoji>▶</Emoji> Jogar {classic ? 'Clássico' : 'Ação'}
+        <Icon name="jogar" /> Jogar {classic ? 'Clássico' : 'Ação'}
       </button>
     );
     return (
       <Dialog className="end-card drill-card" labelledBy="drill-title" describedBy="drill-sub">
         <p className="drill-title" id="drill-title">
-          <Emoji>🏁</Emoji> Desafio cumprido!
+          <Icon name="desafio" /> Desafio cumprido!
         </p>
         <p className="end-best" id="drill-sub">
           {drill.goal} seguidos, sem errar.
@@ -500,10 +501,10 @@ function DrillEnd({
       </div>
       <div className="row">
         <button className="big" data-autofocus onClick={() => runner.restart()}>
-          <Emoji>↺</Emoji> Tentar de novo
+          <Icon name="denovo" /> Tentar de novo
         </button>
         <button className="btn2" onClick={() => onTrain(train ?? group.actions[0])}>
-          <Emoji>🎓</Emoji> {train ? `Treinar ${ACTIONS[train].word}` : 'Voltar ao Aprender'}
+          <Icon name="aprender" /> {train ? `Treinar ${ACTIONS[train].word}` : 'Voltar ao Aprender'}
         </button>
       </div>
     </Dialog>
@@ -563,8 +564,9 @@ function Rhythm({
 function Hearts({ left, max }: { left: number; max: number }) {
   return (
     <span className="hearts" aria-hidden="true">
-      {'❤️'.repeat(left)}
-      {'🤍'.repeat(Math.max(0, max - left))}
+      {Array.from({ length: max }, (_, i) => (
+        <Icon key={i} name="coracao" filled={i < left} className={i < left ? '' : 'lost'} />
+      ))}
     </span>
   );
 }

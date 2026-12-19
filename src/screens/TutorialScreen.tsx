@@ -12,6 +12,7 @@ import {
 } from '../components/TouchExtras';
 import { BalloonPop, ScrubWindow } from '../components/PopScrub';
 import { Emoji } from '../components/a11y';
+import { Icon } from '../components/Icon';
 
 /** Como fazer cada ação, em linguagem de criança. */
 const HOWTO: Record<Action, string> = {
@@ -222,13 +223,13 @@ export function TutorialScreen({
     <main className="tutorial">
       <header className="hud">
         <button className="chip" onClick={onExit}>
-          <Emoji>←</Emoji> Voltar
+          <Icon name="voltar" /> Voltar
         </button>
         <h2>
-          <Emoji>🎓</Emoji> Aprender
+          <Icon name="aprender" /> Aprender
         </h2>
         <span className="tut-stars">
-          <Emoji>⭐</Emoji>
+          <Icon name="estrela" filled />
           <span className="sr-only">Estrelas:</span> {stars.size} de {ALL_ACTIONS.length}
         </span>
       </header>
@@ -250,7 +251,7 @@ export function TutorialScreen({
                     <span className="tut-chip-word">{ACTIONS[a].word}</span>
                     {stars.has(a) && (
                       <span className="tut-star">
-                        <Emoji>⭐</Emoji>
+                        <Icon name="estrela" filled />
                         <span className="sr-only">(com estrela)</span>
                       </span>
                     )}
@@ -276,7 +277,7 @@ export function TutorialScreen({
               <>
                 <div className="tut-safety">
                   <span>
-                    <Emoji>⚠️</Emoji> {SAFETY[action]}
+                    <Icon name="aviso" /> {SAFETY[action]}
                   </span>
                   {me && (
                     <button className="chip" onClick={swapToTouch}>
@@ -291,7 +292,7 @@ export function TutorialScreen({
                       perguntar, toque em <strong>Permitir</strong>.
                     </p>
                     <button className="big" onClick={allowMic}>
-                      <Emoji>🎤</Emoji> Usar o microfone
+                      <Icon name="microfone" /> Usar o microfone
                     </button>
                   </div>
                 ) : (
@@ -316,13 +317,13 @@ export function TutorialScreen({
                 audio.say(`${def.word.replace('!', '')}. ${HOWTO[action]}`);
               }}
             >
-              <Emoji>🔊</Emoji> Ouvir
+              <Icon name="som" /> Ouvir
             </button>
             {/* 3 acertos = ⭐ (a lição que já tinha estrela continua treinando) */}
             <span className="tut-progress" aria-live="polite">
               {starred && hits >= STAR_HITS ? (
                 <span className="tut-done">
-                  <Emoji>⭐</Emoji> Muito bem!
+                  <Icon name="estrela" filled /> Muito bem!
                 </span>
               ) : (
                 <>
@@ -332,13 +333,13 @@ export function TutorialScreen({
                   {Array.from({ length: STAR_HITS }, (_, i) => (
                     <span key={i} className={`tut-dot ${i < hits ? 'on' : ''}`} aria-hidden="true" />
                   ))}
-                  {starred && <Emoji>⭐</Emoji>}
+                  {starred && <Icon name="estrela" filled />}
                 </>
               )}
             </span>
             {drill ? (
               <button className={starred ? 'big tut-next' : 'btn2 tut-next'} onClick={() => onDrill(group.id)}>
-                <Emoji>🏁</Emoji> Desafio
+                <Icon name="desafio" /> Desafio
                 <span className="sr-only">
                   {' '}
                   do grupo {group.label}: {DRILL_HITS} seguidos, devagar
@@ -347,7 +348,7 @@ export function TutorialScreen({
             ) : (
               next && (
                 <button className={starred ? 'big tut-next' : 'btn2 tut-next'} onClick={() => select(next)}>
-                  Próxima <Emoji>▶</Emoji>
+                  Próxima <Icon name="seguir" />
                 </button>
               )
             )}

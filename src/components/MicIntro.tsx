@@ -1,5 +1,5 @@
 import { Dialog } from './Dialog';
-import { Emoji } from './a11y';
+import { Icon } from './Icon';
 
 /**
  * Pré-permissão do microfone (proposta, 7.12): antes do pedido do Android, para que serve
@@ -9,7 +9,7 @@ export function MicIntro({ onGo, onSkip }: { onGo: () => void; onSkip: () => voi
   return (
     <Dialog className="confirm-card mic-intro" labelledBy="mic-title" describedBy="mic-desc">
       <h2 id="mic-title">
-        <Emoji>🎤</Emoji> O jogo vai pedir o microfone
+        <Icon name="microfone" /> O jogo vai pedir o microfone
       </h2>
       <p id="mic-desc">É para o Grita!: o jogo só escuta enquanto pede para gritar. Nada é gravado nem sai do tablet.</p>
       <p>

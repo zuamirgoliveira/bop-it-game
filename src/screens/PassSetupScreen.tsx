@@ -6,6 +6,7 @@ import {
 } from '../engine/players';
 import { Emoji } from '../components/a11y';
 import { Check, TempoExtra } from '../components/TempoExtra';
+import { Icon } from '../components/Icon';
 
 const SET_KEY = 'bopit.passSet';
 function loadSet(): PieceSet {
@@ -92,10 +93,10 @@ export function PassSetupScreen({
     <main className="pass-setup">
       <header className="hud">
         <button className="chip" onClick={onExit}>
-          <Emoji>←</Emoji> Voltar
+          <Icon name="voltar" /> Voltar
         </button>
         <h2>
-          <Emoji>👥</Emoji> Passa!
+          <Icon name="grupo" /> Passa!
         </h2>
         <span />
       </header>
@@ -105,11 +106,11 @@ export function PassSetupScreen({
         <section className="pass-sets" role="group" aria-label="Peças">
           <button className={`pass-set ${set === 'vox' ? 'on' : ''}`} aria-pressed={set === 'vox'} onClick={() => setSet('vox')}>
             {set === 'vox' && <Check />}
-            <Emoji>🗣️</Emoji> Clássico <small>3 peças</small>
+            <Icon name="classico" /> Clássico <small>3 peças</small>
           </button>
           <button className={`pass-set ${set === 'acao' ? 'on' : ''}`} aria-pressed={set === 'acao'} onClick={() => setSet('acao')}>
             {set === 'acao' && <Check />}
-            <Emoji>⚡</Emoji> Ação <small>todas as peças</small>
+            <Icon name="acao" /> Ação <small>todas as peças</small>
           </button>
         </section>
 
@@ -148,7 +149,7 @@ export function PassSetupScreen({
                 {players.length > MIN_PLAYERS && (
                   <button className="pass-remove" onClick={() => setPlayers((ps) => ps.filter((x) => x.id !== p.id))}
                     aria-label={`Remover ${p.name}`}>
-                    ✕
+                    <Icon name="fechar" />
                   </button>
                 )}
               </div>
@@ -159,14 +160,14 @@ export function PassSetupScreen({
 
 
         <p className="pass-legend">
-          Tempo extra dá mais batidas para cada comando: <Emoji>🐢</Emoji> Bastante, +2 · <Emoji>🐇</Emoji> Um pouco, +1
+          Tempo extra dá mais batidas para cada comando: <Icon name="tartaruga" /> Bastante, +2 · <Icon name="coelho" /> Um pouco, +1
         </p>
       </div>
 
       <footer className="pass-foot">
         {!full && (
           <button className="chip pass-add" onClick={() => add(newProfile([...saved, ...players]))}>
-            <Emoji>＋</Emoji> Novo jogador
+            <Icon name="mais" /> Novo jogador
           </button>
         )}
         <button className="big" onClick={start}>

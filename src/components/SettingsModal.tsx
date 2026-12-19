@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { getSettings, saveSettings } from '../engine/storage';
 import { runner } from '../engine/runner';
 import { Dialog } from './Dialog';
-import { Emoji } from './a11y';
 import { HoldButton } from './HoldButton';
+import { Icon } from './Icon';
 
 /**
  * Ajustes (🔧): o que qualquer pessoa pode mudar (som, como o perfil ativo joga) e a
@@ -27,10 +27,10 @@ export function SettingsModal({
     <Dialog className="settings-card" labelledBy="settings-title" onBackdrop={onClose}>
       <header className="settings-head">
         <h2 id="settings-title">
-          <Emoji>🔧</Emoji> Ajustes
+          <Icon name="ajustes" /> Ajustes
         </h2>
         <button className="chip" onClick={onClose} aria-label="Fechar">
-          ✕
+          <Icon name="fechar" />
         </button>
       </header>
 
@@ -46,7 +46,7 @@ export function SettingsModal({
         }}
       >
         <span>
-          <Emoji>{muted ? '🔇' : '🔊'}</Emoji> Som
+          <Icon name={muted ? 'mudo' : 'som'} /> Som
         </span>
         {/* o estado também por escrito, não só pela cor do interruptor */}
         <span className="switch-wrap">
@@ -58,16 +58,16 @@ export function SettingsModal({
       {name && (
         <button className="settings-item tune-me" onClick={onTune}>
           <span>
-            <Emoji>⚙️</Emoji> Como {name} joga
+            <Icon name="ajustes" /> Como {name} joga
           </span>
-          <Emoji>›</Emoji>
+          <Icon name="abrir" />
         </button>
       )}
 
       {/* volumes, ritmo, vozes, perfis e sensores: só segurando, longe do toque da criança */}
       <HoldButton ms={3000} ring className="settings-item adult-entry" onDone={onAdult}>
         <span>
-          <Emoji>🔒</Emoji> Área dos adultos
+          <Icon name="cadeado" /> Área dos adultos
         </span>
       </HoldButton>
     </Dialog>

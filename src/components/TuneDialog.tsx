@@ -3,7 +3,7 @@ import { HELP, HELP_ORDER, Help } from '../engine/players';
 import { Accel, Errors, Glow, LIVES, MAX_BPM_RANGE, START_BPM_RANGE, Tuning, responseSeconds } from '../engine/tuning';
 import { Dialog } from './Dialog';
 import { Choice, Opt, Stepper } from './TuneParts';
-import { Emoji } from './a11y';
+import { Icon } from './Icon';
 
 const ACCEL_OPTS: Opt<Accel>[] = [
   { value: 'nao', label: 'Não' },
@@ -23,7 +23,7 @@ const HELP_OPTS: Opt<Help>[] = HELP_ORDER.map((h) => ({ value: h, label: HELP[h]
 /** "Sem fim" é o modo Tranquilo: errar nunca encerra (e não conta recorde). */
 const ERRORS_OPTS: Opt<Errors>[] = [
   { value: 'acaba', label: 'Acaba' },
-  { value: 'vidas', label: `${LIVES} vidas`, icon: '❤️' },
+  { value: 'vidas', label: `${LIVES} vidas`, icon: 'coracao' },
   { value: 'sem-fim', label: 'Sem fim' },
 ];
 const BAR_OPTS: Opt<'sim' | 'nao'>[] = [
@@ -59,7 +59,7 @@ export function TuneDialog({
   return (
     <Dialog className="tune-card" labelledBy="tune-title">
       <h2 id="tune-title">
-        <Emoji>⚙️</Emoji> Como {name} joga
+        <Icon name="ajustes" /> Como {name} joga
       </h2>
 
       <div className="tune-cols">

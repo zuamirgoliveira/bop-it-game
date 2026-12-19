@@ -4,7 +4,7 @@ import { CAL_BPM, CAL_LISTEN, CAL_LOOSE_MS, CAL_TAPS, Calibration, calibrate } f
 import { getSettings, saveSettings } from '../engine/storage';
 import { runner } from '../engine/runner';
 import { Dialog } from './Dialog';
-import { Emoji } from './a11y';
+import { Icon } from './Icon';
 
 const SPB = 60 / CAL_BPM;
 
@@ -94,10 +94,10 @@ export function CalibrateDialog({ onUse, onClose }: { onUse: (ms: number) => voi
     <Dialog className="cal-card" labelledBy="cal-title">
       <header className="settings-head">
         <h2 id="cal-title">
-          <Emoji>🎯</Emoji> Acertar o ritmo
+          <Icon name="alvo" /> Acertar o ritmo
         </h2>
         <button className="chip" onClick={onClose} aria-label="Fechar">
-          ✕
+          <Icon name="fechar" />
         </button>
       </header>
 
@@ -109,12 +109,12 @@ export function CalibrateDialog({ onUse, onClose }: { onUse: (ms: number) => voi
             <p className="cal-warn">
               O som está desligado.{' '}
               <button className="chip" onClick={unmute}>
-                <Emoji>🔊</Emoji> Ligar o som
+                <Icon name="som" /> Ligar o som
               </button>
             </p>
           )}
           <button ref={primary} className="big" disabled={muted} onClick={start}>
-            <Emoji>▶</Emoji> Começar
+            <Icon name="jogar" /> Começar
           </button>
         </>
       )}
@@ -144,7 +144,7 @@ export function CalibrateDialog({ onUse, onClose }: { onUse: (ms: number) => voi
             onContextMenu={(e) => e.preventDefault()}
           >
             {pulse > 0 && <span key={pulse} className="cal-ripple" aria-hidden="true" />}
-            <Emoji>👆</Emoji>
+            <Icon name="toque" />
           </button>
           <div className="cal-dots" aria-hidden="true">
             {Array.from({ length: CAL_TAPS }, (_, i) => (
@@ -185,7 +185,7 @@ export function CalibrateDialog({ onUse, onClose }: { onUse: (ms: number) => voi
             {phase.cal ? (
               <>
                 <button className="btn2" onClick={start}>
-                  <Emoji>↺</Emoji> Tentar de novo
+                  <Icon name="denovo" /> Tentar de novo
                 </button>
                 <button ref={primary} className="big" onClick={() => onUse(phase.cal!.ms)}>
                   Usar este
@@ -193,7 +193,7 @@ export function CalibrateDialog({ onUse, onClose }: { onUse: (ms: number) => voi
               </>
             ) : (
               <button ref={primary} className="big" onClick={start}>
-                <Emoji>↺</Emoji> Tentar de novo
+                <Icon name="denovo" /> Tentar de novo
               </button>
             )}
           </div>

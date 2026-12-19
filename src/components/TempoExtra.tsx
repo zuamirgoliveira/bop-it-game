@@ -1,11 +1,11 @@
 import { HELP, HELP_ORDER, Help } from '../engine/players';
-import { Emoji } from './a11y';
+import { Glyph, Icon } from './Icon';
 
 /** Marca da opção escolhida: além da cor, um ✓ (quem não distingue cores também vê). */
 export function Check() {
   return (
     <span className="check" aria-hidden="true">
-      ✓
+      <Icon name="certo" />
     </span>
   );
 }
@@ -21,7 +21,7 @@ export function TempoExtra({ value, onChange, who }: { value: Help; onChange: (h
         {HELP_ORDER.map((h) => (
           <button key={h} className={value === h ? 'on' : ''} aria-pressed={value === h} onClick={() => onChange(h)}>
             {value === h && <Check />}
-            {HELP[h].icon && <Emoji>{HELP[h].icon}</Emoji>} {HELP[h].label}
+            {HELP[h].icon && <Glyph icon={HELP[h].icon} />} {HELP[h].label}
           </button>
         ))}
       </div>

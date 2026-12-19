@@ -2,14 +2,14 @@ import type { Profile } from '../engine/players';
 import { PRESETS, presetOf } from '../engine/tuning';
 import { Dialog } from './Dialog';
 import { Check } from './TempoExtra';
-import { Emoji } from './a11y';
+import { Glyph, Icon } from './Icon';
 
 /** Predefinição do perfil, para o adulto ver de longe como cada um joga. */
 export function PresetTag({ p }: { p: Profile }) {
   const id = presetOf(p);
   return (
     <span className="profile-preset">
-      <Emoji>{id ? PRESETS[id].icon : '⚙️'}</Emoji> {id ? PRESETS[id].label : 'Personalizado'}
+      <Glyph icon={id ? PRESETS[id].icon : 'ajustes'} /> {id ? PRESETS[id].label : 'Personalizado'}
     </span>
   );
 }
@@ -36,7 +36,7 @@ export function ProfilePicker({
       <header className="settings-head">
         <h2 id="profiles-title">Quem vai jogar?</h2>
         <button className="chip" onClick={onClose} aria-label="Fechar">
-          ✕
+          <Icon name="fechar" />
         </button>
       </header>
 
@@ -57,7 +57,7 @@ export function ProfilePicker({
           <button className={`profile-pick ${activeId ? '' : 'on'}`} aria-pressed={!activeId} onClick={() => onPick('')}>
             {!activeId && <Check />}
             <span className="profile-avatar guest" aria-hidden="true">
-              👤
+              <Icon name="pessoa" />
             </span>
             <span className="profile-name">Sem perfil</span>
           </button>
@@ -65,7 +65,7 @@ export function ProfilePicker({
       </ul>
 
       <button className="btn2" onClick={onNew}>
-        <Emoji>＋</Emoji> Novo perfil
+        <Icon name="mais" /> Novo perfil
       </button>
     </Dialog>
   );

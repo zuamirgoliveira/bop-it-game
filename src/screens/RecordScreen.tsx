@@ -5,6 +5,7 @@ import { runner } from '../engine/runner';
 import { RecKey, deleteVoice, getVoice, nameKey, processRecording, saveVoice, toBuffer } from '../engine/voices';
 import { Dialog, useDialogLayer } from '../components/Dialog';
 import { Emoji } from '../components/a11y';
+import { Icon } from '../components/Icon';
 
 const MAX_MS = 2000;
 /** Fim da fala: depois de falar, 5 blocos de 4096 amostras (~0,4 s) em silêncio encerram a gravação. */
@@ -198,7 +199,7 @@ export function RecordScreen({ onExit }: { onExit: () => void }) {
             void remove(it);
           }}
         >
-          <Emoji>🗑</Emoji> Apagar
+          <Icon name="apagar" /> Apagar
         </button>
       </div>
     </Dialog>
@@ -214,10 +215,10 @@ export function RecordScreen({ onExit }: { onExit: () => void }) {
       <main className="record-screen">
         <header className="hud">
           <button className="chip" onClick={leaveSeq}>
-            <Emoji>←</Emoji> Lista
+            <Icon name="voltar" /> Lista
           </button>
           <h2>
-            <Emoji>🎤</Emoji> Gravar em sequência
+            <Icon name="microfone" /> Gravar em sequência
           </h2>
           <span className="hud-spacer" aria-hidden="true" />
         </header>
@@ -235,7 +236,9 @@ export function RecordScreen({ onExit }: { onExit: () => void }) {
               : mine === 'processing'
                 ? 'Guardando…'
                 : done
-                  ? '✅ Gravada. Ouça, grave de novo ou siga.'
+                  ? <>
+                    <Icon name="gravada" /> Gravada. Ouça, grave de novo ou siga.
+                  </>
                   : it.profile
                     ? `Toque em Gravar e fale o nome: ${it.word}.`
                     : 'Toque em Gravar e fale bem alto e rápido.'}
@@ -243,25 +246,25 @@ export function RecordScreen({ onExit }: { onExit: () => void }) {
           <div className="seq-actions">
             {mine === 'recording' ? (
               <button className="rec-btn on seq-rec" onClick={stop}>
-                <Emoji>⏹</Emoji> Parar
+                <Icon name="parar" filled /> Parar
               </button>
             ) : (
               <button className="rec-btn seq-rec" disabled={!!busy} onClick={() => start(it)}>
-                <Emoji>⏺</Emoji> {done ? 'Gravar de novo' : 'Gravar'}
+                <Icon name="gravar" filled /> {done ? 'Gravar de novo' : 'Gravar'}
               </button>
             )}
             {done && (
               <button className="btn2" disabled={!!busy} onClick={() => play(it)}>
-                <Emoji>▶</Emoji> Ouvir
+                <Icon name="jogar" /> Ouvir
               </button>
             )}
           </div>
           <div className="seq-foot">
             <button className="btn2" disabled={i === 0 || !!busy} onClick={() => seq.show(i - 1)}>
-              <Emoji>◀</Emoji> Anterior
+              <Icon name="voltar" /> Anterior
             </button>
             <button className="big" disabled={!!busy} onClick={() => (last ? seq.hide() : seq.show(i + 1))}>
-              {last ? 'Concluir' : done ? 'Próxima' : 'Pular'} {!last && <Emoji>▶</Emoji>}
+              {last ? 'Concluir' : done ? 'Próxima' : 'Pular'} {!last && <Icon name="seguir" />}
             </button>
           </div>
         </section>
@@ -284,18 +287,18 @@ export function RecordScreen({ onExit }: { onExit: () => void }) {
         >
           {rec ? (
             <>
-              <Emoji>⏹</Emoji> Parar
+              <Icon name="parar" filled /> Parar
             </>
           ) : busy?.key === it.key ? (
             '…'
           ) : (
             <>
-              <Emoji>⏺</Emoji> Gravar
+              <Icon name="gravar" filled /> Gravar
             </>
           )}
         </button>
         <button className="chip" disabled={!has[it.key] || !!busy} onClick={() => play(it)}>
-          <Emoji>▶</Emoji> Ouvir
+          <Icon name="jogar" /> Ouvir
         </button>
         <button
           className="chip"
@@ -303,10 +306,10 @@ export function RecordScreen({ onExit }: { onExit: () => void }) {
           onClick={() => ask.show(it)}
           aria-label={it.profile ? `Apagar o nome gravado de ${it.word}` : `Apagar a voz de ${it.word}`}
         >
-          🗑
+          <Icon name="apagar" />
         </button>
         <span className="voice-status">
-          <Emoji>{has[it.key] ? '✅' : '—'}</Emoji>
+          {has[it.key] ? <Icon name="gravada" /> : <span aria-hidden="true">—</span>}
           <span className="sr-only">{has[it.key] ? 'gravada' : 'sem gravação'}</span>
         </span>
       </li>
@@ -317,17 +320,17 @@ export function RecordScreen({ onExit }: { onExit: () => void }) {
     <main className="record-screen">
       <header className="hud">
         <button className="chip" onClick={onExit}>
-          <Emoji>←</Emoji> Voltar
+          <Icon name="voltar" /> Voltar
         </button>
         <h2>
-          <Emoji>🎤</Emoji> Gravar vozes
+          <Icon name="microfone" /> Gravar vozes
         </h2>
         <span className="hud-spacer" aria-hidden="true" />
       </header>
       <div className="record-intro">
         <p className="hint">Grave sua voz para o jogo falar com a sua voz.</p>
         <button className="big" onClick={() => seq.show(0)}>
-          <Emoji>▶</Emoji> Gravar em sequência
+          <Icon name="jogar" /> Gravar em sequência
         </button>
         <p className="record-or">ou grave uma por uma, na lista abaixo</p>
       </div>

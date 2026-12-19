@@ -3,7 +3,7 @@ import { Level, Settings, VoiceRate, getSettings, saveSettings } from '../engine
 import { runner } from '../engine/runner';
 import { Dialog } from './Dialog';
 import { Choice, Opt } from './TuneParts';
-import { Emoji } from './a11y';
+import { Icon } from './Icon';
 
 type L = `${Level}`;
 const MUSIC_OPTS: Opt<L>[] = [
@@ -22,7 +22,7 @@ const SFX_OPTS: Opt<L>[] = [
 ];
 const SOFT_OPTS: Opt<'normal' | 'suave'>[] = [
   { value: 'normal', label: 'Normal' },
-  { value: 'suave', label: 'Suave', icon: '🌙' },
+  { value: 'suave', label: 'Suave', icon: 'suave' },
 ];
 const RATE_OPTS: Opt<VoiceRate>[] = [
   { value: 'devagar', label: 'Devagar' },
@@ -46,7 +46,7 @@ export function SoundDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog className="tune-card sound-card" labelledBy="sound-title">
       <h2 id="sound-title">
-        <Emoji>🎚️</Emoji> Volumes e voz
+        <Icon name="volumes" /> Volumes e voz
       </h2>
 
       <div className="tune-cols">
@@ -86,7 +86,7 @@ export function SoundDialog({ onClose }: { onClose: () => void }) {
             audio.preview();
           }}
         >
-          <Emoji>🔊</Emoji> Testar
+          <Icon name="som" /> Testar
         </button>
         <button className="big" data-autofocus onClick={onClose}>
           Pronto

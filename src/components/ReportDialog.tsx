@@ -6,6 +6,7 @@ import { Dialog } from './Dialog';
 import { HoldButton } from './HoldButton';
 import { Choice } from './TuneParts';
 import { Emoji } from './a11y';
+import { Icon } from './Icon';
 
 const GUEST = '';
 const date = (iso: string) => iso.split('-').reverse().join('/');
@@ -22,7 +23,7 @@ export function ReportDialog({ onClose }: { onClose: () => void }) {
   const [profiles] = useState(loadProfiles);
   const people = [
     ...profiles.map((p) => ({ value: p.id, label: p.name, icon: p.avatar })),
-    ...(stats[GUEST] ? [{ value: GUEST, label: 'Sem perfil', icon: '👤' }] : []),
+    ...(stats[GUEST] ? [{ value: GUEST, label: 'Sem perfil', icon: 'pessoa' }] : []),
   ];
   const [who, setWho] = useState(() => {
     const active = getActiveId();
@@ -55,10 +56,10 @@ export function ReportDialog({ onClose }: { onClose: () => void }) {
     <Dialog className="report-card" labelledBy="report-title">
       <header className="settings-head">
         <h2 id="report-title">
-          <Emoji>📊</Emoji> Relatório
+          <Icon name="relatorio" /> Relatório
         </h2>
         <button className="chip" onClick={onClose} aria-label="Fechar">
-          ✕
+          <Icon name="fechar" />
         </button>
       </header>
       <p className="report-note">Fica só neste aparelho: o que cada pessoa acerta e erra em cada peça.</p>
@@ -131,11 +132,11 @@ export function ReportDialog({ onClose }: { onClose: () => void }) {
       <div className="editor-foot">
         {s && (
           <HoldButton className="btn-danger editor-delete" onDone={() => { clearStats(who); setStats(loadStats()); }}>
-            <Emoji>🗑</Emoji> Zerar
+            <Icon name="apagar" /> Zerar
           </HoldButton>
         )}
         <button className="btn2" disabled={!Object.keys(stats).length} onClick={exportAll}>
-          <Emoji>⬇</Emoji> Exportar
+          <Icon name="exportar" /> Exportar
         </button>
         <button className="big" data-autofocus onClick={onClose}>
           Pronto

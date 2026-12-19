@@ -8,7 +8,7 @@ import { PresetTag } from '../components/ProfilePicker';
 import { SoundDialog } from '../components/SoundDialog';
 import { CalibrateDialog } from '../components/CalibrateDialog';
 import { ReportDialog } from '../components/ReportDialog';
-import { Emoji } from '../components/a11y';
+import { Icon } from '../components/Icon';
 
 /**
  * Área dos adultos (entra segurando 3 s, nos Ajustes): som e vozes, perfis com o
@@ -46,10 +46,10 @@ export function AdultScreen({
     <main className="adult">
       <header className="hud">
         <button className="chip" onClick={onExit}>
-          <Emoji>←</Emoji> Voltar
+          <Icon name="voltar" /> Voltar
         </button>
         <h2>
-          <Emoji>🔒</Emoji> Área dos adultos
+          <Icon name="cadeado" /> Área dos adultos
         </h2>
         <span className="hud-spacer" aria-hidden="true" />
       </header>
@@ -61,19 +61,19 @@ export function AdultScreen({
             <h3 id="adult-sound">Som e vozes</h3>
             <button className="settings-item" onClick={() => sound.show(true)}>
               <span>
-                <Emoji>🎚️</Emoji> Volumes e voz
+                <Icon name="volumes" /> Volumes e voz
               </span>
-              <Emoji>›</Emoji>
+              <Icon name="abrir" />
             </button>
             <button className="settings-item" onClick={() => calibrate.show(true)}>
               <span>
-                <Emoji>🎯</Emoji> Acertar o ritmo <small className="settings-tech">tocando junto</small>
+                <Icon name="alvo" /> Acertar o ritmo <small className="settings-tech">tocando junto</small>
               </span>
-              <Emoji>›</Emoji>
+              <Icon name="abrir" />
             </button>
             <label className="settings-item column">
               <span>
-                <Emoji>⏱️</Emoji> Ajuste fino do atraso: <strong>{latency} ms</strong>
+                <Icon name="cronometro" /> Ajuste fino do atraso: <strong>{latency} ms</strong>
               </span>
               <input
                 type="range"
@@ -91,9 +91,9 @@ export function AdultScreen({
             </label>
             <button className="settings-item" onClick={onRecord}>
               <span>
-                <Emoji>🎤</Emoji> Gravar vozes <small className="settings-tech">comandos e nomes</small>
+                <Icon name="microfone" /> Gravar vozes <small className="settings-tech">comandos e nomes</small>
               </span>
-              <Emoji>›</Emoji>
+              <Icon name="abrir" />
             </button>
           </section>
 
@@ -101,9 +101,9 @@ export function AdultScreen({
             <h3 id="adult-tech">Técnico</h3>
             <button className="settings-item" onClick={onSensors}>
               <span>
-                <Emoji>📡</Emoji> Sensores <small className="settings-tech">diagnóstico</small>
+                <Icon name="sensores" /> Sensores <small className="settings-tech">diagnóstico</small>
               </span>
-              <Emoji>›</Emoji>
+              <Icon name="abrir" />
             </button>
           </section>
         </div>
@@ -127,7 +127,7 @@ export function AdultScreen({
                       <span className="profile-name">{p.name}</span>
                       <PresetTag p={p} />
                       <span className="profile-pencil" aria-hidden="true">
-                        ✎
+                        <Icon name="editar" />
                       </span>
                     </button>
                   </li>
@@ -137,13 +137,13 @@ export function AdultScreen({
               <p className="adult-empty">Nenhum perfil ainda.</p>
             )}
             <button className="btn2" onClick={() => editor.show({ profile: newProfile(profiles), isNew: true })}>
-              <Emoji>＋</Emoji> Novo perfil
+              <Icon name="mais" /> Novo perfil
             </button>
             <button className="settings-item" onClick={() => report.show(true)}>
               <span>
-                <Emoji>📊</Emoji> Relatório <small className="settings-tech">acertos e erros por peça</small>
+                <Icon name="relatorio" /> Relatório <small className="settings-tech">acertos e erros por peça</small>
               </span>
-              <Emoji>›</Emoji>
+              <Icon name="abrir" />
             </button>
           </section>
         </div>

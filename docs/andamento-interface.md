@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 3.2 em andamento: parte 1 (fontes empacotadas) feita. Próximo: parte 2, os ícones da interface em SVG, num só estilo (proposta, 8.4): modos, ajustes, pausa, voltar, som, cadeado, estrela, troféu, Tempo extra e os dos botões. Os emojis ficam nos avatares e, até o 3.3, nos ícones das ações.
+Item 3.2 feito (fontes empacotadas e ícones SVG). Próximo: item 3.3, peças redesenhadas em SVG e tabuleiro de encaixes que usa o espaço (proposta, 8.1, 8.4 e 8.5): brinquedo de plástico macio encaixado num painel, a miniatura de cada peça no lugar do emoji (comando, Aprender, gravação, escolha de peças), o tablet desenhado nos cartões de sensor e, no Desafio, as peças trocando de lugar a cada 20 pontos.
 
 ## Itens
 
@@ -71,7 +71,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | Item | O que é | Status |
 |---|---|---|
 | 3.1 | Tokens de design e cores das ações num só lugar (paleta nova) | feito |
-| 3.2 | Fontes empacotadas e ícones SVG | em andamento (parte 1, fontes, feita) |
+| 3.2 | Fontes empacotadas e ícones SVG | feito |
 | 3.3 | Peças redesenhadas em SVG e tabuleiro de encaixes | pendente |
 | 3.4 | Temas Alto contraste, Calmo e Claro; animações reduzidas | pendente |
 | 3.5 | Comemorações, figurinhas e personagem opcional | pendente |
@@ -248,6 +248,13 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Efeito para quem joga:** o texto fica igual em qualquer aparelho (antes, a fonte era a do sistema). O comando fica mais redondo e "de brinquedo"; letras parecidas (1, l, I; 0, O) ficam mais fáceis de separar para quem enxerga pouco.
   - **Decisão para o dono validar:** as duas fontes (a proposta deixava a escolha entre candidatas e sugeria testar o "a" e o "g" com as crianças).
   - Capturas: nenhuma mudança de cenário; a suíte inteira passou, inclusive as conferências de que tudo cabe na tela.
+
+- 3.2, parte 2: ícones da interface em SVG (proposta, 8.4).
+  - **O que mudou:** os emojis da interface viraram ícones de traço arredondado, num só estilo e na cor do texto: modos (Clássico, Ação, Passa!), Ajustes, pausa, voltar, som e mudo, cadeado, estrela, troféu, Tempo extra (tartaruga e coelho), predefinições (broto, sorriso, chama), vidas (corações cheios e vazios), fechar, editar, apagar, gravar e parar, exportar, relatório, sensores, volumes, Acertar o ritmo, Aprender, Desafio, "Peça nova" e "Mais rápido", e as setas de Próxima e Anterior. Estrelas e troféus ficam amarelos (conquista), os corações das vidas, vermelhos.
+  - **O que ficou emoji:** os bichos dos perfis (são a "cara" de cada pessoa), as medalhas do pódio, as figuras dentro das peças (o balão, o martelo, a mão animada) e os ícones das ações no comando e no Aprender. Estes viram a miniatura da peça no 3.3.
+  - **Como:** um componente `Icon` com os desenhos do Lucide copiados (licença ISC; os que vêm do Feather, MIT), sem dependência nova no npm. `Glyph` mostra um ícone ou um emoji, para os dados que podem trazer o bicho de um perfil (as opções do relatório, por exemplo). As licenças dos ícones e das fontes vão com o app em `public/licencas.txt`.
+  - **Efeito para quem joga:** os ícones ficam iguais em qualquer aparelho (os emojis mudam de desenho de um Android para outro) e combinam entre si. Nos cartões coloridos dos modos, o ícone fica na tinta escura, como o texto, com bom contraste.
+  - Capturas: nenhuma mudança de cenário; telas revistas: menu, Ajustes, Área dos adultos, Aprender, gravação, editor de perfil, vidas, pódio.
 
 ## Pendências que dependem do dono
 

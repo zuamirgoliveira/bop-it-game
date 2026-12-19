@@ -53,8 +53,8 @@ export const NAME_MAX = 12;
 /** Rótulos de "Tempo extra". Sem ⚡ no "Nenhum", para não confundir com o modo Ação. */
 export const HELP: Record<Help, { label: string; icon: string; extraBeats: number }> = {
   nenhuma: { label: 'Nenhum', icon: '', extraBeats: 0 },
-  pouca: { label: 'Um pouco', icon: '🐇', extraBeats: 1 },
-  muita: { label: 'Bastante', icon: '🐢', extraBeats: 2 },
+  pouca: { label: 'Um pouco', icon: 'coelho', extraBeats: 1 },
+  muita: { label: 'Bastante', icon: 'tartaruga', extraBeats: 2 },
 };
 /** Ordem na tela, igual em todo lugar: do mais tempo para o nenhum. */
 export const HELP_ORDER: Help[] = ['muita', 'pouca', 'nenhuma'];

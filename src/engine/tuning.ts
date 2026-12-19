@@ -73,15 +73,15 @@ export const PRESET_ORDER: PresetId[] = ['comecando', 'normal', 'desafio'];
 export const PRESETS: Record<PresetId, { label: string; icon: string; desc: string; help: Help; tune: PresetTune }> = {
   comecando: {
     label: 'Começando',
-    icon: '🌱',
+    icon: 'broto',
     desc: 'Mais devagar, com mais tempo e 3 vidas. Tocar antes da hora não conta.',
     help: 'muita',
     tune: { startBpm: 70, maxBpm: 110, accel: 'devagar', earlyOk: true, glow: 'sempre', errors: 'vidas', timeBar: false },
   },
-  normal: { label: 'Normal', icon: '🙂', desc: 'O jogo de sempre.', help: 'nenhuma', tune: NORMAL_PRESET },
+  normal: { label: 'Normal', icon: 'sorriso', desc: 'O jogo de sempre.', help: 'nenhuma', tune: NORMAL_PRESET },
   desafio: {
     label: 'Desafio',
-    icon: '🔥',
+    icon: 'chama',
     desc: 'Começa rápido, vai mais longe e a peça pedida não brilha.',
     help: 'nenhuma',
     tune: { startBpm: 100, maxBpm: 160, accel: 'normal', earlyOk: false, glow: 'nunca', errors: 'acaba', timeBar: true },

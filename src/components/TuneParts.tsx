@@ -1,6 +1,6 @@
 import { BPM_STEP } from '../engine/tuning';
 import { Check } from './TempoExtra';
-import { Emoji } from './a11y';
+import { Glyph } from './Icon';
 
 /** Controles dos diálogos de ajustes ("Como Ana joga", "Peças e gestos"). */
 
@@ -35,7 +35,7 @@ export function Choice<T extends string>({
         {options.map((o) => (
           <button key={o.value} className={value === o.value ? 'on' : ''} aria-pressed={value === o.value} onClick={() => onChange(o.value)}>
             {value === o.value && <Check />}
-            {o.icon && <Emoji>{o.icon}</Emoji>} {o.label}
+            {o.icon && <Glyph icon={o.icon} />} {o.label}
           </button>
         ))}
       </div>

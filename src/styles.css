@@ -108,6 +108,17 @@ select {
   cursor: pointer;
 }
 
+/* ícones da interface (SVG na cor do texto, proposta 8.4): do tamanho da letra, alinhados a ela */
+.icon {
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+  flex-shrink: 0;
+}
+.icon.filled {
+  fill: currentColor;
+}
+
 /* foco visível de teclado e acionador: anel grosso, por fora do controle */
 :focus-visible {
   outline: 4px solid var(--focus);
@@ -1187,7 +1198,25 @@ select {
   color: var(--muted);
 }
 .hearts {
-  letter-spacing: 0.15em;
+  display: inline-flex;
+  gap: 0.15em;
+}
+/* vidas que restam: cheias e vermelhas; perdidas: só o contorno, apagado */
+.hearts .icon {
+  color: #ff5a6e;
+}
+.hearts .icon.lost {
+  color: var(--muted);
+  opacity: 0.6;
+}
+/* estrelas (lições com ⭐) e troféus (recordes) em amarelo, como conquista */
+.learn-stars .icon,
+.tut-stars .icon,
+.tut-star .icon,
+.tut-progress > .icon,
+.best .icon,
+.podium-title .icon {
+  color: var(--yellow);
 }
 .lives {
   font-size: 1.5rem;

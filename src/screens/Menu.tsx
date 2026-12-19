@@ -10,7 +10,7 @@ import { SettingsModal } from '../components/SettingsModal';
 import { ProfilePicker } from '../components/ProfilePicker';
 import { ProfileEditor } from '../components/ProfileEditor';
 import { useDialogLayer } from '../components/Dialog';
-import { Emoji } from '../components/a11y';
+import { Icon } from '../components/Icon';
 
 export function Menu({
   onPlay,
@@ -66,13 +66,13 @@ export function Menu({
         aria-label={me ? `Quem joga: ${me.name}. Trocar` : 'Quem joga? Escolher perfil'}
       >
         <span className={`profile-avatar ${me ? '' : 'guest'}`} style={me ? { background: me.color } : undefined}>
-          {me?.avatar ?? '👤'}
+          {me ? me.avatar : <Icon name="pessoa" />}
         </span>
         <span className="profile-chip-name">{me?.name ?? 'Quem joga?'}</span>
         <span aria-hidden="true">▾</span>
       </button>
       <button className="tool-btn" onClick={() => settings.show(true)} aria-label="Ajustes">
-        🔧
+        <Icon name="ajustes" />
       </button>
 
       <h1 className="logo">
@@ -81,14 +81,18 @@ export function Menu({
 
       <div className="modes">
         <button className="mode vox" onClick={() => onPlay('vox')}>
-          <span className="mode-icon" aria-hidden="true">🗣️</span>
+          <span className="mode-icon" aria-hidden="true">
+            <Icon name="classico" />
+          </span>
           <span className="mode-name">Clássico</span>
           <span className="mode-desc">3 peças</span>
           <Best value={getBest('vox')} />
         </button>
         {/* Modo Beat oculto até segunda revisão (o código do modo continua no motor). */}
         <button className="mode acao" onClick={() => onPlay('acao')}>
-          <span className="mode-icon" aria-hidden="true">⚡</span>
+          <span className="mode-icon" aria-hidden="true">
+            <Icon name="acao" />
+          </span>
           <span className="mode-name">Ação</span>
           <span className="mode-desc">
             15 peças
@@ -98,17 +102,19 @@ export function Menu({
           <Best value={getBest('acao')} />
         </button>
         <button className="mode passa" onClick={onPass}>
-          <span className="mode-icon" aria-hidden="true">👥</span>
+          <span className="mode-icon" aria-hidden="true">
+            <Icon name="grupo" />
+          </span>
           <span className="mode-name">Passa!</span>
           <span className="mode-desc">2 a 4 pessoas</span>
         </button>
       </div>
 
       <button className="learn-btn" onClick={onTutorial}>
-        <Emoji>🎓</Emoji> Aprender os movimentos
+        <Icon name="aprender" /> Aprender os movimentos
         {stars > 0 && (
           <span className="learn-stars">
-            <Emoji>⭐</Emoji>
+            <Icon name="estrela" filled />
             <span className="sr-only">, estrelas:</span> {stars} de {ALL_ACTIONS.length}
           </span>
         )}
@@ -154,7 +160,7 @@ function Best({ value }: { value: number }) {
   if (value <= 0) return null;
   return (
     <span className="mode-best">
-      <Emoji>🏆</Emoji>
+      <Icon name="trofeu" />
       <span className="sr-only">Recorde:</span> {value}
     </span>
   );
