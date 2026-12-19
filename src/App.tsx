@@ -5,18 +5,21 @@ import { SensorsScreen } from './screens/SensorsScreen';
 import { RecordScreen } from './screens/RecordScreen';
 import { TutorialScreen } from './screens/TutorialScreen';
 import { PassSetupScreen } from './screens/PassSetupScreen';
+import { WelcomeScreen } from './screens/WelcomeScreen';
 import { Mode, runner } from './engine/runner';
 import type { Action } from './engine/actions';
 import { groupById } from './engine/lessons';
+import { isFirstOpen, markWelcomed } from './engine/storage';
 import { BackResult, Layer, openLayer } from './back';
 
-type Screen = 'menu' | 'game' | 'sensors' | 'record' | 'tutorial' | 'passSetup';
+type Screen = 'welcome' | 'menu' | 'game' | 'sensors' | 'record' | 'tutorial' | 'passSetup';
 
 export function App() {
-  const [screen, setScreen] = useState<Screen>('menu');
-  /** Peça em que o Aprender abre (vinda do "Treinar" do fim de jogo). */
+  // primeira abertura: boas-vindas (lido antes de o menu gravar qualquer coisa)
+  const [screen, setScreen] = useState<Screen>(() => (isFirstOpen() ? 'welcome' : 'menu'));
+  /** Peça em que o Aprender abre (vinda do "Treinar" do fim de jogo, do minidesafio ou das boas-vindas). */
   const [learn, setLearn] = useState<Action>();
-  const current = useRef<Screen>('menu');
+  const current = useRef<Screen>(screen);
   /** Camada do botão Voltar: existe enquanto a tela não é o menu. */
   const layer = useRef<Layer | null>(null);
 
@@ -67,6 +70,17 @@ export function App() {
     go('tutorial');
   };
 
+  if (screen === 'welcome')
+    return (
+      <WelcomeScreen
+        onDone={() => {
+          // depois de escolher quem joga, a primeira lição (o Voltar dela leva ao menu)
+          markWelcomed();
+          setLearn('bop');
+          go('tutorial');
+        }}
+      />
+    );
   if (screen === 'game')
     return (
       <GameScreen

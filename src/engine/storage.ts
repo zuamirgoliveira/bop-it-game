@@ -44,3 +44,22 @@ export function setBest(mode: string, score: number) {
   if (p) return setProfileBest(p.id, mode, score);
   write('bopit.best', { ...read<Record<string, number>>('bopit.best', {}), [mode]: score });
 }
+
+/** Quem já passou pelas boas-vindas (ou já jogava antes delas). */
+const WELCOMED = 'bopit.welcomed';
+
+/**
+ * Primeira abertura do app: nada do jogo guardado ainda. Quem já jogava antes das
+ * boas-vindas tem alguma chave `bopit.*` (o menu grava a lista de perfis ao abrir) e
+ * não vê a tela. Leia antes de o menu aparecer.
+ */
+export function isFirstOpen(kv: Pick<Storage, 'length' | 'key'> | null = typeof localStorage === 'undefined' ? null : localStorage): boolean {
+  try {
+    if (!kv) return false;
+    for (let i = 0; i < kv.length; i++) if (kv.key(i)?.startsWith('bopit.')) return false;
+    return true;
+  } catch {
+    return false; // armazenamento indisponível: segue direto para o menu
+  }
+}
+export const markWelcomed = () => write(WELCOMED, true);

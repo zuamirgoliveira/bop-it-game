@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 2.7 em andamento, em 3 partes. Feitas: parte 1 (trilha em grupos, estrelas, "Próxima", instrução falada, lições de sensor com dica de segurança e troca por toque) e parte 2 (minidesafio no fim de cada grupo). Próximo: parte 3, a primeira abertura ("Quem vai jogar?" e a primeira lição, que ficou do 2.1).
+Item 2.7 feito (trilha do Aprender, minidesafio e boas-vindas na primeira abertura). Próximo: item 2.8 (volumes separados, som suave e velocidade da voz sintética, seção 7.10 da proposta).
 
 ## Itens
 
@@ -61,7 +61,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 2.4 | Escolher peças, modo um toque, sensores por toque, ordem fixa | feito |
 | 2.5 | Batida visível contínua e barra de prazo opcional | feito |
 | 2.6 | Mão animada no 1º pedido de cada peça; setas e progresso em todas | feito |
-| 2.7 | Aprender como trilha: grupos, estrelas, "Próxima", minidesafio, instrução falada | em andamento |
+| 2.7 | Aprender como trilha: grupos, estrelas, "Próxima", minidesafio, instrução falada | feito |
 | 2.8 | Volumes separados, som suave, velocidade da voz sintética | pendente |
 | 2.9 | Área dos adultos, calibração do atraso por toque, gravação em sequência, nomes falados | pendente |
 | 2.10 | Pré-permissão do microfone | pendente |
@@ -108,7 +108,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Recordes:** Clássico e Ação passam a ser do perfil ativo. Sem perfil, valem os recordes de antes (`bopit.best`), que **não** passam para o primeiro perfil criado: ninguém perde recorde na atualização, e o recorde de um não vira o de outro. O recorde do Passa! continua do grupo.
   - **Efeito para quem joga:** o Tempo extra do perfil passa a valer também no Clássico e no Ação. Um perfil com 🐢 Bastante ganha +2 batidas em todo comando (no começo, cerca de 3,5 s em vez de 2,1 s), o que ajuda criança pequena e idoso. Quem joga sem perfil não muda nada.
   - **Passa!:** "Quem mais joga?" mostra os perfis salvos fora da lista; um toque inclui. A lista começa pela escalação da última partida (`bopit.passRoster`) ou, na primeira vez, pelo perfil ativo e outros salvos. Jogador novo vira perfil quando a partida começa. Os jogadores antigos do Passa! (`bopit.players`) viram perfis na primeira abertura; a chave antiga fica intacta, então voltar para a versão da `main` não perde nada.
-  - **Ficou para depois:** o "Quem vai jogar?" na primeira abertura vai com a primeira lição (2.7). Editar e apagar perfis saem do seletor e vão para a Área dos adultos no 2.9.
+  - **Ficou para depois:** o "Quem vai jogar?" na primeira abertura vai com a primeira lição (feito no 2.7, parte 3). Editar e apagar perfis saem do seletor e vão para a Área dos adultos no 2.9.
   - `HoldButton` passou a engolir o clique de soltar o dedo depois de completar. Antes, esse clique caía no que surgia por baixo: no seletor, fechava o diálogo; no Sensores, apertaria um botão da tela nova. `useDialogLayer` (Dialog.tsx) virou o jeito padrão de abrir um diálogo com camada do Voltar.
 - Capturas: cenários `perfis` (criar, jogar com o chip no placar, editar, um toque não apaga, segurar apaga) e `passaPerfis` (Passa! com perfis salvos).
 - 2.2: os ajustes ficam em `Player.tune` (`src/engine/tuning.ts`; sem `tune` = Normal, e `tuningOf` corrige dado estragado): velocidade no começo (60–120), velocidade máxima (100–160), aceleração (não, devagar, normal), tocar antes da hora (é erro ou não conta) e brilho na peça pedida (sempre, só nas novas, nunca). O Tempo extra (`help`) faz parte da predefinição.
@@ -174,6 +174,13 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **No código:** `startDrill(grupo)` no runner e `snap.drill`. O início das partidas solo foi para `begin`, usado por `start` e `startDrill`; o Clássico e o Ação continuam começando do mesmo jeito. Os grupos, a trilha e as constantes do minidesafio foram para `src/engine/lessons.ts`, com testes. `endPractice` não desliga mais os sensores se a partida já começou: o Aprender fecha logo depois de abrir o minidesafio, e o Mexer o tablet perderia o sensor.
   - **Efeito para quem joga:** é a ponte entre o treino sem tempo e a partida. Tem o ritmo e a voz do jogo, mas é devagar, curto e só com as peças que a pessoa acabou de aprender. Quem erra ouve "Quase!" e tenta de novo na hora, sem placar de derrota.
 - Capturas: cenário `desafio`, deitado e em pé: do Puxa!, "Desafio" abre o Clássico em miniatura; 5 acertos dão "Desafio cumprido!" sem gravar recorde; "Continuar aprendendo" leva à Selfie!; no Tocar, só as 4 peças (em 2 colunas em pé); um erro mostra "Quase!"; "Tentar de novo" recomeça e "Sair do desafio" volta ao Canta!.
+- 2.7, parte 3: boas-vindas na primeira abertura (o fluxo 7.1 da proposta).
+  - **Quando:** só na primeira abertura, quando o aparelho não tem **nenhuma** chave `bopit.*` guardada (`isFirstOpen`). Quem já joga hoje tem pelo menos a lista de perfis, que o menu grava ao abrir, e vai direto ao menu, como sempre. A tela marca `bopit.welcomed` quando a pessoa escolhe.
+  - **Tela:** o logo, "Olá! Vamos aprender a jogar?" e "Quem vai jogar?", com "🙂 Criar um perfil" (abre o editor de perfil de sempre; ao salvar, o perfil fica ativo) e "Jogar sem perfil". Uma linha explica para que serve o perfil.
+  - **Depois:** os dois caminhos levam à primeira lição do Aprender, no Bate!. A trilha segue sozinha: Gira!, Puxa!, o desafio do Clássico e, ao vencer, "▶ Jogar Clássico". O "Voltar" da lição leva ao menu.
+  - **Fechar o app nas boas-vindas**, sem escolher, não grava nada: elas aparecem de novo na próxima abertura. O Voltar do Android ali fecha o app, como no menu.
+  - **Efeito para quem joga:** quem abre o jogo pela primeira vez (criança, idoso, quem nunca viu um Bop It!) é levado a aprender as 3 peças antes da primeira partida, em vez de cair numa partida que acaba no primeiro erro sem entender por quê. Quem já joga não percebe diferença.
+  - **Capturas:** com o armazenamento vazio, o app abriria nas boas-vindas em todo cenário. O script de capturas agora limpa o armazenamento e grava `bopit.welcomed` antes de cada cenário (`LIMPAR`). Cenário `boasVindas`, deitado e em pé: cria o perfil "Bia", cai na lição do Bate!, volta ao menu com a Bia ativa e sem entrada sobrando no histórico; sem perfil, também cai na lição; e quem já tinha recorde vai direto ao menu.
 
 ## Pendências que dependem do dono
 

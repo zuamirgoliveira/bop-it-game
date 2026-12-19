@@ -33,7 +33,7 @@ Pela rede local (`http://`), toque e áudio funcionam, mas **sensores, microfone
 
 ```
 src/
-  main.tsx, App.tsx        # entrada; App alterna as telas (menu, game, tutorial, record, sensors)
+  main.tsx, App.tsx        # entrada; App alterna as telas (welcome, menu, game, tutorial, record, sensors)
   back.ts                  # botão Voltar do Android: camadas (telas, diálogos) no histórico
   engine/                  # motor do jogo — TypeScript puro, fora do ciclo do React
     actions.ts             # catálogo de ações, ordem de liberação, saco embaralhado
@@ -70,6 +70,7 @@ src/
     GameScreen.tsx         # partida (HUD, comando, tabuleiro de peças, fim de jogo)
     TutorialScreen.tsx     # 🎓 Aprender: trilha de lições em grupos, ⭐ a cada 3 acertos, sem tempo nem erro
     RecordScreen.tsx       # grava a voz do jogador para cada comando
+    WelcomeScreen.tsx      # boas-vindas na primeira abertura: "Quem vai jogar?" e a primeira lição
     SensorsScreen.tsx      # diagnóstico ao vivo dos sensores + gravação de traços JSON
 docs/modo-jogo.md          # especificação dos 4 modos multijogador (ainda não implementados)
 docs/proposta-interface.md # estudo de UX, UI e acessibilidade e roteiro da reforma da interface
@@ -179,6 +180,7 @@ A gravação na tela [RecordScreen](src/screens/RecordScreen.tsx) captura **PCM 
 - `bopit.profiles` (perfis, cada um com `best` por modo solo, `tune`, os ajustes, `learned`, as peças que já acertou, e `stars`, as lições do Aprender com ⭐; sem `tune` = Normal) e `bopit.profile` (id do perfil ativo; vazio = sem perfil), em [players.ts](src/engine/players.ts);
 - `bopit.learned` e `bopit.stars`: peças que quem joga **sem perfil** já acertou e lições em que ganhou ⭐;
 - `bopit.best`: recordes de quem joga **sem perfil** (`vox`, `beat`, `acao`) e o recorde do grupo no Passa! (`passa`). `getBest`/`setBest` escolhem sozinhos entre o perfil ativo e esse registro;
+- `bopit.welcomed`: já passou pelas boas-vindas. A primeira abertura é quando não há **nenhuma** chave `bopit.*` (`isFirstOpen`, lido antes de o menu gravar a lista de perfis): quem já jogava não vê as boas-vindas;
 - `bopit.passRoster` (ids da última escalação do Passa!) e `bopit.passSet` (peças do Passa!);
 - `bopit.players`: jogadores do Passa! de antes dos perfis. Viram perfis na primeira leitura de `loadProfiles` e ficam intactos (voltar para uma versão antiga não perde nada).
 
@@ -247,7 +249,7 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
 
 ## Interface
 
-- **Fluxo das telas:** Menu → chip de perfil → "Quem vai jogar?" (escolher, criar, editar); Menu → (Clássico | Ação; Beat oculto) → GameScreen; Menu → Passa! → PassSetupScreen → GameScreen (passagem e pódio são sobreposições); Menu → 🎓 Aprender → 🏁 Desafio (na última lição de cada grupo) → GameScreen (minidesafio; no fim, de volta ao Aprender ou a uma partida); Menu → 🔧 modal → Gravar voz / Sensores (este só segurando 2 s, `HoldButton`). O fim de jogo leva ao Aprender já na peça que falhou ("Treinar").
+- **Fluxo das telas:** primeira abertura → WelcomeScreen ("Quem vai jogar?": criar um perfil ou jogar sem) → Aprender na primeira lição (Bate!); Menu → chip de perfil → "Quem vai jogar?" (escolher, criar, editar); Menu → (Clássico | Ação; Beat oculto) → GameScreen; Menu → Passa! → PassSetupScreen → GameScreen (passagem e pódio são sobreposições); Menu → 🎓 Aprender → 🏁 Desafio (na última lição de cada grupo) → GameScreen (minidesafio; no fim, de volta ao Aprender ou a uma partida); Menu → 🔧 modal → Gravar voz / Sensores (este só segurando 2 s, `HoldButton`). O fim de jogo leva ao Aprender já na peça que falhou ("Treinar").
 - **Aprender** ([TutorialScreen.tsx](src/screens/TutorialScreen.tsx)): trilha de 15 lições em 5 grupos (`LESSON_GROUPS`: Clássico, Tocar, Arrastar, Mexer o tablet, Voz), todas na tela, sem rolagem. Cada lição tem a instrução escrita e falada (🔊), a mão animada até a primeira tentativa, 3 acertos = ⭐ (guardada no perfil) e "Próxima ▶"; na última lição de um grupo com 2 peças ou mais, "🏁 Desafio" (o minidesafio). Nas lições de sensor, uma dica de segurança e, com perfil, "Não dá agora? Trocar por toque", que liga o "sem mexer o tablet" do perfil.
 - **Voltar do Android** ([back.ts](src/back.ts)): cada tela fora do menu e cada diálogo abre uma camada (`openLayer`). Na partida, o Voltar pausa (e, pausada, continua); nas outras telas, volta ao menu; num diálogo, fecha. Abra e feche camadas nos toques, nunca em efeitos (o StrictMode os repete).
 - A área de jogo usa `touch-action: none` e `user-select: none`, para arrastar uma peça não rolar a página.
@@ -272,7 +274,7 @@ Os PNGs são gerados no build e **não vão para o git** (`public/icon-*.png` es
   - **`Game`:** é avançado em passos de 25 ms por um auxiliar `run()` que **para no primeiro comando ou erro**. Sem isso, o auxiliar "engole" os comandos seguintes.
   - **Sorteio:** testado com o RNG determinístico `seeded()`.
 - **Detectores:** recebem sequências de vetores de gravidade sintéticos (`pitch(d)`, `roll(d)`).
-- **Testar a interface sem o tablet:** dá para tirar prints com o Chrome headless via CDP. Rode `vite preview`, abra o Chrome com `--remote-debugging-port` e use `Input.dispatchMouseEvent` para simular gestos. Use um `--user-data-dir` **novo** a cada rodada, porque o service worker de um perfil reaproveitado serve a versão antiga do app.
+- **Testar a interface sem o tablet:** dá para tirar prints com o Chrome headless via CDP. Rode `vite preview`, abra o Chrome com `--remote-debugging-port` e use `Input.dispatchMouseEvent` para simular gestos. Use um `--user-data-dir` **novo** a cada rodada, porque o service worker de um perfil reaproveitado serve a versão antiga do app. Com o armazenamento vazio, o app abre nas boas-vindas; para cair direto no menu, grave `bopit.welcomed` antes de carregar. O script [scripts/capturas.mjs](scripts/capturas.mjs) já faz tudo isso (`npm run capturas`).
 
 ## Deploy
 

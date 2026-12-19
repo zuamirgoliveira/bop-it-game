@@ -19,6 +19,8 @@ const URL_APP = `http://127.0.0.1:${PORTA_APP}/`;
 const DEITADO = [1005, 600];
 const EM_PE = [600, 1005];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Armazenamento limpo, mas já passado pelas boas-vindas (senão todo cenário abriria nelas).
+const LIMPAR = "localStorage.clear(); localStorage.setItem('bopit.welcomed', 'true')";
 
 // Seletores dos cenários: atualize aqui quando a interface mudar.
 const SEL = {
@@ -152,6 +154,43 @@ const CENARIOS = {
     const menu = await p.eval(`document.querySelector('.learn-stars').textContent`);
     if (!menu.includes('1 de 15')) throw new Error(`estrelas no menu: "${menu}"`);
     await p.shot(foto('aprender-menu'));
+  },
+  // primeira abertura: "Quem vai jogar?" e a primeira lição; quem já jogava não vê a tela
+  async boasVindas(p, foto) {
+    await p.eval('localStorage.clear()');
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector('.welcome')`, 3000);
+    await sleep(300);
+    await p.shot(foto('boas-vindas'));
+    await p.tapSel('texto=Criar um perfil');
+    await p.waitFor(`!!document.querySelector('.profile-editor')`, 2000);
+    await p.tapSel('.editor-name input');
+    await p.eval(`document.querySelector('.editor-name input').select()`);
+    await p.send('Input.insertText', { text: 'Bia' });
+    await p.tapSel('texto=Pronto');
+    await p.waitFor(`!!document.querySelector('.tut-chip.cmd-bop.on') && !document.querySelector('.profile-editor')`, 3000);
+    const salvo = await p.eval(`({ ativo: localStorage.getItem('bopit.profile'), visto: localStorage.getItem('bopit.welcomed'),
+      nome: JSON.parse(localStorage.getItem('bopit.profiles') || '[]')[0]?.name })`);
+    if (salvo.nome !== 'Bia' || !salvo.ativo || !salvo.visto) throw new Error(`perfil das boas-vindas: ${JSON.stringify(salvo)}`);
+    await sleep(500);
+    await p.shot(foto('boas-vindas-licao'));
+    await p.tapSel('texto=Voltar');
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`, 3000);
+    await sleep(300);
+    if (!(await p.eval(`document.querySelector(${JSON.stringify(SEL.perfil)}).textContent.includes('Bia')`)))
+      throw new Error('o perfil das boas-vindas não ficou ativo');
+    if (await p.eval('!!history.state?.bate')) throw new Error('entrada do Voltar sobrou no histórico');
+    // de novo, sem perfil; e quem já jogava (alguma chave bopit.*) vai direto ao menu
+    await p.eval('localStorage.clear()');
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector('.welcome')`, 3000);
+    await p.tapSel('texto=Jogar sem perfil');
+    await p.waitFor(`!!document.querySelector('.tut-chip.cmd-bop.on')`, 3000);
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`, 3000);
+    await p.eval(`localStorage.clear(); localStorage.setItem('bopit.best', '{"vox":7}')`);
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`, 3000);
   },
   // minidesafio no fim de cada grupo do Aprender: 5 seguidos a 60 BPM, sem recorde; erro = "Quase!"
   async desafio(p, foto) {
@@ -367,7 +406,7 @@ const CENARIOS = {
   },
   // perfis: escolher, criar (nome, bicho, tempo extra) e jogar com ele
   async perfis(p, foto) {
-    await p.eval('localStorage.clear()');
+    await p.eval(LIMPAR);
     await p.ir(URL_APP);
     await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`);
     await p.tapSel(SEL.perfil);
@@ -802,7 +841,7 @@ const ROTEIRO = [
   ['menu', DEITADO, ''], ['menu', EM_PE, '-em-pe'], ['recordes', DEITADO, ''], ['config', DEITADO, ''], ['gravar', DEITADO, ''],
   ['sensores', DEITADO, ''],
   ['aprender', DEITADO, ''], ['aprender', EM_PE, '-em-pe'], ['aprenderPerfil', DEITADO, ''],
-  ['desafio', DEITADO, ''], ['desafio', EM_PE, '-em-pe'],
+  ['desafio', DEITADO, ''], ['desafio', EM_PE, '-em-pe'], ['boasVindas', DEITADO, ''], ['boasVindas', EM_PE, '-em-pe'],
   ['classico', DEITADO, ''], ['erro', DEITADO, ''], ['pausa', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passa', EM_PE, '-em-pe'], ['passaJogo', DEITADO, ''],
   ['passaPodio', DEITADO, ''], ['teclado', DEITADO, ''], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
   ['ajustes', DEITADO, ''], ['vidas', DEITADO, ''], ['pecas', DEITADO, ''], ['pecas', EM_PE, '-em-pe'],
@@ -1039,7 +1078,7 @@ try {
     try {
       await p.tela(tam);
       await p.ir(URL_APP);
-      await p.eval('localStorage.clear()');
+      await p.eval(LIMPAR);
       await p.ir(URL_APP);
       await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`);
       await sleep(300);
