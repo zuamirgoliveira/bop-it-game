@@ -57,7 +57,7 @@ src/
     HoldButton.tsx         # botão "segure 2 s": protege o que é de adulto ou técnico
     ProfilePicker.tsx      # "Quem vai jogar?": escolher, criar e editar perfil
     ProfileEditor.tsx      # editor de perfil: nome, bicho, cor, como joga (predefinição); apagar segurando
-    TuneDialog.tsx         # ajustes finos: velocidade, aceleração, Tempo extra, toque antes da hora, brilho
+    TuneDialog.tsx         # ajustes finos: velocidade, aceleração, Tempo extra, toque antes da hora, brilho, erros
     TempoExtra.tsx         # escolha do Tempo extra (🐢 Bastante · 🐇 Um pouco · Nenhum) e selo ✓
     a11y.tsx               # semântica das peças (pieceA11y, GESTURE) e Emoji decorativo
   screens/
@@ -110,6 +110,7 @@ Máquina de estados `countin → playing → over`, sem dependência de navegado
 - `KIDS_CONFIG`: 85 BPM → +5 a cada 5 acertos → teto de 140; janela de 3 batidas; contagem inicial de 4 batidas; ações de sensor ganham +2 batidas, e Limpa!/Grita! +1.
 - `CLASSIC_CONFIG` (Clássico): igual, mas **depois do teto** a janela encolhe 0,1 batida a cada 5 acertos, até 2,5 (`minWindowBeats`/`windowStep`). O modo Ação mantém a janela fixa.
 - **Ação recém-liberada:** os primeiros `NEW_ACTION_REQUESTS` (3) pedidos dela ganham +`NEW_ACTION_EXTRA_BEATS` (2) batidas de prazo.
+- **Depois de um erro**, o `Game` fica `over`, mas pode seguir com `handoff()` + `resume(t)` (Passa!, vidas, sem fim). `slowDown()` volta um degrau de velocidade, sem ficar abaixo da do começo.
 - Toque numa ação **fora do conjunto em jogo** é ignorado (não é erro).
 
 **Escolha do próximo comando** (`Game.pickAction`):
@@ -129,6 +130,7 @@ Singleton exportado como `runner`. Responsabilidades:
 - **Pausa** (`pause` / `continuePlay`): status `paused`, por cima da partida ou da passagem do Passa!. Reaproveita `handoff`/`resume`: a música para na hora, o comando em aberto é descartado e a volta tem contagem de 4 no mesmo BPM. Pausa sozinha quando o app vai para segundo plano (`visibilitychange`) ou sai da tela cheia.
 - **Tela cheia e orientação** (`immersive`, `lockOrientation`): a partida trava a tela na orientação em que o tablet estava; no fim ou ao sair, ela volta a girar.
 - **Treino** (`practice` / `stopPractice` / `endPractice`): usa os mesmos detectores na tela Aprender, sem `Game`.
+- **Erro que não encerra** (ajuste "Quando errar": 3 vidas ou sem fim, só nos modos solo): `loseLife` põe o status `oops` (a peça certa aparece, a música para, `slowDown`) e, depois de `FAIL_REVEAL_MS` + `OOPS_MS`, retoma com contagem. `snap.lives` alimenta os corações do placar; no sem fim (`snap.endless`) não há recorde, e 3 estouros de tempo seguidos (`IDLE_PAUSE_MISSES`) pausam a partida.
 - **Ajustes de quem joga** ([tuning.ts](src/engine/tuning.ts)): nos modos solo, `start` monta o `Game` com `applyTuning(config do modo, tuningOf(perfil ativo))` (velocidade no começo e máxima; aceleração "devagar" dobra `hitsPerStep`, "não acelera" põe o teto no começo; a janela do Clássico só encolhe com aceleração normal). `applyTurn` aplica as ajudas de quem está com o tablet: Tempo extra, toque antes da hora e brilho (`snap.glow`: a peça pedida acende sempre, só nos `NEW_ACTION_REQUESTS` primeiros pedidos dela, ou nunca). No Passa!, a velocidade é a do grupo; as ajudas mudam a cada vez.
 
 ### Áudio ([audio.ts](src/engine/audio.ts))

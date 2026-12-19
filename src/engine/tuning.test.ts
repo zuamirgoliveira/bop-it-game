@@ -19,7 +19,7 @@ describe('ajustes do perfil', () => {
   it('sem ajustes, ou com dados estragados, vale o Normal', () => {
     expect(tuningOf(null)).toEqual(NORMAL_TUNING);
     expect(tuningOf({})).toEqual(NORMAL_TUNING);
-    const junk = { tune: { startBpm: 'rápido', maxBpm: NaN, accel: 'turbo', earlyOk: 1, glow: null } } as never;
+    const junk = { tune: { startBpm: 'rápido', maxBpm: NaN, accel: 'turbo', earlyOk: 1, glow: null, errors: 9 } } as never;
     expect(tuningOf(junk)).toEqual(NORMAL_TUNING);
     // fora da faixa: fica no limite
     expect(tuningOf({ tune: { startBpm: 10, maxBpm: 999 } })).toMatchObject({ startBpm: 60, maxBpm: 160 });
@@ -42,6 +42,7 @@ describe('ajustes do perfil', () => {
     expect(tuningSummary({ ...presetValues('desafio'), tune: { ...PRESETS.desafio.tune, accel: 'nao' } })).toBe(
       'Desafio, mas não acelera',
     );
+    expect(tuningSummary({ help: 'nenhuma', tune: { errors: 'sem-fim' } })).toBe('Normal, mas sem fim');
   });
 
   it('Começando: começa a 70, acelera a cada 10 acertos até 110 e a janela não encolhe', () => {
@@ -76,6 +77,45 @@ describe('ajustes do perfil', () => {
     }
     expect(g.bpm).toBe(85);
     expect(g.windowBeats).toBe(3);
+  });
+});
+
+describe('erro que não encerra (vidas, sem fim)', () => {
+  it('Começando tem 3 vidas; Normal e Desafio acabam no 1º erro', () => {
+    expect(PRESETS.comecando.tune.errors).toBe('vidas');
+    expect(PRESETS.normal.tune.errors).toBe('acaba');
+    expect(PRESETS.desafio.tune.errors).toBe('acaba');
+  });
+
+  it('depois do erro, a velocidade volta um degrau, nunca abaixo da do começo', () => {
+    const g = new Game({ ...KIDS_CONFIG, startBpm: 85 }, () => 0);
+    g.start(0);
+    expect(g.slowDown()).toBe(false); // já no começo
+    let t = 0;
+    for (let i = 0; i < 10; i++) {
+      const c = nextCommand(g, t);
+      t = c.time + 0.2;
+      g.input(c.action, t);
+    }
+    expect(g.bpm).toBe(95);
+    expect(g.slowDown()).toBe(true);
+    expect(g.bpm).toBe(90);
+  });
+
+  it('o jogo segue depois do erro: handoff, contagem de novo e o placar mantido', () => {
+    const g = new Game(KIDS_CONFIG, () => 0);
+    g.start(0);
+    const c = nextCommand(g, 0);
+    g.input(c.action, c.time + 0.2);
+    const c2 = nextCommand(g, c.time + 0.2);
+    expect(g.input('bop', c2.time + 0.2)[0]).toMatchObject({ type: 'fail', reason: 'wrong' });
+    g.handoff();
+    g.resume(c2.time + 2);
+    const ev = run(g, c2.time + 2, c2.time + 8);
+    expect(ev.filter((e) => e.type === 'beat' && e.countin)).toHaveLength(4);
+    const c3 = ev.find((e) => e.type === 'command') as Extract<GameEvent, { type: 'command' }>;
+    expect(g.input(c3.action, c3.time + 0.2)[0]).toMatchObject({ type: 'hit' });
+    expect(g.score).toBe(2);
   });
 });
 

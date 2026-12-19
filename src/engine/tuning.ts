@@ -11,6 +11,11 @@ import { HELP, type Help, type Player } from './players';
 export type Accel = 'nao' | 'devagar' | 'normal';
 /** Brilho na peça pedida: sempre, só nos primeiros pedidos de cada peça na partida, ou nunca. */
 export type Glow = 'sempre' | 'novas' | 'nunca';
+/** Quando errar: a partida acaba, há 3 vidas, ou não acaba nunca (modo Tranquilo). */
+export type Errors = 'acaba' | 'vidas' | 'sem-fim';
+
+/** Vidas do ajuste "3 vidas". */
+export const LIVES = 3;
 
 export interface Tuning {
   /** Velocidade no começo da partida (BPM). */
@@ -21,6 +26,7 @@ export interface Tuning {
   /** Toque antes de ouvir o comando: não conta (true) ou é erro (false). */
   earlyOk: boolean;
   glow: Glow;
+  errors: Errors;
 }
 
 export const START_BPM_RANGE: [number, number] = [60, 120];
@@ -28,24 +34,32 @@ export const MAX_BPM_RANGE: [number, number] = [100, 160];
 export const BPM_STEP = 5;
 const ACCELS: Accel[] = ['nao', 'devagar', 'normal'];
 const GLOWS: Glow[] = ['sempre', 'novas', 'nunca'];
+const ERRORS: Errors[] = ['acaba', 'vidas', 'sem-fim'];
 
 /** O jogo como sempre foi. */
-export const NORMAL_TUNING: Tuning = { startBpm: 85, maxBpm: 140, accel: 'normal', earlyOk: false, glow: 'sempre' };
+export const NORMAL_TUNING: Tuning = {
+  startBpm: 85,
+  maxBpm: 140,
+  accel: 'normal',
+  earlyOk: false,
+  glow: 'sempre',
+  errors: 'acaba',
+};
 
 export type PresetId = 'comecando' | 'normal' | 'desafio';
 export const PRESET_ORDER: PresetId[] = ['comecando', 'normal', 'desafio'];
 
 /**
  * Predefinições. Ícones sem 🐢🐇 (são do Tempo extra) e sem ⚡ (é do modo Ação).
- * Vidas e escolha de peças entram nelas nos itens 2.3 e 2.4.
+ * A escolha de peças entra nelas no item 2.4.
  */
 export const PRESETS: Record<PresetId, { label: string; icon: string; desc: string; help: Help; tune: Tuning }> = {
   comecando: {
     label: 'Começando',
     icon: '🌱',
-    desc: 'Mais devagar e com mais tempo. Tocar antes da hora não conta.',
+    desc: 'Mais devagar, com mais tempo e 3 vidas. Tocar antes da hora não conta.',
     help: 'muita',
-    tune: { startBpm: 70, maxBpm: 110, accel: 'devagar', earlyOk: true, glow: 'sempre' },
+    tune: { startBpm: 70, maxBpm: 110, accel: 'devagar', earlyOk: true, glow: 'sempre', errors: 'vidas' },
   },
   normal: { label: 'Normal', icon: '🙂', desc: 'O jogo de sempre.', help: 'nenhuma', tune: NORMAL_TUNING },
   desafio: {
@@ -53,7 +67,7 @@ export const PRESETS: Record<PresetId, { label: string; icon: string; desc: stri
     icon: '🔥',
     desc: 'Começa rápido, vai mais longe e a peça pedida não brilha.',
     help: 'nenhuma',
-    tune: { startBpm: 100, maxBpm: 160, accel: 'normal', earlyOk: false, glow: 'nunca' },
+    tune: { startBpm: 100, maxBpm: 160, accel: 'normal', earlyOk: false, glow: 'nunca', errors: 'acaba' },
   },
 };
 
@@ -71,6 +85,7 @@ export function tuningOf(p?: Pick<Player, 'tune'> | null): Tuning {
     accel: oneOf(s.accel, ACCELS, n.accel),
     earlyOk: typeof s.earlyOk === 'boolean' ? s.earlyOk : n.earlyOk,
     glow: oneOf(s.glow, GLOWS, n.glow),
+    errors: oneOf(s.errors, ERRORS, n.errors),
   };
 }
 
@@ -112,6 +127,7 @@ export const responseSeconds = (bpm: number, help: Help) =>
 
 const ACCEL_TEXT: Record<Accel, string> = { nao: 'não acelera', devagar: 'acelera devagar', normal: 'acelera normal' };
 const GLOW_TEXT: Record<Glow, string> = { sempre: 'brilho sempre', novas: 'brilho só nas novas', nunca: 'sem brilho' };
+const ERRORS_TEXT: Record<Errors, string> = { acaba: 'acaba no 1º erro', vidas: `${LIVES} vidas`, 'sem-fim': 'sem fim' };
 
 /**
  * Resumo do "Personalizado": a predefinição mais parecida e o que muda nela, por exemplo
@@ -129,6 +145,7 @@ export function tuningSummary(p: Pick<Player, 'help' | 'tune'>): string {
       p.help !== help && (extra ? `+${extra} ${extra === 1 ? 'batida' : 'batidas'}` : 'sem tempo extra'),
       t.earlyOk !== b.earlyOk && (t.earlyOk ? 'tocar antes não conta' : 'tocar antes é erro'),
       t.glow !== b.glow && GLOW_TEXT[t.glow],
+      t.errors !== b.errors && ERRORS_TEXT[t.errors],
     ].filter((x): x is string => !!x);
   };
   const near = PRESET_ORDER.map((id) => ({ id, d: diffs(id) })).reduce((a, b) => (b.d.length < a.d.length ? b : a));

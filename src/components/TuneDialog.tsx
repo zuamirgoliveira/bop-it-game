@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { HELP, HELP_ORDER, Help } from '../engine/players';
-import { Accel, BPM_STEP, Glow, MAX_BPM_RANGE, START_BPM_RANGE, Tuning, responseSeconds } from '../engine/tuning';
+import {
+  Accel, BPM_STEP, Errors, Glow, LIVES, MAX_BPM_RANGE, START_BPM_RANGE, Tuning, responseSeconds,
+} from '../engine/tuning';
 import { Dialog } from './Dialog';
 import { Check } from './TempoExtra';
 import { Emoji } from './a11y';
@@ -20,6 +22,12 @@ const GLOW_OPTS: Opt<Glow>[] = [
   { value: 'nunca', label: 'Nunca' },
 ];
 const HELP_OPTS: Opt<Help>[] = HELP_ORDER.map((h) => ({ value: h, label: HELP[h].label, icon: HELP[h].icon }));
+/** "Sem fim" é o modo Tranquilo: errar nunca encerra (e não conta recorde). */
+const ERRORS_OPTS: Opt<Errors>[] = [
+  { value: 'acaba', label: 'Acaba' },
+  { value: 'vidas', label: `${LIVES} vidas`, icon: '❤️' },
+  { value: 'sem-fim', label: 'Sem fim' },
+];
 
 const secs = (s: number) => s.toFixed(1).replace('.', ',');
 
@@ -52,42 +60,50 @@ export function TuneDialog({
         <Emoji>⚙️</Emoji> Como {name} joga
       </h2>
 
-      <div className="tune-rows">
-        <Stepper
-          id="tune-start"
-          label="Velocidade no começo"
-          value={t.startBpm}
-          range={START_BPM_RANGE}
-          // o máximo nunca fica abaixo do começo
-          onChange={(v) => set({ startBpm: v, maxBpm: Math.max(t.maxBpm, v) })}
-        />
-        <Choice id="tune-accel" label="Fica mais rápido" value={t.accel} options={ACCEL_OPTS} onChange={(accel) => set({ accel })} />
-        {!fixed && (
+      <div className="tune-cols">
+        <section className="tune-col" aria-labelledby="tune-speed">
+          <h3 id="tune-speed">Velocidade</h3>
           <Stepper
-            id="tune-max"
-            label="Velocidade máxima"
-            value={t.maxBpm}
-            range={[Math.max(MAX_BPM_RANGE[0], t.startBpm), MAX_BPM_RANGE[1]]}
-            onChange={(v) => set({ maxBpm: v })}
+            id="tune-start"
+            label="Velocidade no começo"
+            value={t.startBpm}
+            range={START_BPM_RANGE}
+            // o máximo nunca fica abaixo do começo
+            onChange={(v) => set({ startBpm: v, maxBpm: Math.max(t.maxBpm, v) })}
           />
-        )}
-        <p className="tune-time" aria-live="polite">
-          Para responder: <strong>{secs(responseSeconds(t.startBpm, h))} s</strong> no começo
+          <Choice id="tune-accel" label="Fica mais rápido" value={t.accel} options={ACCEL_OPTS} onChange={(accel) => set({ accel })} />
           {!fixed && (
-            <>
-              {' '}· <strong>{secs(responseSeconds(Math.max(t.startBpm, t.maxBpm), h))} s</strong> no máximo
-            </>
+            <Stepper
+              id="tune-max"
+              label="Velocidade máxima"
+              value={t.maxBpm}
+              range={[Math.max(MAX_BPM_RANGE[0], t.startBpm), MAX_BPM_RANGE[1]]}
+              onChange={(v) => set({ maxBpm: v })}
+            />
           )}
-        </p>
-        <Choice id="tune-help" label="Tempo extra" value={h} options={HELP_OPTS} onChange={setH} />
-        <Choice
-          id="tune-early"
-          label="Tocar antes da hora"
-          value={t.earlyOk ? 'ignora' : 'erro'}
-          options={EARLY_OPTS}
-          onChange={(v) => set({ earlyOk: v === 'ignora' })}
-        />
-        <Choice id="tune-glow" label="Peça pedida brilha" value={t.glow} options={GLOW_OPTS} onChange={(glow) => set({ glow })} />
+          <p className="tune-time" aria-live="polite">
+            Para responder: <strong>{secs(responseSeconds(t.startBpm, h))} s</strong> no começo
+            {!fixed && (
+              <>
+                {' '}· <strong>{secs(responseSeconds(Math.max(t.startBpm, t.maxBpm), h))} s</strong> no máximo
+              </>
+            )}
+          </p>
+        </section>
+
+        <section className="tune-col" aria-labelledby="tune-helps">
+          <h3 id="tune-helps">Ajudas</h3>
+          <Choice id="tune-help" label="Tempo extra" value={h} options={HELP_OPTS} onChange={setH} />
+          <Choice
+            id="tune-early"
+            label="Tocar antes da hora"
+            value={t.earlyOk ? 'ignora' : 'erro'}
+            options={EARLY_OPTS}
+            onChange={(v) => set({ earlyOk: v === 'ignora' })}
+          />
+          <Choice id="tune-glow" label="Peça pedida brilha" value={t.glow} options={GLOW_OPTS} onChange={(glow) => set({ glow })} />
+          <Choice id="tune-errors" label="Quando errar" value={t.errors} options={ERRORS_OPTS} onChange={(errors) => set({ errors })} />
+        </section>
       </div>
 
       <div className="editor-foot">

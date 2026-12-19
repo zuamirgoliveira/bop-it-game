@@ -86,7 +86,9 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
   const hitOn = s.status === 'playing' && s.lastHit !== null;
   const hitCls = `hit-${s.hitId % 2}`;
   // erro: antes do cartão, a peça certa pulsa ("Era esta!") e a tocada ganha um ✕
-  const failing = s.status === 'over' || s.status === 'passing' ? s.fail : null;
+  // (com vidas ou sem fim, `oops`: a partida segue depois da contagem)
+  const failing = s.status === 'over' || s.status === 'passing' || s.status === 'oops' ? s.fail : null;
+  const oops = s.status === 'oops' ? s.fail : null;
   const revealed = useAfter(failing, FAIL_REVEAL_MS);
   // Passa!: durante a revelação, o chip mostra quem errou (o snapshot já aponta o próximo)
   const turnId = failing && !revealed && s.pass?.loser ? s.pass.loser : s.pass?.current;
@@ -114,6 +116,7 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
             <Emoji>{chip.avatar}</Emoji> {chip.name}
           </div>
         ) : null}
+        {s.lives && <Lives {...s.lives} />}
         <div className={`score ${hitOn ? `bump-${s.hitId % 2}` : ''}`}>
           <span className="sr-only">Pontos: </span>
           {s.score}
@@ -141,6 +144,11 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
             {cmd.word} {cmd.hint ? (sensorOk ? cmd.hint : 'Toque no cartão!') : ''}
           </span>
         )}
+        {oops && (
+          <span key={`o${s.commandId}`}>
+            Ops! <FailLine fail={oops} /> {s.lives ? `Vidas: ${s.lives.left}.` : ''}
+          </span>
+        )}
       </div>
       <div className="sr-only" aria-live="polite">
         {s.status === 'playing' && s.score > 0 && s.score % 5 === 0 && <span key={s.score}>{s.score} pontos. </span>}
@@ -150,6 +158,15 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
 
       <div className="callout" aria-hidden="true">
         {/* contagem de entrada: um número por batida, no instante em que ela é ouvida */}
+        {/* errou sem encerrar: o que aconteceu e quantas vidas restam, até a contagem */}
+        {oops && (
+          <span className="oops" key={`o${s.commandId}`}>
+            <span className="oops-line">
+              Ops! <FailLine fail={oops} />
+            </span>
+            <span className="oops-more">{s.lives ? <Hearts {...s.lives} /> : 'Vamos de novo!'}</span>
+          </span>
+        )}
         {s.status === 'countin' &&
           (s.count > 0 ? (
             <span className="count" key={`n${s.count}`}>
@@ -346,6 +363,28 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
 }
 
 const byId = (pass: PassView, id: string): Player => pass.players.find((p) => p.id === id)!;
+
+/** Corações: cheios para as vidas que restam, vazios para as perdidas. */
+function Hearts({ left, max }: { left: number; max: number }) {
+  return (
+    <span className="hearts" aria-hidden="true">
+      {'❤️'.repeat(left)}
+      {'🤍'.repeat(Math.max(0, max - left))}
+    </span>
+  );
+}
+
+/** Vidas no placar (ajuste "3 vidas"). */
+function Lives({ left, max }: { left: number; max: number }) {
+  return (
+    <div className="lives">
+      <span className="sr-only">
+        Vidas: {left} de {max}
+      </span>
+      <Hearts left={left} max={max} />
+    </div>
+  );
+}
 
 /**
  * Encaixe de uma peça ainda bloqueada (Ação): vazio, com cadeado, sem disputar atenção.

@@ -423,6 +423,57 @@ const CENARIOS = {
     await sleep(200);
     await p.shot(foto('ajustes-finos-em-pe'));
   },
+  // 3 vidas: o erro mostra a peça certa e a partida segue com contagem; sem fim: pausa se ninguém joga
+  async vidas(p, foto) {
+    const vidas = () => p.eval(`document.querySelector('.lives .sr-only')?.textContent`);
+    await p.eval(`localStorage.setItem('bopit.profiles', JSON.stringify([
+      { id: 'ana', name: 'Ana', avatar: '🐼', color: '#e71d36', help: 'muita', best: { vox: 5 },
+        tune: { startBpm: 70, maxBpm: 110, accel: 'devagar', earlyOk: true, glow: 'sempre', errors: 'vidas' } },
+      { id: 'leo', name: 'Léo', avatar: '🦊', color: '#3a86ff', help: 'nenhuma', best: { vox: 9 },
+        tune: { startBpm: 120, accel: 'nao', errors: 'sem-fim' } }]));
+      localStorage.setItem('bopit.profile', 'ana')`);
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`);
+    await p.tapSel(SEL.classico);
+    await proximoComando(p);
+    if ((await vidas()) !== 'Vidas: 3 de 3') throw new Error(`vidas no começo: ${await vidas()}`);
+    await errar(p);
+    await p.waitFor(`!!document.querySelector('.oops')`, 3000);
+    await sleep(300);
+    await p.shot(foto('vidas-ops'));
+    if ((await vidas()) !== 'Vidas: 2 de 3') throw new Error(`depois de 1 erro: ${await vidas()}`);
+    // a partida segue: contagem e comando novo, sem cartão de fim
+    await p.waitFor(`!!document.querySelector('.callout .count')`, 5000);
+    await proximoComando(p);
+    await jogar(p);
+    await sleep(250);
+    await p.shot(foto('vidas-partida'));
+    for (let i = 0; i < 2; i++) {
+      await proximoComando(p).catch(() => {});
+      await errar(p);
+      await sleep(400);
+    }
+    await p.waitFor(`!!document.querySelector('.end-card')`, 8000);
+    await sleep(300);
+    await p.shot(foto('vidas-fim'));
+    if ((await vidas()) !== 'Vidas: 0 de 3') throw new Error(`no fim: ${await vidas()}`);
+    // sem fim (Léo): o tempo estoura 3 vezes seguidas e a partida pausa sozinha
+    await p.eval(`localStorage.setItem('bopit.profile', 'leo')`);
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`);
+    await p.tapSel(SEL.classico);
+    await p.waitFor(`!!document.querySelector('.oops')`, 10000);
+    await sleep(300);
+    await p.shot(foto('semfim-ops'));
+    if (await p.eval(`!!document.querySelector('.lives') || document.querySelector('.best').textContent.trim() !== ''`))
+      throw new Error('sem fim não deve mostrar vidas nem recorde');
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.pausado)})`, 30000);
+    if (await p.eval(`!!document.querySelector('.end-card')`)) throw new Error('sem fim terminou a partida');
+    await sleep(300);
+    await p.shot(foto('semfim-pausa'));
+    await p.tapSel(SEL.continuar);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.comando)})`, 8000);
+  },
   // leitor de tela e teclado: papel, nome e gesto das peças, região viva do comando,
   // Enter faz o gesto inteiro, foco preso nos diálogos
   async teclado(p, foto) {
@@ -484,7 +535,7 @@ const ROTEIRO = [
   ['aprender', DEITADO, ''],
   ['classico', DEITADO, ''], ['erro', DEITADO, ''], ['pausa', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passa', EM_PE, '-em-pe'], ['passaJogo', DEITADO, ''],
   ['passaPodio', DEITADO, ''], ['teclado', DEITADO, ''], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
-  ['ajustes', DEITADO, ''],
+  ['ajustes', DEITADO, ''], ['vidas', DEITADO, ''],
 ];
 
 // Cenários lentos: só rodam quando pedidos pelo nome (ex.: node scripts/capturas.mjs acaoLonga).

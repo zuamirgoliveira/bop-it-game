@@ -173,6 +173,16 @@ export class Game {
     this.turnExtra = beats;
   }
 
+  /**
+   * Dificuldade elástica: depois de um erro que não encerra a partida (vidas, sem fim),
+   * a velocidade volta um degrau, sem ficar abaixo da do começo. Diz se baixou.
+   */
+  slowDown() {
+    if (this.bpm <= this.cfg.startBpm) return false;
+    this.bpm = Math.max(this.cfg.startBpm, this.bpm - this.cfg.bpmStep);
+    return true;
+  }
+
   /** Toque antes de ouvir o comando: com `true`, não conta (nem acerto, nem erro). */
   setIgnoreEarly(on: boolean) {
     this.ignoreEarly = on;

@@ -8,7 +8,7 @@ import { AudioEngine } from './audio';
 import {
   ACTION_CONFIG, CLASSIC_CONFIG, FailReason, Game, GameConfig, GameEvent, KIDS_CONFIG, NEW_ACTION_REQUESTS,
 } from './game';
-import { Glow, applyTuning, tuningOf } from './tuning';
+import { Errors, Glow, LIVES, applyTuning, tuningOf } from './tuning';
 import { getBest, setBest, getSettings } from './storage';
 
 export type Mode = 'vox' | 'beat' | 'acao' | 'passa';
@@ -26,6 +26,10 @@ export const READY_DELAY_MS = 800;
 export const FAIL_REVEAL_MS = 1200;
 /** Depois da revelação do erro, tempo para ver quem saiu antes de liberar o "Pronto!". */
 const OUT_DELAY_MS = 1500;
+/** Erro que não encerra (vidas, sem fim): depois da revelação, o "Ops!" fica mais isto antes da contagem. */
+export const OOPS_MS = 800;
+/** Sem fim: depois de tantos erros por tempo seguidos (ninguém jogando), a partida pausa sozinha. */
+export const IDLE_PAUSE_MISSES = 3;
 
 export interface PassView {
   players: Player[];
@@ -48,8 +52,11 @@ export interface PassView {
 }
 
 export interface Snapshot {
-  /** `paused`: pausa pedida (botão, Voltar, app em segundo plano), por cima da partida ou da passagem. */
-  status: 'idle' | 'countin' | 'playing' | 'passing' | 'paused' | 'over';
+  /**
+   * `paused`: pausa pedida (botão, Voltar, app em segundo plano), por cima da partida ou da passagem.
+   * `oops`: errou, mas a partida segue (vidas, sem fim): mostra a peça certa e volta com contagem.
+   */
+  status: 'idle' | 'countin' | 'playing' | 'passing' | 'paused' | 'oops' | 'over';
   mode: Mode;
   /** Peças em jogo: no Passa! é o conjunto escolhido; nos outros, o próprio modo. */
   pieceSet: PieceSet;
@@ -75,6 +82,10 @@ export interface Snapshot {
   commandId: number;
   /** A peça do comando atual brilha? (ajuste "Peça pedida brilha" de quem joga) */
   glow: boolean;
+  /** Vidas (ajuste "3 vidas"); null quando um erro encerra ou não há fim. */
+  lives: { left: number; max: number } | null;
+  /** Partida sem fim (modo Tranquilo): erro não encerra e não há recorde. */
+  endless: boolean;
   lastHit: Action | null;
   hitId: number;
   fail: { reason: FailReason; expected?: Action; got?: Action } | null;
@@ -106,7 +117,7 @@ export class Runner {
   snap: Snapshot = {
     status: 'idle', mode: 'vox', pieceSet: 'vox', pass: null, score: 0, bpm: KIDS_CONFIG.startBpm,
     count: 0, level: 1, speedupId: 0, command: null, pool: CLASSIC_POOL, nextPiece: null, unlocked: null, unlockId: 0,
-    commandId: 0, glow: true,
+    commandId: 0, glow: true, lives: null, endless: false,
     lastHit: null, hitId: 0, fail: null, best: 0, newRecord: false,
     motionProgress: 0, motionAvailable: false, micAvailable: false,
   };
@@ -122,6 +133,12 @@ export class Runner {
   private glowMode: Glow = 'sempre';
   /** Quantas vezes cada ação já foi pedida na partida (brilho "só nas novas"). */
   private asked = new Map<Action, number>();
+  /** Quando errar (modos solo; o Passa! tem regra própria). */
+  private errors: Errors = 'acaba';
+  private livesLeft = 0;
+  /** Erros por tempo seguidos, sem acerto no meio (sem fim: pausa se ninguém joga). */
+  private idleMisses = 0;
+  private oopsTimer: number | undefined;
 
   constructor() {
     if (typeof document === 'undefined') return;
@@ -166,22 +183,29 @@ export class Runner {
     this.lockOrientation();
 
     this.stopTimer();
+    this.clearOops();
     // modo Ação: ordem de liberação nova a cada partida (fáceis primeiro)
     const order = createUnlockOrder();
     this.order = mode === 'acao' ? order : null;
-    // "Como <nome> joga": velocidade e aceleração do perfil ativo (sem perfil, o Normal)
+    // "Como <nome> joga": velocidade, aceleração e erros do perfil ativo (sem perfil, o Normal)
     const me = activeProfile();
+    const tune = tuningOf(me);
     const base = mode === 'acao' ? { ...ACTION_CONFIG, pool: (score: number) => actionModePool(score, order) } : CLASSIC_CONFIG;
-    this.game = new Game(applyTuning(base, tuningOf(me)));
+    this.game = new Game(applyTuning(base, tune));
     this.applyTurn(me);
     this.asked.clear();
+    this.errors = tune.errors;
+    this.livesLeft = tune.errors === 'vidas' ? LIVES : 0;
+    this.idleMisses = 0;
     this.game.start(this.audio!.now + 0.15);
     this.visual = [];
     this.session = null;
+    const endless = tune.errors === 'sem-fim';
     this.set({
       status: 'countin', mode, pieceSet: mode === 'acao' ? 'acao' : 'vox', pass: null, score: 0, bpm: this.game.bpm,
       count: 0, level: 1, command: null, ...this.pieces(),
-      lastHit: null, fail: null, best: getBest(mode), newRecord: false,
+      lastHit: null, fail: null, best: endless ? 0 : getBest(mode), newRecord: false,
+      lives: this.livesLeft ? { left: this.livesLeft, max: LIVES } : null, endless,
     });
     this.enableSensors(mode === 'acao');
     this.timer = window.setInterval(this.tick, TICK_MS);
@@ -250,12 +274,14 @@ export class Runner {
     this.requestWakeLock();
     this.lockOrientation();
     this.stopTimer();
+    this.clearOops();
+    this.errors = 'acaba'; // no Passa!, quem erra sai (ou perde a rodada)
     this.lastPass = { players, set };
     this.session = new PassSession(players);
     this.newPassGame(set);
     this.set({
       status: 'passing', mode: 'passa', pieceSet: set, score: 0, bpm: this.game!.bpm, count: 0, level: 1, command: null,
-      ...this.pieces(), lastHit: null, fail: null, best: getBest('passa'), newRecord: false,
+      ...this.pieces(), lastHit: null, fail: null, best: getBest('passa'), newRecord: false, lives: null, endless: false,
       pass: this.passView({ reason: 'start', readyAt: 0 }),
     });
     this.enableSensors(set === 'acao');
@@ -291,6 +317,13 @@ export class Runner {
       this.set({ status: 'paused' });
       return;
     }
+    if (st === 'oops') {
+      // o jogo já está parado esperando a contagem: só não volta sozinho
+      this.clearOops();
+      this.pausedFrom = 'play';
+      this.set({ status: 'paused', command: null, count: 0, fail: null });
+      return;
+    }
     if (st !== 'playing' && st !== 'countin') return;
     this.pausedFrom = 'play';
     this.game.handoff(); // para a música já; o comando em aberto é descartado
@@ -312,6 +345,7 @@ export class Runner {
       this.set({ status: 'passing', pass: this.snap.pass && { ...this.snap.pass, readyAt: this.readyIn(READY_DELAY_MS) } });
       return;
     }
+    this.idleMisses = 0;
     g.resume(this.audio.now + 0.15);
     this.visual = [];
     this.set({ status: 'countin', command: null, count: 0, lastHit: null, ...this.pieces() });
@@ -319,6 +353,7 @@ export class Runner {
 
   stop() {
     this.stopTimer();
+    this.clearOops();
     this.motion.disable();
     this.mic.disarm();
     this.wakeLock?.release().catch(() => {});
@@ -464,7 +499,8 @@ export class Runner {
   /** `source`: de onde veio a ação (toque/teclado ou o detector de sensor/microfone). */
   input(action: Action, source: 'touch' | 'sensor' = 'touch') {
     const st = this.snap.status;
-    if (!this.game || !this.audio || st === 'over' || st === 'idle' || st === 'passing' || st === 'paused') return;
+    if (!this.game || !this.audio || st === 'over' || st === 'idle' || st === 'passing' || st === 'paused' || st === 'oops')
+      return;
     // regra de ouro estendida: durante uma ação de sensor, toque não vira erro
     if (source === 'touch' && touchIgnored(this.snap.command, { motion: this.motion.available, mic: this.mic.available }))
       return;
@@ -479,6 +515,7 @@ export class Runner {
       if (e.type === 'hit') {
         a.actionSfx(action, a.now, 0.7);
         this.session?.hit();
+        this.idleMisses = 0;
         // Ação: o acerto que fecha 10 pontos libera uma peça (a última do pool)
         const grew = this.game.pool.length > this.snap.pool.length;
         this.set({
@@ -498,6 +535,8 @@ export class Runner {
 
   private handleFail(e: Extract<GameEvent, { type: 'fail' }>) {
     if (this.session) return this.handlePassFail(e);
+    if (this.errors === 'sem-fim' || (this.errors === 'vidas' && this.livesLeft > 1)) return this.loseLife(e);
+    if (this.errors === 'vidas') this.livesLeft = 0;
     const a = this.audio!;
     this.stopTimer();
     this.motion.disarm();
@@ -514,10 +553,55 @@ export class Runner {
       status: 'over', command: null, score,
       fail: { reason: e.reason, expected: e.expected, got: e.got },
       best: Math.max(score, this.snap.best), newRecord,
+      lives: this.snap.lives && { ...this.snap.lives, left: 0 },
     });
     this.wakeLock?.release().catch(() => {});
     this.wakeLock = null;
     this.unlockOrientation();
+  }
+
+  /**
+   * Erro que não encerra (vidas ou sem fim): a peça certa aparece, a música para, a
+   * velocidade volta um degrau e, depois do "Ops!", a partida segue com contagem de 4.
+   */
+  private loseLife(e: Extract<GameEvent, { type: 'fail' }>) {
+    const a = this.audio!;
+    const g = this.game!;
+    this.motion.disarm();
+    this.mic.disarm();
+    a.fail(a.now);
+    navigator.vibrate?.([80, 60, 200]);
+    if (this.errors === 'vidas') this.livesLeft--;
+    this.idleMisses = e.reason === 'timeout' ? this.idleMisses + 1 : 0;
+    g.handoff();
+    const slower = g.slowDown();
+    this.visual = [];
+    this.set({
+      status: 'oops', command: null, fail: { reason: e.reason, expected: e.expected, got: e.got },
+      bpm: g.bpm, level: slower ? Math.max(1, this.snap.level - 1) : this.snap.level,
+      lives: this.snap.lives && { ...this.snap.lives, left: this.livesLeft },
+    });
+    this.oopsTimer = window.setTimeout(() => this.afterOops(), FAIL_REVEAL_MS + OOPS_MS);
+  }
+
+  private afterOops() {
+    this.oopsTimer = undefined;
+    const g = this.game;
+    if (!g || !this.audio || this.snap.status !== 'oops') return;
+    if (this.idleMisses >= IDLE_PAUSE_MISSES) {
+      // ninguém jogando: pausa, em vez de a música seguir sozinha para sempre
+      this.pausedFrom = 'play';
+      this.set({ status: 'paused', command: null, count: 0, fail: null });
+      return;
+    }
+    g.resume(this.audio.now + 0.15);
+    this.visual = [];
+    this.set({ status: 'countin', command: null, count: 0, fail: null, lastHit: null, ...this.pieces() });
+  }
+
+  private clearOops() {
+    if (this.oopsTimer !== undefined) clearTimeout(this.oopsTimer);
+    this.oopsTimer = undefined;
   }
 
   /** Passa!: quem errou sai (3–4) ou perde a rodada (2); no fim, o pódio. */

@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 2.2 feito. Próximo: item 2.3 (vidas e modo Tranquilo, seção 7.4 da proposta), que também entra na predefinição Começando (3 vidas).
+Item 2.3 feito. Próximo: item 2.4 (escolher peças, modo um toque, sensores por toque e ordem fixa de liberação, seção 7.4 da proposta).
 
 ## Itens
 
@@ -57,7 +57,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 |---|---|---|
 | 2.1 | Perfis de jogador em todos os modos, com recordes próprios | feito |
 | 2.2 | Ajudas por perfil e predefinições Começando, Normal e Desafio | feito |
-| 2.3 | Vidas e modo Tranquilo | pendente |
+| 2.3 | Vidas e modo Tranquilo | feito |
 | 2.4 | Escolher peças, modo um toque, sensores por toque, ordem fixa | pendente |
 | 2.5 | Batida visível contínua e barra de prazo opcional | pendente |
 | 2.6 | Mão animada no 1º pedido de cada peça; setas e progresso em todas | pendente |
@@ -121,6 +121,14 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - `active` das peças virou só o brilho: a barra do cartão de sensor segue o progresso mesmo com o brilho desligado.
   - **Ficam para os próximos itens:** vidas (2.3) e peças escolhidas ou trocando de lugar (2.4); entram nas predefinições quando existirem.
 - Capturas: cenário `ajustes` (predefinição, ajustes finos, Voltar, "Personalizado", editor sem rolar deitado e em pé; na partida, brilho nos primeiros pedidos, toque antes da hora que não conta e Desafio sem brilho). O `perfis` passou a escolher o Começando no lugar do Tempo extra.
+- 2.3: ajuste novo "Quando errar" (`Tuning.errors`): Acaba, ❤️ 3 vidas ou Sem fim (o modo Tranquilo). O Começando passou a ter 3 vidas.
+  - **Erro que não encerra:** status `oops` no runner. A peça certa pulsa ("Era esta!", como no 1.6), a música para e o comando diz "Ops! Você puxou. Era 🔴 Bate!", com os corações embaixo (no sem fim, "Vamos de novo!"). Depois de `FAIL_REVEAL_MS` + `OOPS_MS` (2 s no total) vem a contagem 4-3-2-1 e a partida segue, com o mesmo placar. Reaproveita `handoff`/`resume` do Passa!.
+  - **Dificuldade elástica:** a cada erro desses, a velocidade volta um degrau (5 BPM), sem ficar abaixo da do começo (`Game.slowDown`).
+  - **Placar:** ❤️❤️🤍 ao lado dos pontos; o leitor de tela ouve "Vidas: 2 de 3" e, no erro, "Ops! … Vidas: 2.".
+  - **Sem fim:** não grava recorde e não mostra 🏆 (a pontuação só cresceria com o tempo e não se compararia com as outras partidas do perfil). Se o tempo estourar 3 vezes seguidas sem nenhum acerto (`IDLE_PAUSE_MISSES`), a partida pausa sozinha, para a música não tocar para sempre com o tablet largado.
+  - Com 3 vidas, o recorde é a partida inteira. A pausa funciona durante o "Ops!". No Passa!, o ajuste não vale: quem erra sai (ou perde a rodada), como antes.
+  - **Efeito para quem joga:** com 3 vidas, a criança pode errar duas vezes sem perder a partida, e cada erro deixa o jogo um pouco mais lento: quem está com dificuldade ganha tempo, em vez de recomeçar do zero. O sem fim tira a frustração do "acabou" (crianças pequenas, TEA, TDAH). O som de erro ainda é a buzina de sempre: o som suave fica para o 2.8.
+- Capturas: cenário `vidas` (3 erros com vidas até o cartão de fim; sem fim com 3 estouros de tempo até a pausa sozinha, e o Continuar). O diálogo de ajustes ganhou duas colunas no tablet deitado (Velocidade · Ajudas), para a linha nova caber sem rolar.
 
 ## Pendências que dependem do dono
 
