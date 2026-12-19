@@ -1,12 +1,25 @@
 import { activeProfile, setProfileBest } from './players';
 
+/** Nível de volume: 0 desligado, 1 baixo, 2 médio, 3 alto (o volume de sempre). */
+export type Level = 0 | 1 | 2 | 3;
+/** Velocidade da voz sintética do Android (a gravada toca como foi gravada). */
+export type VoiceRate = 'devagar' | 'normal' | 'rapida';
+
 export interface Settings {
   muted: boolean;
   /** Ajuste fino de latência de áudio, em ms (positivo = som chega mais tarde). */
   latencyMs: number;
+  /** Volumes separados: a batida, a voz dos comandos e os efeitos (peças, erro, comemoração). */
+  music: Level;
+  voice: Level;
+  sfx: Level;
+  /** Som suave: erro sem buzina, comemoração curta, volume menor e sem picos. */
+  soft: boolean;
+  voiceRate: VoiceRate;
 }
 
-const DEFAULTS: Settings = { muted: false, latencyMs: 0 };
+/** Sem nada gravado: o som de sempre (volumes no máximo, voz sintética rápida). */
+const DEFAULTS: Settings = { muted: false, latencyMs: 0, music: 3, voice: 3, sfx: 3, soft: false, voiceRate: 'rapida' };
 
 function read<T>(key: string, fallback: T): T {
   try {

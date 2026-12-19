@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 2.7 feito (trilha do Aprender, minidesafio e boas-vindas na primeira abertura). Próximo: item 2.8 (volumes separados, som suave e velocidade da voz sintética, seção 7.10 da proposta).
+Item 2.8 feito. Próximo: item 2.9 (Área dos adultos, calibração do atraso por toque, gravação em sequência e nomes falados; seção 7.12 da proposta).
 
 ## Itens
 
@@ -62,7 +62,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 2.5 | Batida visível contínua e barra de prazo opcional | feito |
 | 2.6 | Mão animada no 1º pedido de cada peça; setas e progresso em todas | feito |
 | 2.7 | Aprender como trilha: grupos, estrelas, "Próxima", minidesafio, instrução falada | feito |
-| 2.8 | Volumes separados, som suave, velocidade da voz sintética | pendente |
+| 2.8 | Volumes separados, som suave, velocidade da voz sintética | feito |
 | 2.9 | Área dos adultos, calibração do atraso por toque, gravação em sequência, nomes falados | pendente |
 | 2.10 | Pré-permissão do microfone | pendente |
 
@@ -181,6 +181,15 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Fechar o app nas boas-vindas**, sem escolher, não grava nada: elas aparecem de novo na próxima abertura. O Voltar do Android ali fecha o app, como no menu.
   - **Efeito para quem joga:** quem abre o jogo pela primeira vez (criança, idoso, quem nunca viu um Bop It!) é levado a aprender as 3 peças antes da primeira partida, em vez de cair numa partida que acaba no primeiro erro sem entender por quê. Quem já joga não percebe diferença.
   - **Capturas:** com o armazenamento vazio, o app abriria nas boas-vindas em todo cenário. O script de capturas agora limpa o armazenamento e grava `bopit.welcomed` antes de cada cenário (`LIMPAR`). Cenário `boasVindas`, deitado e em pé: cria o perfil "Bia", cai na lição do Bate!, volta ao menu com a Bia ativa e sem entrada sobrando no histórico; sem perfil, também cai na lição; e quem já tinha recorde vai direto ao menu.
+- 2.8: som e voz (proposta, 7.10).
+  - **Volumes separados** (🔧 → "Volumes e voz"): Música (a bateria e os bipes da contagem), Voz (os comandos, gravados ou do Android) e Efeitos (o som das peças, o erro, o apito e a comemoração). Cada um tem 4 níveis: desligado, baixo, médio e alto. A voz não desliga, porque dá os comandos; para silêncio total, existe o Som. O nível alto é o volume de antes, e é o padrão: quem já joga não ouve diferença até mexer. Tudo vale na hora, e "🔊 Testar" toca um compasso, a voz do Bate! e o efeito dele.
+  - **Som suave:** volume geral menor (0,5 em vez de 0,8), um compressor que segura os picos, o erro vira um "bloop" grave e curto, a comemoração fica com 3 notas redondas em vez de 6 quadradas, e o "Mais rápido!" e os bipes da contagem ficam mais macios. É do aparelho, não do perfil, porque o som é de todos na sala. O tema Calmo (3.4) poderá ligá-lo junto.
+  - **Erro no som normal: mudou para todos.** A buzina (ondas dente de serra e quadrada, de 400 a 70 Hz, 0,7 s) virou uma descida mais curta (0,45 s), sem a dente de serra, menos áspera (princípio 2: "o padrão não assusta"). **Para validar:** se a buzina de antes fizer falta no Normal, basta voltar o `fail` de audio.ts.
+  - **Apito do Passa!** com uma camada grave (600–725 Hz) junto do trinado agudo (2,4–2,9 kHz), que é a faixa que mais se perde com a idade.
+  - **Velocidade da voz do Android:** Devagar (0,9×), Normal (1,15×) e Rápida (1,4×, a de sempre). Vale para os comandos sem voz gravada; o 🔊 do Aprender lê a instrução em até 1× e mais devagar no Devagar. **Efeito:** com a voz devagar, a palavra demora mais para terminar e, na velocidade máxima do jogo, pode encostar na batida seguinte. O prazo para responder não muda.
+  - **Correção:** o Aprender não respeitava o "Som desligado" quando nenhuma partida tinha começado antes, porque o áudio nascia com som. Agora `ensureAudio` aplica as configurações toda vez.
+  - **Efeito para quem joga:** quem é sensível a sons (TEA, zumbido, irritação com barulho) baixa a música, desliga os efeitos ou usa o som suave. Quem ouve pouco deixa a voz alta e a música baixa, para entender o comando. Idosos e quem processa a fala mais devagar escolhem a voz devagar.
+- Capturas: cenário `som`, deitado e em pé: o diálogo cabe sem rolar; Música baixa, som suave e voz devagar ficam guardados; "Testar" toca sem erro.
 
 ## Pendências que dependem do dono
 

@@ -53,7 +53,8 @@ src/
     Pieces.tsx             # Bate!, Gira!, Puxa! (peças clássicas)
     TouchExtras.tsx        # Selfie, Martela, Canta, Tacada, Peteleco + MotionCard (cartão de sensor)
     PopScrub.tsx           # Estoura! (balão) e Limpa! (janela com canvas)
-    SettingsModal.tsx      # modal 🔧: som, atraso, gravar voz, sensores
+    SettingsModal.tsx      # modal 🔧: som, volumes e voz, atraso, gravar voz, sensores
+    SoundDialog.tsx        # volumes separados (música, voz, efeitos), som suave e velocidade da voz do Android
     Dialog.tsx             # diálogo acessível: role, foco no botão principal, Tab preso
     HoldButton.tsx         # botão "segure 2 s": protege o que é de adulto ou técnico
     ProfilePicker.tsx      # "Quem vai jogar?": escolher, criar e editar perfil
@@ -144,10 +145,10 @@ Singleton exportado como `runner`. Responsabilidades:
 
 ### Áudio ([audio.ts](src/engine/audio.ts))
 
-`AudioEngine` sintetiza tudo com osciladores, ruído e envelopes, sempre com tempo absoluto:
+`AudioEngine` sintetiza tudo com osciladores, ruído e envelopes, sempre com tempo absoluto. Três barramentos somam no volume geral: **música** (bateria e bipes da contagem), **voz** (gravações) e **efeitos** (peças, erro, apito, comemoração). `setMix` aplica os volumes (níveis 0–3; o 3 é o volume de antes), o som suave e a velocidade da voz sintética (`VOICE_RATE`; rápida = 1,4×, a de sempre). A voz sintética não passa pela Web Audio: o volume dela vai em `utterance.volume`. O **som suave** baixa o volume geral, põe um compressor no caminho (só nesse modo: ele atrasa uns milissegundos) e troca o erro, a comemoração, o "Mais rápido!" e os bipes por versões redondas e curtas. `runner.applySound()` aplica as configurações, e `ensureAudio` sempre a chama.
 - `beat()`: bumbo nos tempos 1 e 3, caixa nos 2 e 4, chimbal no contratempo; bipes na contagem inicial.
 - `actionSfx(ação, t)`: um som característico por peça (baque, catraca, mola, obturador, balão…). Serve de comando no modo Beat e de confirmação no acerto.
-- `fail`, `speedup`, `fanfare` (novo recorde).
+- `fail` (descida curta; no som suave, um "bloop" grave), `speedup`, `fanfare` (recorde, desafio vencido), `pass` (apito com uma camada grave) e `preview` (amostra para ajustar os volumes).
 - `voice(ação, t)`: usa a gravação do jogador (`voices[ação]`, um `AudioBuffer`, cravada no tempo). Sem gravação, cai na voz sintética do Android (`speechSynthesis`), que tem atraso.
 - `say(texto)`: lê um texto com a voz sintética, fora do ritmo (o 🔊 do Aprender lê a instrução da lição).
 
@@ -176,7 +177,7 @@ A gravação na tela [RecordScreen](src/screens/RecordScreen.tsx) captura **PCM 
 ### Persistência ([storage.ts](src/engine/storage.ts))
 
 `localStorage`, com todo acesso em `try/catch`:
-- `bopit.settings` (`muted`, `latencyMs`);
+- `bopit.settings` (`muted`, `latencyMs`, os volumes `music`/`voice`/`sfx`, `soft` e `voiceRate`; o que faltar vale o de sempre);
 - `bopit.profiles` (perfis, cada um com `best` por modo solo, `tune`, os ajustes, `learned`, as peças que já acertou, e `stars`, as lições do Aprender com ⭐; sem `tune` = Normal) e `bopit.profile` (id do perfil ativo; vazio = sem perfil), em [players.ts](src/engine/players.ts);
 - `bopit.learned` e `bopit.stars`: peças que quem joga **sem perfil** já acertou e lições em que ganhou ⭐;
 - `bopit.best`: recordes de quem joga **sem perfil** (`vox`, `beat`, `acao`) e o recorde do grupo no Passa! (`passa`). `getBest`/`setBest` escolhem sozinhos entre o perfil ativo e esse registro;

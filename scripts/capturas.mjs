@@ -155,6 +155,25 @@ const CENARIOS = {
     if (!menu.includes('1 de 15')) throw new Error(`estrelas no menu: "${menu}"`);
     await p.shot(foto('aprender-menu'));
   },
+  // volumes separados, som suave e velocidade da voz: valem na hora e ficam guardados
+  async som(p, foto) {
+    await p.tapSel(SEL.config);
+    await p.tapSel('texto=Volumes e voz');
+    await p.waitFor(`!!document.querySelector('.sound-card')`, 2000);
+    await sleep(300);
+    const rola = await p.eval(`(() => { const c = document.querySelector('.sound-card'); return c.scrollHeight > c.clientHeight + 1; })()`);
+    if (rola) throw new Error('o diálogo de volumes rola');
+    await p.tapSel('[aria-labelledby="sound-music"] button:nth-child(2)'); // Baixa
+    await p.tapSel('[aria-labelledby="sound-soft"] button:nth-child(2)'); // Suave
+    await p.tapSel('[aria-labelledby="sound-rate"] button:nth-child(1)'); // Devagar
+    await p.tapSel('texto=Testar');
+    await sleep(300);
+    const s = await p.eval(`JSON.parse(localStorage.getItem('bopit.settings') || '{}')`);
+    if (s.music !== 1 || s.soft !== true || s.voiceRate !== 'devagar') throw new Error(`configurações: ${JSON.stringify(s)}`);
+    await p.shot(foto('som'));
+    await p.tapSel('.sound-card .big');
+    await p.waitFor(`!document.querySelector('.sound-card') && !!document.querySelector('.settings-card')`, 2000);
+  },
   // primeira abertura: "Quem vai jogar?" e a primeira lição; quem já jogava não vê a tela
   async boasVindas(p, foto) {
     await p.eval('localStorage.clear()');
@@ -842,6 +861,7 @@ const ROTEIRO = [
   ['sensores', DEITADO, ''],
   ['aprender', DEITADO, ''], ['aprender', EM_PE, '-em-pe'], ['aprenderPerfil', DEITADO, ''],
   ['desafio', DEITADO, ''], ['desafio', EM_PE, '-em-pe'], ['boasVindas', DEITADO, ''], ['boasVindas', EM_PE, '-em-pe'],
+  ['som', DEITADO, ''], ['som', EM_PE, '-em-pe'],
   ['classico', DEITADO, ''], ['erro', DEITADO, ''], ['pausa', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passa', EM_PE, '-em-pe'], ['passaJogo', DEITADO, ''],
   ['passaPodio', DEITADO, ''], ['teclado', DEITADO, ''], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
   ['ajustes', DEITADO, ''], ['vidas', DEITADO, ''], ['pecas', DEITADO, ''], ['pecas', EM_PE, '-em-pe'],

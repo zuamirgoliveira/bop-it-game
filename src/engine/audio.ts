@@ -1,20 +1,66 @@
 import { Action, ACTIONS, VoiceKey, voiceLang, voiceWord } from './actions';
+import type { Level, Settings, VoiceRate } from './storage';
+
+/** Ganho de cada nível de volume (3 = o volume de sempre). */
+export const LEVEL_GAIN: Record<Level, number> = { 0: 0, 1: 0.35, 2: 0.65, 3: 1 };
+/** Velocidade da voz sintética. Rápida é a de sempre, que cabe no ritmo. */
+export const VOICE_RATE: Record<VoiceRate, number> = { devagar: 0.9, normal: 1.15, rapida: 1.4 };
+/** Volume geral: o de sempre e o do som suave. */
+const MASTER = 0.8;
+const MASTER_SOFT = 0.5;
+
+/** O que o motor de áudio usa das configurações. */
+export type SoundMix = Pick<Settings, 'music' | 'voice' | 'sfx' | 'soft' | 'voiceRate'>;
+
+const level = (v: unknown, min = 0): Level =>
+  (typeof v === 'number' && Number.isInteger(v) ? Math.min(3, Math.max(min, v)) : 3) as Level;
+
+/** Mistura das configurações, sem lixo: nível inválido vira o de sempre; a voz nunca fica muda. */
+export function soundMix(s: Partial<Settings>): SoundMix {
+  return {
+    music: level(s.music),
+    voice: level(s.voice, 1),
+    sfx: level(s.sfx),
+    soft: s.soft === true,
+    voiceRate: s.voiceRate && s.voiceRate in VOICE_RATE ? s.voiceRate : 'rapida',
+  };
+}
 
 /**
  * Áudio 100% sintetizado na Web Audio API. Tudo é agendado em tempo absoluto
  * do AudioContext — nunca via setTimeout — para manter o groove estável.
+ * Três barramentos (música, voz, efeitos) somam no volume geral.
  */
 export class AudioEngine {
   ctx: AudioContext;
   private master: GainNode;
+  private music: GainNode;
+  private voiceBus: GainNode;
+  private sfx: GainNode;
+  /** Som suave: segura os picos (só entra no caminho nesse modo). */
+  private comp: DynamicsCompressorNode;
   private noise: AudioBuffer;
   muted = false;
+  private mix: SoundMix = soundMix({});
 
   constructor() {
     this.ctx = new AudioContext({ latencyHint: 'interactive' });
     this.master = this.ctx.createGain();
-    this.master.gain.value = 0.8;
+    this.master.gain.value = MASTER;
     this.master.connect(this.ctx.destination);
+    this.comp = this.ctx.createDynamicsCompressor();
+    this.comp.threshold.value = -24;
+    this.comp.knee.value = 12;
+    this.comp.ratio.value = 6;
+    this.comp.connect(this.ctx.destination);
+    const bus = () => {
+      const g = this.ctx.createGain();
+      g.connect(this.master);
+      return g;
+    };
+    this.music = bus();
+    this.voiceBus = bus();
+    this.sfx = bus();
     this.noise = this.ctx.createBuffer(1, this.ctx.sampleRate, this.ctx.sampleRate);
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -36,16 +82,37 @@ export class AudioEngine {
 
   setMuted(m: boolean) {
     this.muted = m;
-    this.master.gain.setTargetAtTime(m ? 0 : 0.8, this.now, 0.01);
+    this.master.gain.setTargetAtTime(m ? 0 : this.masterLevel, this.now, 0.01);
+  }
+
+  private get masterLevel() {
+    return this.mix.soft ? MASTER_SOFT : MASTER;
+  }
+
+  /** Volumes, som suave e velocidade da voz (vale já para o próximo som). */
+  setMix(m: SoundMix) {
+    const softChanged = m.soft !== this.mix.soft;
+    this.mix = m;
+    const t = this.now;
+    this.music.gain.setTargetAtTime(LEVEL_GAIN[m.music], t, 0.01);
+    this.voiceBus.gain.setTargetAtTime(LEVEL_GAIN[m.voice], t, 0.01);
+    this.sfx.gain.setTargetAtTime(LEVEL_GAIN[m.sfx], t, 0.01);
+    if (!this.muted) this.master.gain.setTargetAtTime(this.masterLevel, t, 0.01);
+    if (softChanged) {
+      // fora do som suave, o caminho é direto (o compressor atrasaria uns milissegundos)
+      this.master.disconnect();
+      this.master.connect(m.soft ? this.comp : this.ctx.destination);
+    }
   }
 
   // ---------- primitivas ----------
-  private env(t: number, peak: number, attack: number, decay: number) {
+  /** Envelope de um som; `out` é o barramento (efeitos, se nada for dito). */
+  private env(t: number, peak: number, attack: number, decay: number, out: AudioNode = this.sfx) {
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(peak, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
-    g.connect(this.master);
+    g.connect(out);
     return g;
   }
 
@@ -74,20 +141,22 @@ export class AudioEngine {
 
   // ---------- bateria ----------
   kick(t: number, vol = 0.9) {
-    this.osc(t, 'sine', 140, 45, 0.18, this.env(t, vol, 0.002, 0.25));
+    this.osc(t, 'sine', 140, 45, 0.18, this.env(t, vol, 0.002, 0.25, this.music));
   }
   snare(t: number, vol = 0.35) {
-    this.noiseBurst(t, 0.15, 'highpass', 1500, this.env(t, vol, 0.001, 0.14));
-    this.osc(t, 'triangle', 220, 160, 0.08, this.env(t, vol * 0.6, 0.001, 0.08));
+    this.noiseBurst(t, 0.15, 'highpass', 1500, this.env(t, vol, 0.001, 0.14, this.music));
+    this.osc(t, 'triangle', 220, 160, 0.08, this.env(t, vol * 0.6, 0.001, 0.08, this.music));
   }
   hat(t: number, vol = 0.12) {
-    this.noiseBurst(t, 0.05, 'highpass', 7000, this.env(t, vol, 0.001, 0.04));
+    this.noiseBurst(t, 0.05, 'highpass', 7000, this.env(t, vol, 0.001, 0.04, this.music));
   }
 
   /** Padrão de 1 compasso 4/4: bumbo no 1 e 3, caixa no 2 e 4, chimbal nos contratempos. */
   beat(t: number, index: number, spb: number, countIn: boolean) {
     if (countIn) {
-      this.osc(t, 'square', index % 4 === 0 ? 1320 : 880, 880, 0.05, this.env(t, 0.15, 0.001, 0.06));
+      // bipes da contagem (no som suave, onda mais redonda)
+      const wave = this.mix.soft ? 'triangle' : 'square';
+      this.osc(t, wave, index % 4 === 0 ? 1320 : 880, 880, 0.05, this.env(t, 0.15, 0.001, 0.06, this.music));
       return;
     }
     const pos = index % 4;
@@ -197,48 +266,89 @@ export class AudioEngine {
     }
   }
 
+  /**
+   * Erro. O de sempre desce como uma buzina, mas mais curto e sem a onda dente de serra
+   * (era áspero para quem é sensível a sons). No som suave, só um "bloop" grave e baixo.
+   */
   fail(t: number) {
-    this.osc(t, 'sawtooth', 400, 70, 0.7, this.env(t, 0.35, 0.005, 0.7));
-    this.osc(t, 'square', 300, 50, 0.7, this.env(t, 0.15, 0.005, 0.7));
+    if (this.mix.soft) {
+      this.osc(t, 'sine', 330, 160, 0.25, this.env(t, 0.2, 0.01, 0.28));
+      return;
+    }
+    this.osc(t, 'triangle', 392, 98, 0.45, this.env(t, 0.32, 0.005, 0.45));
+    this.osc(t, 'square', 294, 74, 0.45, this.env(t, 0.08, 0.005, 0.45));
   }
 
-  /** Apito do "Passa!": dois trinados curtos. */
+  /**
+   * Apito do "Passa!": dois trinados curtos, com uma camada grave por baixo (os agudos de
+   * 2,4–2,9 kHz são os primeiros que se perdem com a idade).
+   */
   pass(t: number) {
-    for (const d of [0, 0.16]) this.osc(t + d, 'sine', 2400, 2900, 0.12, this.env(t + d, 0.22, 0.005, 0.1));
+    for (const d of [0, 0.16]) {
+      this.osc(t + d, 'sine', 2400, 2900, 0.12, this.env(t + d, 0.22, 0.005, 0.1));
+      this.osc(t + d, 'triangle', 600, 725, 0.12, this.env(t + d, 0.3, 0.005, 0.1));
+    }
   }
 
   speedup(t: number) {
+    const vol = this.mix.soft ? 0.15 : 0.25;
     [523, 659, 784].forEach((f, i) =>
-      this.osc(t + i * 0.06, 'triangle', f, f, 0.08, this.env(t + i * 0.06, 0.25, 0.002, 0.1)),
+      this.osc(t + i * 0.06, 'triangle', f, f, 0.08, this.env(t + i * 0.06, vol, 0.002, 0.1)),
     );
   }
 
+  /** Comemoração (recorde, desafio vencido). No som suave, 3 notas redondas em vez de 6. */
   fanfare(t: number) {
+    if (this.mix.soft) {
+      [523, 659, 784].forEach((f, i) =>
+        this.osc(t + i * 0.12, 'triangle', f, f, 0.1, this.env(t + i * 0.12, 0.18, 0.005, 0.16)),
+      );
+      return;
+    }
     [523, 659, 784, 1047, 784, 1047].forEach((f, i) =>
       this.osc(t + i * 0.12, 'square', f, f, 0.1, this.env(t + i * 0.12, 0.15, 0.005, 0.14)),
     );
+  }
+
+  /** Amostra para ajustar os volumes: um compasso de bateria, a voz do Bate! e o efeito dele. */
+  preview() {
+    const spb = 60 / 85;
+    const t = this.now + 0.1;
+    for (let i = 0; i < 4; i++) this.beat(t + i * spb, i, spb, false);
+    this.voice('bop', t);
+    this.actionSfx('bop', t + 2 * spb, 0.8);
   }
 
   // ---------- voz ----------
   /** Buffers gravados (futuro: voz do jogador, via IndexedDB). */
   voices: Partial<Record<VoiceKey, AudioBuffer>> = {};
 
-  /** Toca o comando falado. Usa gravação se existir; senão, voz do Android (com atraso). */
-  /** Lê uma frase com a voz do Android, na velocidade de conversa (instruções do Aprender). */
+  /** Volume da voz sintética, que não passa pela Web Audio (segue o nível da voz e o som suave). */
+  private get ttsVolume() {
+    return LEVEL_GAIN[this.mix.voice] * (this.mix.soft ? MASTER_SOFT / MASTER : 1);
+  }
+
+  /**
+   * Lê uma frase com a voz do Android, na velocidade de conversa (instruções do Aprender);
+   * com a voz em "devagar", mais devagar.
+   */
   say(text: string) {
     if (this.muted || !('speechSynthesis' in window)) return;
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'pt-BR';
+    u.rate = Math.min(1, VOICE_RATE[this.mix.voiceRate]);
+    u.volume = this.ttsVolume;
     speechSynthesis.cancel();
     speechSynthesis.speak(u);
   }
 
+  /** Toca o comando falado. Usa gravação se existir; senão, voz do Android (com atraso). */
   voice(action: VoiceKey, t: number) {
     const buf = this.voices[action];
     if (buf) {
       const s = this.ctx.createBufferSource();
       s.buffer = buf;
-      s.connect(this.master);
+      s.connect(this.voiceBus);
       s.start(t);
       return;
     }
@@ -247,7 +357,8 @@ export class AudioEngine {
     setTimeout(() => {
       const u = new SpeechSynthesisUtterance(voiceWord(action).replace('!', ''));
       u.lang = voiceLang(action) ?? 'pt-BR';
-      u.rate = 1.4;
+      u.rate = VOICE_RATE[this.mix.voiceRate];
+      u.volume = this.ttsVolume;
       speechSynthesis.cancel();
       speechSynthesis.speak(u);
     }, delay);

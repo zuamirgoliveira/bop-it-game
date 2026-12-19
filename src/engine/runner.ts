@@ -7,7 +7,7 @@ import { PassSession } from './session';
 import { MotionTracker } from './motion';
 import { MicMeter } from './mic';
 import { loadVoices } from './voices';
-import { AudioEngine } from './audio';
+import { AudioEngine, soundMix } from './audio';
 import {
   ACTION_CONFIG, BEATS_PER_BAR, CLASSIC_CONFIG, FailReason, Game, GameConfig, GameEvent, KIDS_CONFIG, NEW_ACTION_REQUESTS,
 } from './game';
@@ -195,9 +195,20 @@ export class Runner {
 
   private voicesLoaded = false;
 
+  /**
+   * Som do jeito das configurações: mudo, volumes, som suave e velocidade da voz. Vale já
+   * para o próximo som (a tela de configurações chama ao mudar algo).
+   */
+  applySound() {
+    const s = getSettings();
+    this.audio?.setMix(soundMix(s));
+    this.audio?.setMuted(s.muted);
+  }
+
   /** Cria/desbloqueia o áudio e carrega as vozes gravadas (1ª vez). Chamar dentro de um toque. */
   async ensureAudio() {
     this.audio ??= new AudioEngine();
+    this.applySound();
     await this.audio.unlock();
     if (!this.voicesLoaded) {
       this.voicesLoaded = true;
@@ -260,7 +271,6 @@ export class Runner {
     },
   ) {
     await this.ensureAudio();
-    this.audio!.setMuted(getSettings().muted);
     this.requestWakeLock();
     this.lockOrientation();
 
@@ -365,7 +375,6 @@ export class Runner {
   /** Começa o Passa!. Chamar dentro do toque (libera o áudio). */
   async startPass(players: Player[], set: PieceSet) {
     await this.ensureAudio();
-    this.audio!.setMuted(getSettings().muted);
     this.requestWakeLock();
     this.lockOrientation();
     this.stopTimer();

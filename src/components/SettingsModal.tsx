@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { getSettings, saveSettings } from '../engine/storage';
-import { Dialog } from './Dialog';
+import { runner } from '../engine/runner';
+import { Dialog, useDialogLayer } from './Dialog';
 import { Emoji } from './a11y';
 import { HoldButton } from './HoldButton';
+import { SoundDialog } from './SoundDialog';
 
 export function SettingsModal({
   onClose,
@@ -15,8 +17,10 @@ export function SettingsModal({
 }) {
   const [muted, setMuted] = useState(getSettings().muted);
   const [latency, setLatency] = useState(getSettings().latencyMs);
+  const sound = useDialogLayer<true>();
 
   return (
+    <>
     <Dialog className="settings-card" labelledBy="settings-title" onBackdrop={onClose}>
         <header className="settings-head">
           <h2 id="settings-title">
@@ -35,6 +39,7 @@ export function SettingsModal({
           onClick={() => {
             saveSettings({ muted: !muted });
             setMuted(!muted);
+            runner.applySound();
           }}
         >
           <span>
@@ -45,6 +50,13 @@ export function SettingsModal({
             {muted ? 'Desligado' : 'Ligado'}
             <span className={`switch ${muted ? '' : 'on'}`} />
           </span>
+        </button>
+
+        <button className="settings-item" onClick={() => sound.show(true)}>
+          <span>
+            <Emoji>🎚️</Emoji> Volumes e voz
+          </span>
+          <Emoji>›</Emoji>
         </button>
 
         <label className="settings-item column">
@@ -80,5 +92,7 @@ export function SettingsModal({
           </span>
         </HoldButton>
     </Dialog>
+    {sound.value && <SoundDialog onClose={sound.hide} />}
+    </>
   );
 }

@@ -534,6 +534,10 @@ select {
   .tune-cols {
     display: contents;
   }
+  /* volumes: a coluna dos níveis (4 opções por linha) é a mais larga */
+  .card.sound-card {
+    grid-template-columns: 1.2fr 1fr;
+  }
   .tune-card h2 {
     grid-area: head;
   }
