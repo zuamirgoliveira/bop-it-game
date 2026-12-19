@@ -21,6 +21,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: [`icon-${ICON}.svg`],
+      // as fontes (woff2) também ficam guardadas para o jogo abrir offline
+      workbox: { globPatterns: ['**/*.{js,wasm,css,html,woff2}'] },
       manifest: {
         name: 'Bate!',
         short_name: 'Bate!',

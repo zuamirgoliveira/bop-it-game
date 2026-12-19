@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 3.1 feito (tokens de design e a paleta nova das ações). Próximo: item 3.2, fontes empacotadas e ícones SVG (proposta, 8.3 e 8.4): duas famílias livres (OFL) em woff2 guardadas pelo Workbox para o uso offline, uma de alta legibilidade para a interface e uma arredondada para o comando, o placar e o logo; os ícones da interface (modos, ajustes, pausa, voltar, som, cadeado, estrela, troféu, Tempo extra) em SVG, num só estilo.
+Item 3.2 em andamento: parte 1 (fontes empacotadas) feita. Próximo: parte 2, os ícones da interface em SVG, num só estilo (proposta, 8.4): modos, ajustes, pausa, voltar, som, cadeado, estrela, troféu, Tempo extra e os dos botões. Os emojis ficam nos avatares e, até o 3.3, nos ícones das ações.
 
 ## Itens
 
@@ -71,7 +71,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | Item | O que é | Status |
 |---|---|---|
 | 3.1 | Tokens de design e cores das ações num só lugar (paleta nova) | feito |
-| 3.2 | Fontes empacotadas e ícones SVG | pendente |
+| 3.2 | Fontes empacotadas e ícones SVG | em andamento (parte 1, fontes, feita) |
 | 3.3 | Peças redesenhadas em SVG e tabuleiro de encaixes | pendente |
 | 3.4 | Temas Alto contraste, Calmo e Claro; animações reduzidas | pendente |
 | 3.5 | Comemorações, figurinhas e personagem opcional | pendente |
@@ -240,6 +240,14 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Efeito para quem joga:** os pares que se confundiam ficam com cores bem diferentes: Bate!/Estoura!, Selfie!/Nina!, Martela!/Serra! e Gira!/Bebe!. Puxa! e Grita! continuam amarelos, mas o Grita! é bem mais claro. Para quem tem daltonismo, a menor distância entre duas cores subiu de 4 para 10 (deuteranopia) e de 5 para 12 (tritanopia). Na protanopia ela caiu de 9 para 6: Selfie! e Martela! ficam parecidos, e o que separa os dois é o desenho e o lugar no tabuleiro, como a proposta já dizia. Quem já conhecia o jogo vai notar as cores novas no Estoura! (lilás), no Bebe! (laranja), no Martela! (azul-acinzentado) e no Nina! (lilás-claro).
   - **Validar no tablet:** as cores na tela do Tab A9 (brilho e saturação mudam de um aparelho para outro), em especial o Gira! sobre o encaixe escuro e o Grita! amarelo-claro ao lado do Puxa!.
   - Capturas: nenhuma mudança de cenário (os seletores não mudaram); as telas com peças foram revistas.
+
+- 3.2, parte 1: fontes empacotadas (proposta, 8.3).
+  - **Quais:** Atkinson Hyperlegible Next (variável, pesos 200 a 800), do Braille Institute, feita para baixa visão, na interface; Fredoka 700 no comando, no placar, nos rótulos das peças, no Aprender, nos nomes dos modos, nas faixas ("Mais rápido!") e nos títulos grandes. Assim a palavra tem a mesma forma no comando, na peça e no Aprender, como pede a proposta.
+  - **Por que estas:** a comparação lado a lado (Fredoka, Baloo 2, Nunito e Andika para o comando; Atkinson, Atkinson Next, Lexend e Andika para a interface) mostrou que a Fredoka tem o "a" de uma volta só, como a letra de forma da escola, com o peso e o arredondado que a proposta pede. A Atkinson separa bem 1, l e I e escreve o zero com um traço (Ø), para não confundir com a letra O; no placar e nos números grandes, que usam a Fredoka, o zero é redondo. A Andika (feita para alfabetização) ficou como alternativa se as crianças estranharem a Fredoka.
+  - **Como:** os dois arquivos `woff2` (só o alfabeto latino, que cobre o português: 34 KB e 16 KB) estão em `src/fonts/`, com as licenças OFL e um LEIAME com a origem. O Vite os põe em `/assets/` com hash (cache imutável no Nginx) e o Workbox os guarda para o jogo abrir offline. Nenhuma dependência nova no npm.
+  - **Efeito para quem joga:** o texto fica igual em qualquer aparelho (antes, a fonte era a do sistema). O comando fica mais redondo e "de brinquedo"; letras parecidas (1, l, I; 0, O) ficam mais fáceis de separar para quem enxerga pouco.
+  - **Decisão para o dono validar:** as duas fontes (a proposta deixava a escolha entre candidatas e sugeria testar o "a" e o "g" com as crianças).
+  - Capturas: nenhuma mudança de cenário; a suíte inteira passou, inclusive as conferências de que tudo cabe na tela.
 
 ## Pendências que dependem do dono
 

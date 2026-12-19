@@ -25,6 +25,7 @@ Pela rede local (`http://`), toque e áudio funcionam, mas **sensores, microfone
 
 - **Vite 5 + React 18 + TypeScript** (strict), sem biblioteca de estado: o React lê o motor via `useSyncExternalStore`.
 - **vite-plugin-pwa** (Workbox, `registerType: 'autoUpdate'`): o app funciona offline e é instalável.
+- **Fontes empacotadas** em [src/fonts/](src/fonts/) (só o alfabeto latino, licença OFL): Atkinson Hyperlegible Next na interface (`--font-ui`) e Fredoka no comando, no placar, nos rótulos das peças e nos títulos grandes (`--font-display`). O Workbox guarda os `woff2` para o jogo abrir offline (`globPatterns` no [vite.config.ts](vite.config.ts)).
 - **Web Audio API**: todo o áudio é **sintetizado em código**. Não há arquivos de som; a única exceção são as vozes gravadas pelo jogador.
 - **Vitest** para testes do motor, que roda sem navegador.
 - Sem CSS framework: um único [src/styles.css](src/styles.css). Os **tokens de design** ficam em `:root`: cores da base e da interface, uma cor por ação (`--c-<id>`), tipografia (`--fs-*`, nada abaixo de `--fs-min`, 14 px), espaço (`--sp-*`) e raio (`--r-*`). Código novo usa os tokens; os temas (item 3.4) só trocam os valores.
@@ -79,6 +80,7 @@ src/
     RecordScreen.tsx       # grava as vozes: comandos, "Passa!" e nomes dos perfis (em sequência ou um por um)
     WelcomeScreen.tsx      # boas-vindas na primeira abertura: "Quem vai jogar?" e a primeira lição
     SensorsScreen.tsx      # diagnóstico ao vivo dos sensores + gravação de traços JSON
+src/fonts/                 # fontes empacotadas (woff2) e as licenças OFL; LEIAME.md diz de onde vieram
 docs/modo-jogo.md          # especificação dos 4 modos multijogador (ainda não implementados)
 docs/proposta-interface.md # estudo de UX, UI e acessibilidade e roteiro da reforma da interface
 docs/andamento-interface.md # andamento da reforma: status de cada item e como retomar

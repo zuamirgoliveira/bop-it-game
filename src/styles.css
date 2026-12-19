@@ -1,3 +1,19 @@
+/* ---------- fontes (proposta, 8.3): empacotadas, só o alfabeto latino, licença OFL (src/fonts) ---------- */
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('./fonts/atkinson-hyperlegible-next-latin-wght.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/fredoka-latin-700.woff2') format('woff2');
+}
+
 :root {
   /* ---------- tokens de design (proposta, seção 8): os temas (3.4) só trocam estes valores ---------- */
   /* base: roxo-noite, a marca */
@@ -39,6 +55,11 @@
   --c-shout: #fff06a;
 
   /* tipografia: sempre em rem, para seguir o "Tamanho da fonte" do Android */
+  /* interface: alta legibilidade (baixa visão); comando, placar, peças e títulos grandes:
+     arredondada e pesada, com o "a" de letra de forma. A palavra tem a mesma forma no
+     comando, na peça e no Aprender */
+  --font-ui: 'Atkinson Hyperlegible Next', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Fredoka', var(--font-ui);
   --fs-min: 0.875rem; /* 14 px: nada abaixo disto */
   --fs-body: 1rem; /* texto corrido */
   --fs-label: 1.3rem; /* rótulo de peça */
@@ -75,7 +96,7 @@ body,
   height: 100%;
   background: var(--bg);
   color: var(--fg);
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-ui);
   font-size: var(--fs-body);
   overscroll-behavior: none;
 }
@@ -139,6 +160,7 @@ select {
   padding: 1rem;
 }
 .logo {
+  font-family: var(--font-display);
   font-size: clamp(4rem, 14vmin, 9rem);
   margin: 0;
   font-weight: 900;
@@ -170,6 +192,7 @@ select {
   font-weight: 700;
 }
 .welcome-ask {
+  font-family: var(--font-display);
   margin: 0 0 0.5rem;
   font-size: clamp(2rem, 6vmin, 2.75rem);
   font-weight: 900;
@@ -223,6 +246,7 @@ select {
   line-height: 1.1;
 }
 .mode-name {
+  font-family: var(--font-display);
   font-size: 1.8rem;
   font-weight: 800;
 }
@@ -639,6 +663,7 @@ select {
   opacity: 0.4;
 }
 .stepper output {
+  font-family: var(--font-display);
   min-width: 3ch;
   text-align: center;
   font-size: 1.5rem;
@@ -932,6 +957,7 @@ select {
   font-weight: 900;
 }
 .cal-count {
+  font-family: var(--font-display);
   font-size: 2.2rem;
 }
 .cal-now {
@@ -1043,6 +1069,7 @@ select {
   font-size: 1.2rem;
 }
 .score {
+  font-family: var(--font-display);
   font-size: var(--fs-score);
   font-weight: 900;
   position: relative;
@@ -1091,6 +1118,7 @@ select {
   white-space: nowrap;
 }
 .cmd {
+  font-family: var(--font-display);
   font-size: var(--cmd-size);
   line-height: 1;
   font-weight: 900;
@@ -1215,6 +1243,7 @@ select {
 
 /* contagem de entrada: 4, 3, 2, 1, um número por batida */
 .count {
+  font-family: var(--font-display);
   font-size: var(--cmd-size);
   line-height: 1;
   font-weight: 900;
@@ -1222,6 +1251,7 @@ select {
 }
 /* faixa "Mais rápido!": dura um compasso, não pisca */
 .speedup {
+  font-family: var(--font-display);
   font-size: 1.25rem;
   font-weight: 800;
   line-height: 1.2;
@@ -1288,6 +1318,7 @@ select {
   transition: filter 0.15s;
 }
 .piece .label {
+  font-family: var(--font-display);
   font-weight: 800;
   font-size: var(--fs-label);
   pointer-events: none;
@@ -1909,6 +1940,7 @@ select {
   margin: 0;
 }
 .final {
+  font-family: var(--font-display);
   font-size: 3.5rem;
   font-weight: 900;
   margin: 0.5rem 0;
@@ -1995,6 +2027,7 @@ select {
   animation: pop 0.2s ease-out;
 }
 .drill-title {
+  font-family: var(--font-display);
   margin: 0 0 0.25rem;
   font-size: 2.25rem;
   font-weight: 900;
@@ -2071,6 +2104,7 @@ select {
   flex-wrap: wrap;
 }
 .voice-word {
+  font-family: var(--font-display);
   font-size: 2rem;
   font-weight: 900;
   flex: 1;
@@ -2152,6 +2186,7 @@ select {
   color: var(--muted);
 }
 .seq-word {
+  font-family: var(--font-display);
   margin: 0;
   font-size: 3.5rem;
   font-weight: 900;
@@ -2300,6 +2335,7 @@ select {
   font-size: 1.5rem;
 }
 .tut-chip-word {
+  font-family: var(--font-display);
   font-size: 0.9rem;
   font-weight: 800;
 }
@@ -2343,6 +2379,7 @@ select {
   }
 }
 .tut-word {
+  font-family: var(--font-display);
   margin: 0;
   font-size: clamp(2.25rem, 7vmin, 3.5rem);
   font-weight: 900;
@@ -2494,6 +2531,7 @@ select {
   line-height: 1.05;
 }
 .socket-left strong {
+  font-family: var(--font-display);
   font-size: 1.35rem;
   font-weight: 900;
   color: var(--fg);
@@ -2762,6 +2800,7 @@ select {
   font-size: 1.6rem;
 }
 .pass-score {
+  font-family: var(--font-display);
   margin: 0;
   font-size: 2rem;
   font-weight: 900;
@@ -2779,6 +2818,7 @@ select {
   font-size: 5rem;
 }
 .pass-name-big {
+  font-family: var(--font-display);
   margin: 0;
   font-size: 2.4rem;
   font-weight: 900;
@@ -2795,6 +2835,7 @@ select {
 
 /* pódio */
 .podium-title {
+  font-family: var(--font-display);
   margin: 0;
   font-size: 2rem;
   font-weight: 900;
