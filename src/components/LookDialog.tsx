@@ -10,12 +10,14 @@ const THEME_OPTS: Opt<Theme>[] = [
   { value: 'padrao', label: 'Padrão' },
   { value: 'contraste', label: 'Alto contraste', icon: 'contraste' },
   { value: 'calmo', label: 'Calmo', icon: 'folha' },
+  { value: 'claro', label: 'Claro', icon: 'sol' },
 ];
 /** O que cada tema faz, embaixo da escolha. */
 const THEME_TEXT: Record<Theme, string> = {
   padrao: 'Roxo-noite, cores vivas e brilhos.',
   contraste: 'Fundo preto, contornos brancos e letras maiores, para quem enxerga pouco.',
   calmo: 'Cores calmas, sem brilho, som suave e animações reduzidas, para quem se incomoda com muito estímulo.',
+  claro: 'Fundo creme e contornos escuros, para quem prefere a tela clara (por exemplo, ao sol).',
 };
 const MOTION_OPTS: Opt<Motion>[] = [
   { value: 'normais', label: 'Normais' },

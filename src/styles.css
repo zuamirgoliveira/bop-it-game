@@ -47,6 +47,14 @@
   --mode-acao: #f57c00;
   --mode-passa: #a774ee;
   --life: #ff5a6e;
+  /* amarelo como texto e borda (o escolhido, estrelas, avisos); no Claro, âmbar escuro */
+  --accent: var(--yellow);
+  /* traços e textos desenhados direto sobre o fundo (setas e anéis das peças, pontos da batida,
+     barras); no Claro, escuros */
+  --on-bg: #fff;
+  /* textos de aviso e de confirmação */
+  --warn: #ff8a80;
+  --ok: #9be59f;
 
   /* cores das ações (paleta aprovada no mockup): uma por ação, usada no comando, na peça, no
      Aprender e nas listas. Os tons de cada peça (borda, base, brilho) saem dela */
@@ -378,7 +386,7 @@ select {
   text-align: left;
 }
 .profile-pick.on {
-  border-color: var(--yellow);
+  border-color: var(--accent);
   background: var(--sel);
 }
 .profile-name {
@@ -445,7 +453,7 @@ select {
   font-size: 1.6rem;
 }
 .avatar-grid button.on {
-  border-color: var(--yellow);
+  border-color: var(--accent);
   background: var(--sel);
 }
 .color-row {
@@ -460,7 +468,7 @@ select {
   border: 3px solid transparent;
 }
 .color-row button.on {
-  border-color: #fff;
+  border-color: var(--on-bg);
 }
 .editor-foot {
   display: flex;
@@ -502,7 +510,7 @@ select {
   text-align: left;
 }
 .preset.on {
-  border-color: var(--yellow);
+  border-color: var(--accent);
   background: var(--sel);
 }
 .profile-editor .preset {
@@ -663,7 +671,7 @@ select {
   font-weight: 700;
 }
 .tune-opts button.on {
-  border-color: var(--yellow);
+  border-color: var(--accent);
   background: var(--sel);
 }
 /* travada: outra escolha decide (o tema Calmo); a escolhida continua bem legível */
@@ -725,7 +733,7 @@ select {
   opacity: 0.6;
 }
 .piece-toggles button.on {
-  border-color: var(--yellow);
+  border-color: var(--accent);
   background: var(--sel);
   opacity: 1;
 }
@@ -992,7 +1000,7 @@ select {
   color: var(--muted);
 }
 .cal-card .cal-warn {
-  color: var(--yellow);
+  color: var(--accent);
 }
 .cal-card .cal-stage {
   min-height: 2.6rem;
@@ -1004,7 +1012,7 @@ select {
   font-size: 2.2rem;
 }
 .cal-now {
-  color: var(--yellow);
+  color: var(--accent);
 }
 .cal-pad {
   position: relative;
@@ -1029,7 +1037,7 @@ select {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 4px solid #fff;
+  border: 4px solid var(--on-bg);
   pointer-events: none;
   animation: cal-ripple 0.35s ease-out forwards;
 }
@@ -1048,7 +1056,7 @@ select {
   background: var(--line);
 }
 .cal-dots span.on {
-  background: var(--yellow);
+  background: var(--accent);
 }
 .cal-result {
   display: flex;
@@ -1217,21 +1225,21 @@ select {
   text-align: center;
 }
 /* ---------- cor de cada ação: --c vale no comando (.cmd-<id>), na peça e no Aprender ---------- */
-.cmd-bop, .bop { --c: var(--c-bop); color: var(--c); }
-.cmd-twist, .twist { --c: var(--c-twist); color: var(--c); }
-.cmd-pull, .pull { --c: var(--c-pull); color: var(--c); }
-.cmd-selfie, .selfie { --c: var(--c-selfie); color: var(--c); }
-.cmd-pop, .pop { --c: var(--c-pop); color: var(--c); }
-.cmd-flick, .flick { --c: var(--c-flick); color: var(--c); }
-.cmd-hammer, .hammer { --c: var(--c-hammer); color: var(--c); }
-.cmd-sing, .sing { --c: var(--c-sing); color: var(--c); }
-.cmd-golf, .golf { --c: var(--c-golf); color: var(--c); }
-.cmd-scrub, .scrub { --c: var(--c-scrub); color: var(--c); }
-.cmd-drink, .motion-drink { --c: var(--c-drink); color: var(--c); }
-.cmd-cradle, .motion-cradle { --c: var(--c-cradle); color: var(--c); }
-.cmd-answer, .motion-answer { --c: var(--c-answer); color: var(--c); }
-.cmd-saw, .motion-saw { --c: var(--c-saw); color: var(--c); }
-.cmd-shout, .motion-shout { --c: var(--c-shout); color: var(--c); }
+.cmd-bop, .bop { --c: var(--c-bop); color: var(--c-bop-t, var(--c)); }
+.cmd-twist, .twist { --c: var(--c-twist); color: var(--c-twist-t, var(--c)); }
+.cmd-pull, .pull { --c: var(--c-pull); color: var(--c-pull-t, var(--c)); }
+.cmd-selfie, .selfie { --c: var(--c-selfie); color: var(--c-selfie-t, var(--c)); }
+.cmd-pop, .pop { --c: var(--c-pop); color: var(--c-pop-t, var(--c)); }
+.cmd-flick, .flick { --c: var(--c-flick); color: var(--c-flick-t, var(--c)); }
+.cmd-hammer, .hammer { --c: var(--c-hammer); color: var(--c-hammer-t, var(--c)); }
+.cmd-sing, .sing { --c: var(--c-sing); color: var(--c-sing-t, var(--c)); }
+.cmd-golf, .golf { --c: var(--c-golf); color: var(--c-golf-t, var(--c)); }
+.cmd-scrub, .scrub { --c: var(--c-scrub); color: var(--c-scrub-t, var(--c)); }
+.cmd-drink, .motion-drink { --c: var(--c-drink); color: var(--c-drink-t, var(--c)); }
+.cmd-cradle, .motion-cradle { --c: var(--c-cradle); color: var(--c-cradle-t, var(--c)); }
+.cmd-answer, .motion-answer { --c: var(--c-answer); color: var(--c-answer-t, var(--c)); }
+.cmd-saw, .motion-saw { --c: var(--c-saw); color: var(--c-saw-t, var(--c)); }
+.cmd-shout, .motion-shout { --c: var(--c-shout); color: var(--c-shout-t, var(--c)); }
 /* tons de cada peça, tirados da cor da ação: borda, base que afunda e brilho */
 .piece,
 .mini {
@@ -1286,7 +1294,7 @@ select {
 .tut-progress > .icon,
 .best .icon,
 .podium-title .icon {
-  color: var(--yellow);
+  color: var(--accent);
 }
 .lives {
   font-size: 1.5rem;
@@ -1311,12 +1319,12 @@ select {
   width: 0.7rem;
   height: 0.7rem;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.16);
+  background: color-mix(in srgb, var(--on-bg) 16%, transparent);
   transition: background-color 0.08s, scale 0.08s;
 }
 .beats span.on {
   background: var(--fg);
-  box-shadow: 0 0 0.5rem rgba(255, 255, 255, 0.6);
+  box-shadow: 0 0 0.5rem color-mix(in srgb, var(--on-bg) 60%, transparent);
   scale: 1.2;
 }
 /* a barra esvazia em direção aos pontos; a cor é a do comando (.cmd-<id>) */
@@ -1324,7 +1332,7 @@ select {
   width: min(9rem, 20vw);
   height: 0.4rem;
   border-radius: var(--r-pill);
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--on-bg) 10%, transparent);
   overflow: hidden;
   display: flex;
 }
@@ -1370,10 +1378,10 @@ select {
 .slot.hit-0 > .piece { animation: hit-a 0.3s ease-out; }
 .slot.hit-1 > .piece { animation: hit-b 0.3s ease-out; }
 @keyframes hit-a {
-  40% { scale: 1.1; filter: drop-shadow(0 0 24px currentColor) brightness(1.2); }
+  40% { scale: 1.1; filter: drop-shadow(0 0 24px var(--c)) brightness(1.2); }
 }
 @keyframes hit-b {
-  40% { scale: 1.1; filter: drop-shadow(0 0 24px currentColor) brightness(1.2); }
+  40% { scale: 1.1; filter: drop-shadow(0 0 24px var(--c)) brightness(1.2); }
 }
 @keyframes pop {
   from {
@@ -1427,7 +1435,7 @@ select {
   pointer-events: none;
 }
 .piece.active {
-  filter: drop-shadow(0 0 28px currentColor);
+  filter: drop-shadow(0 0 28px var(--c));
 }
 
 /* ---------- peças em SVG (proposta, 8.1): brinquedos de plástico macio ----------
@@ -1489,7 +1497,7 @@ select {
   stroke-width: 3;
 }
 .mini-goal {
-  stroke: rgb(255 255 255 / 0.6);
+  stroke: color-mix(in srgb, var(--on-bg) 60%, transparent);
   stroke-width: 3.5;
   stroke-dasharray: 5 4;
 }
@@ -1589,15 +1597,15 @@ select {
   stroke-width: 4.5;
 }
 .ring-track {
-  stroke: rgb(255 255 255 / 0.14);
+  stroke: color-mix(in srgb, var(--on-bg) 14%, transparent);
 }
 .ring-fill {
-  stroke: #fff;
+  stroke: var(--on-bg);
   stroke-linecap: round;
 }
 .twist-arrows {
   fill: none;
-  stroke: #fff;
+  stroke: var(--on-bg);
   stroke-width: 4.5;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -1661,7 +1669,7 @@ select {
   left: -0.4rem;
   right: -0.4rem;
   top: calc(0.4rem + var(--ball) / 2 + 55px - 1.5px);
-  border-top: 3px dashed rgb(255 255 255 / 0.6);
+  border-top: 3px dashed color-mix(in srgb, var(--on-bg) 60%, transparent);
   pointer-events: none;
 }
 .pull-chevrons {
@@ -1953,13 +1961,13 @@ select {
   fill: none;
 }
 .hold-track {
-  stroke: rgb(255 255 255 / 0.45);
+  stroke: color-mix(in srgb, var(--on-bg) 45%, transparent);
   stroke-width: 4;
   stroke-linecap: round;
   stroke-dasharray: 0.001 0.0545;
 }
 .hold-fill {
-  stroke: #fff;
+  stroke: var(--on-bg);
   stroke-width: 5.5;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
@@ -2040,7 +2048,7 @@ select {
 }
 .golf-arrow {
   fill: none;
-  stroke: #fff;
+  stroke: var(--on-bg);
   stroke-width: 5;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -2103,7 +2111,7 @@ select {
 .mv-arrow path,
 .mv-lines {
   fill: none;
-  stroke: #fff;
+  stroke: var(--on-bg);
   stroke-width: 4.5;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -2114,7 +2122,7 @@ select {
 }
 .mv-track {
   fill: none;
-  stroke: rgb(255 255 255 / 0.14);
+  stroke: color-mix(in srgb, var(--on-bg) 14%, transparent);
   stroke-width: 4;
 }
 .motion-card.tap :is(.mv-arrow, .mv-lines, .mv-track) {
@@ -2148,7 +2156,7 @@ select {
    sequência, chamando o grito; com som, acendem conforme o volume (o medidor) */
 .wave {
   fill: none;
-  stroke: #fff;
+  stroke: var(--on-bg);
   stroke-width: 4;
   stroke-linecap: round;
   opacity: 0.85;
@@ -2188,13 +2196,13 @@ select {
   bottom: 1%;
   height: 0.45rem;
   border-radius: var(--r-pill);
-  background: rgb(255 255 255 / 0.18);
+  background: color-mix(in srgb, var(--on-bg) 18%, transparent);
   overflow: hidden;
 }
 .motion-bar span {
   display: block;
   height: 100%;
-  background: #fff;
+  background: var(--on-bg);
   transition: width 0.08s linear;
 }
 
@@ -2202,7 +2210,7 @@ select {
    no lugar */
 .flick-arrow path {
   fill: none;
-  stroke: #fff;
+  stroke: var(--on-bg);
   stroke-width: 5;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -2448,7 +2456,7 @@ select {
 }
 .new-record {
   font-size: 1.8rem;
-  color: var(--yellow);
+  color: var(--accent);
   margin: 0 0 1rem;
 }
 .big {
@@ -2524,7 +2532,7 @@ select {
 }
 .drill-dots span.on {
   background: var(--yellow);
-  border-color: var(--yellow);
+  border-color: var(--accent);
   animation: pop 0.2s ease-out;
 }
 .drill-title {
@@ -2532,13 +2540,13 @@ select {
   margin: 0 0 0.25rem;
   font-size: 2.25rem;
   font-weight: 900;
-  color: var(--yellow);
+  color: var(--accent);
 }
 
 /* erro: a peça certa pulsa com "Era esta!"; a peça tocada ganha um ✕ */
 .slot.reveal > .piece {
   z-index: 2;
-  filter: drop-shadow(0 0 0.4rem #fff) drop-shadow(0 0 1.5rem currentColor);
+  filter: drop-shadow(0 0 0.4rem #fff) drop-shadow(0 0 1.5rem var(--c));
   animation: reveal 0.3s ease-in-out 4 alternate;
 }
 @keyframes reveal {
@@ -2755,7 +2763,7 @@ select {
   font-weight: 800;
 }
 .error {
-  color: #ff8a80;
+  color: var(--warn);
   text-align: center;
   font-size: 1.1rem;
 }
@@ -2763,8 +2771,8 @@ select {
 /* ---------- Aprender (tutorial) ---------- */
 .learn-btn {
   background: var(--bg2);
-  border: 2px solid var(--yellow);
-  color: var(--yellow);
+  border: 2px solid var(--accent);
+  color: var(--accent);
   border-radius: var(--r-pill);
   padding: 0.8rem 1.6rem;
   font-size: 1.3rem;
@@ -2897,7 +2905,7 @@ select {
   justify-content: center;
   align-items: center;
   gap: 0.4rem 0.75rem;
-  color: var(--yellow);
+  color: var(--accent);
   font-weight: 700;
 }
 .tut-safety .chip {
@@ -2907,11 +2915,11 @@ select {
 }
 .tut-warn {
   margin: 0;
-  color: #ff8a80;
+  color: var(--warn);
 }
 .tut-note {
   margin: 0;
-  color: #9be59f;
+  color: var(--ok);
   font-weight: 700;
 }
 /* pré-permissão do microfone na lição do Grita! */
@@ -2963,11 +2971,11 @@ select {
 }
 .tut-dot.on {
   background: var(--yellow);
-  border-color: var(--yellow);
+  border-color: var(--accent);
   animation: pop 0.2s ease-out;
 }
 .tut-done {
-  color: var(--yellow);
+  color: var(--accent);
   font-weight: 900;
   animation: pop 0.25s ease-out;
 }
@@ -3141,7 +3149,7 @@ select {
   color: var(--muted);
 }
 .pass-set.on {
-  border-color: var(--yellow);
+  border-color: var(--accent);
   background: var(--sel);
 }
 .pass-players {
@@ -3242,7 +3250,7 @@ select {
   font-weight: 700;
 }
 .tempo button.on {
-  border-color: var(--yellow);
+  border-color: var(--accent);
   background: var(--sel);
 }
 .pass-legend {
@@ -3416,7 +3424,7 @@ select {
   width: 0.7em;
   height: 0.7em;
   border-radius: 50%;
-  border: 0.07em solid #fff;
+  border: 0.07em solid var(--on-bg);
   opacity: 0;
 }
 /* onde fica a ponta do dedo em cada peça */
@@ -3592,6 +3600,77 @@ select {
   --c-shout: #f6efad;
 }
 
+/* Claro (opcional na proposta): quem prefere a tela clara, por exemplo ao sol. Fundo creme e as
+   peças com o contorno escuro e a cor viva de sempre. O texto na cor de cada ação (--c-<id>-t)
+   tem a luminosidade limitada (OKLCH, L ≤ 0,48: pelo menos 4,6:1 no creme), e o que era branco
+   sobre o fundo (--on-bg) fica escuro */
+:root.tema-claro {
+  color-scheme: light;
+  --bg: #faf5ea;
+  --bg2: #f0e7d6;
+  --bg3: #e4d8c2;
+  --fg: #1b1033;
+  --muted: #5b5170;
+  --line: #8a7fa0;
+  --focus: #5b2bd6;
+  --sel: #f6e7c1;
+  --socket-line: #cfc3ab;
+  --socket-bg: #f5eee2;
+  --socket-fg: #857a65;
+  --accent: #8a5a00;
+  --on-bg: #1b1033;
+  --warn: #b3261e;
+  --ok: #186a2c;
+  --c-bop-t: #b90000;
+  --c-twist-t: #064fd2;
+  --c-pull-t: #875100;
+  --c-selfie-t: #ae005b;
+  --c-pop-t: #703caf;
+  --c-flick-t: #007464;
+  --c-hammer-t: #4f5f76;
+  --c-sing-t: #9c009c;
+  --c-golf-t: #007322;
+  --c-scrub-t: #026883;
+  --c-drink-t: #a23400;
+  --c-cradle-t: #684d92;
+  --c-answer-t: #107300;
+  --c-saw-t: #963d35;
+  --c-shout-t: #6f5e00;
+}
+/* o nome do jogo: amarelo com contorno escuro, como as peças */
+.tema-claro .logo {
+  -webkit-text-stroke: 0.025em var(--ink);
+  text-shadow: 0 6px 0 var(--ink);
+}
+/* os poços (o trilho do Puxa!, os encaixes do Ação) ficam um tom abaixo do fundo, em vez de
+   quase pretos */
+.tema-claro .track {
+  background: color-mix(in srgb, var(--bg) 86%, #000);
+}
+.tema-claro .mini-track {
+  fill: color-mix(in srgb, var(--bg) 86%, #000);
+}
+.tema-claro .board.all > .slot:not(.off) {
+  background: color-mix(in srgb, var(--bg2) 92%, #000);
+  box-shadow: inset 0 3px 0 rgb(0 0 0 / 0.1);
+}
+/* plaquinhas brancas sobre o creme: uma borda escura as separa do fundo */
+.tema-claro .slot.reveal > .piece::after,
+.tema-claro .speedup.unlock,
+.tema-claro .speedup.moved {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+/* as setas ▼ do Puxa! ficam no trilho, agora claro: na cor escura da ação (a do texto) */
+.tema-claro .pull-chevrons,
+.tema-claro .mini-chevrons {
+  stroke: currentColor;
+}
+/* desenhos claros que ficam sobre o fundo: o barbante do balão e o arco do Nina! */
+.tema-claro .balloon-string,
+.tema-claro .cradle-arc {
+  stroke: var(--on-bg);
+}
+
 /* ---------- animações reduzidas ----------
    A classe `anim-reduzidas` vai no <html> (look.ts): pela opção "Animações" (Ajustes > Tema e
    animações) ou, se a pessoa não escolheu, pelo "remover animações" do Android. Fica no fim do
@@ -3628,8 +3707,8 @@ select {
 .anim-reduzidas .gesture-hand::before {
   animation: none;
 }
-@keyframes hit-glow-a { 40% { filter: drop-shadow(0 0 24px currentColor) brightness(1.2); } }
-@keyframes hit-glow-b { 40% { filter: drop-shadow(0 0 24px currentColor) brightness(1.2); } }
+@keyframes hit-glow-a { 40% { filter: drop-shadow(0 0 24px var(--c)) brightness(1.2); } }
+@keyframes hit-glow-b { 40% { filter: drop-shadow(0 0 24px var(--c)) brightness(1.2); } }
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes wave-glow { from { opacity: 0.9; } }
 @keyframes wake-glow { 20%, 60% { filter: drop-shadow(0 0 14px var(--focus)); } }

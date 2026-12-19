@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 3.4 em andamento. Feitas a parte 1 (o diálogo Tema e animações, nos Ajustes, o tema Alto contraste e a opção Animações normais ou reduzidas) e a parte 2 (o tema Calmo). **Próximo: parte 3, o tema Claro** (opcional na proposta, 8.8): fundo creme e contorno escuro. Antes, os traços brancos que hoje contam com o fundo escuro precisam virar tokens: os anéis (`.ring-track`, `.ring-fill`, `.hold-track`, `.hold-fill`), as setas desenhadas (`.twist-arrows`, `.golf-arrow`, `.flick-arrow`), os pontos da batida (`.beats span`), a barra de tempo (`.time-bar`), as linhas tracejadas (`.mini-goal`, `.pull-goal`) e os textos de aviso com cor escrita à mão (`.error`, `.tut-warn` em `#ff8a80`; `.tut-note` em `#9be59f`). As cores das ações usadas como texto (o comando, os rótulos) precisam de uma versão mais escura para dar 4,5:1 no fundo claro, e o anel de foco amarelo some no creme (precisa de um escuro). O tema entra em `THEMES` (storage.ts), em `THEME_OPTS`/`THEME_TEXT` (LookDialog.tsx, com o ícone `sol`) e num bloco `:root.tema-claro` (com `color-scheme: light`); os cenários `temas` e `calmo` das capturas servem de modelo. Se a parte 3 ficar para depois, o 3.5 (comemorações) vem a seguir, e a comemoração nova respeita o Calmo (sem confete nem brilho; regra no bloco do Calmo, no fim do `styles.css`).
+Item 3.4 feito, em 3 partes: o diálogo Tema e animações (nos Ajustes), o tema Alto contraste e a opção Animações normais ou reduzidas (parte 1), o tema Calmo (parte 2) e o tema Claro (parte 3). **Próximo: item 3.5**, comemorações, figurinhas e personagem opcional (proposta: comemorações em 7.6, álbum de figurinhas em 7.11, personagem em 8.1). A comemoração nova respeita o tema Calmo (sem confete nem brilho: regra no bloco do Calmo, no fim do `styles.css`) e as animações reduzidas (bloco `.anim-reduzidas`), e usa os tokens (`--on-bg` para traço sobre o fundo, `--accent` para o amarelo como texto), para valer em todos os temas. `TEMA=<id> node scripts/capturas.mjs` revisa um tema na suíte inteira.
 
 ## Itens
 
@@ -73,7 +73,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 3.1 | Tokens de design e cores das ações num só lugar (paleta nova) | feito |
 | 3.2 | Fontes empacotadas e ícones SVG | feito |
 | 3.3 | Peças redesenhadas em SVG e tabuleiro de encaixes | feito |
-| 3.4 | Temas Alto contraste, Calmo e Claro; animações reduzidas | em andamento (partes 1 e 2 feitas) |
+| 3.4 | Temas Alto contraste, Calmo e Claro; animações reduzidas | feito |
 | 3.5 | Comemorações, figurinhas e personagem opcional | pendente |
 | 3.6 | Modos Revezamento, Cooperativo e Duelo | pendente |
 | 3.7 | Acionadores, menus narrados, jogar sem olhar, Libras | pendente |
@@ -335,6 +335,15 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Para o dono confirmar:** o Calmo trava as animações reduzidas e o som suave (sem mudar o que está gravado); a cor dos perfis também fica mais suave; saem os efeitos de luz e o confete de dentro das peças; a peça nova não acende.
   - **Validar no tablet:** se as cores mais suaves continuam fáceis de distinguir na tela do aparelho (o Gira! azul e o Peteleco! verde-água, o Estoura! e o Nina!); se o som suave é ouvido numa sala com barulho.
   - **Capturas:** cenário novo `calmo`, deitado e em pé. Um perfil com "Normais" e som normal gravados liga o Calmo e confere que as animações ficam reduzidas e travadas ("Normais" não muda nada), que o cartão do Ação perde o laranja vivo, o anel firme sem brilho no Clássico, no Ação e no Aprender, a mão parada, o acerto que só clareia, a cor do perfil com menos saturação e, em Volumes e voz, o Suave travado sem apagar o "normal" gravado; nada sai da tela. A suíte inteira, o `acaoLonga` e a galeria passaram.
+
+- 3.4, parte 3: tema Claro (proposta, 8.8, opcional).
+  - **Onde:** a quarta opção do Tema, com um sol no botão e a frase "Fundo creme e contornos escuros, para quem prefere a tela clara (por exemplo, ao sol)".
+  - **Como fica:** fundo creme, cartões e encaixes num bege um tom abaixo, letras escuras. As peças mantêm a cor viva e o contorno escuro de sempre (é o contorno que as separa do fundo claro). Os cartões do menu continuam vivos, e o nome do jogo ganhou um contorno escuro. O texto na cor de cada ação (o comando, os rótulos, as listas) fica num tom escuro da mesma cor, com pelo menos 4,6:1 no creme; o amarelo usado como texto ou como borda do que está escolhido vira âmbar escuro; as setas e os anéis desenhados em volta das peças, os pontos da batida e as barras ficam escuros; o trilho do Puxa! e os encaixes do Ação ficam claros; as plaquinhas brancas ("Era esta!", "Peça nova!") ganham borda escura. O anel de foco do teclado é roxo-escuro (o amarelo some no creme).
+  - **Como:** o que contava com o fundo escuro virou token, que só o Claro troca: `--c-<id>-t` (texto de cada ação), `--accent`, `--on-bg`, `--warn` e `--ok`. Nos outros temas, os tokens têm os valores de antes, e as capturas do Padrão não mudaram. Os brilhos passaram a usar a cor viva da peça (`var(--c)`) em vez da cor do texto. `TEMA=claro node scripts/capturas.mjs` roda a suíte inteira com o tema gravado: foi assim que as telas do Claro foram revisadas.
+  - **Efeito para quem joga:** nada muda para quem não escolhe o Claro. Para quem joga perto de uma janela ou ao sol, ou simplesmente prefere fundo claro (muitos adultos e idosos), a tela fica legível sem reflexo do fundo escuro. As regras, os gestos e os tamanhos não mudam.
+  - **Para o dono confirmar:** se o Claro fica (a proposta o deixou opcional); o creme em vez de branco puro; o anel de foco roxo-escuro no Claro.
+  - **Validar no tablet:** se o creme não fica amarelado demais na tela do aparelho; se as peças claras (Peteleco!, Limpa!, Nina!, Grita!) se destacam bem do encaixe só com o contorno.
+  - **Capturas:** cenário `claro`, deitado e em pé: escolhe o Claro no diálogo e confere, depois de recarregar, o fundo creme (também na barra do Android), o comando no tom escuro da ação e as setas escuras do Gira!, sem nada sair da tela no menu, no Clássico, no Ação e no Aprender. A suíte inteira com `TEMA=claro` passou, e a revisão das telas achou três defeitos, já corrigidos: as bolinhas do "Acertar o ritmo" sumiam no creme, as setas do Puxa! ficavam amarelas sobre o trilho claro e as células das peças desligadas mostravam um encaixe bege. A suíte de sempre, o `acaoLonga` e a galeria passaram; no Padrão, só o diálogo do tema mudou (a opção nova).
 
 ## Pendências que dependem do dono
 

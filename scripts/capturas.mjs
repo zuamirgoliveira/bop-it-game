@@ -3,6 +3,8 @@
 // Uso:  npm run capturas                     → faz o build e captura todos os cenários
 //       node scripts/capturas.mjs menu acao  → só alguns cenários (precisa de dist/ pronto)
 //       DIST=/outro/build node scripts/capturas.mjs acao → captura outro build no lugar de dist/
+//       TEMA=claro node scripts/capturas.mjs → todos os cenários com um tema gravado (claro,
+//         contraste, calmo), para revisar o tema na suíte inteira
 // Saída: capturas/<data-hora>/*.png (fora do git).
 //
 // Sobe `vite preview` e um Chrome headless com perfil novo (o service worker de um perfil
@@ -21,8 +23,12 @@ const URL_APP = `http://127.0.0.1:${PORTA_APP}/`;
 const DEITADO = [1005, 600];
 const EM_PE = [600, 1005];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-// Armazenamento limpo, mas já passado pelas boas-vindas (senão todo cenário abriria nelas).
-const LIMPAR = "localStorage.clear(); localStorage.setItem('bopit.welcomed', 'true')";
+// Armazenamento limpo, mas já passado pelas boas-vindas (senão todo cenário abriria nelas),
+// e com o tema de TEMA, se houver (os cenários que gravam configurações próprias o trocam).
+const TEMA = process.env.TEMA;
+const LIMPAR =
+  "localStorage.clear(); localStorage.setItem('bopit.welcomed', 'true')" +
+  (TEMA ? `; localStorage.setItem('bopit.settings', JSON.stringify({ theme: ${JSON.stringify(TEMA)} }))` : '');
 
 // Seletores dos cenários: atualize aqui quando a interface mudar.
 const SEL = {
@@ -914,6 +920,63 @@ const CENARIOS = {
     await p.tapSel('.sound-card .big');
     await p.waitFor(`!document.querySelector('.sound-card') && !!document.querySelector('.adult')`, 2000);
   },
+  // tema Claro: fundo creme, o texto das ações escuro e o que era branco sobre o fundo escuro
+  async claro(p, foto) {
+    const raiz = (cls) => p.eval(`document.documentElement.classList.contains('${cls}')`);
+    const menu = `!!document.querySelector(${JSON.stringify(SEL.menu)})`;
+    const cor = (sel, prop) => p.eval(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); return e ? getComputedStyle(e)[${JSON.stringify(prop)}] : 'sem ${sel}'; })()`);
+    await p.eval(`localStorage.setItem('bopit.profiles', JSON.stringify([{ id: 'ana', name: 'Ana', avatar: '🐼', color: '#e71d36', help: 'nenhuma', best: {} }]));
+      localStorage.setItem('bopit.profile', 'ana')`);
+    await p.ir(URL_APP);
+    await p.waitFor(menu);
+    await sleep(300);
+    await p.tapSel(SEL.config);
+    await p.tapSel('texto=Tema e animações');
+    await p.waitFor(`!!document.querySelector('.look-card')`, 2000);
+    await p.tapSel('texto=Claro');
+    await sleep(200);
+    if (!(await raiz('tema-claro')) || (await raiz('anim-reduzidas'))) throw new Error('o Claro não ligou (ou reduziu as animações)');
+    await cabeNaTela(p, '.look-card');
+    await p.shot(foto('claro-dialogo'));
+    await p.tapSel('.look-card .big');
+    await p.waitFor(`!document.querySelector('.look-card')`, 2000);
+    await p.ir(URL_APP);
+    await p.waitFor(menu);
+    await sleep(300);
+    if (!(await raiz('tema-claro'))) throw new Error('o Claro não ficou gravado');
+    const fundo = await cor('body', 'backgroundColor');
+    if (fundo !== 'rgb(250, 245, 234)') throw new Error(`fundo no Claro: ${fundo}`);
+    const barra = await p.eval(`document.querySelector('meta[name="theme-color"]').content`);
+    if (barra !== '#faf5ea') throw new Error(`cor da barra do Android no Claro: ${barra}`);
+    await cabeNaTela(p, '.mode, .learn-btn, .tool-btn');
+    await p.shot(foto('claro-menu'));
+    // Clássico: a palavra do comando no tom escuro do Bate! e as setas do Gira! escuras
+    await p.tapSel(SEL.classico);
+    await proximoComando(p);
+    await sleep(300);
+    const palavra = await cor('.callout .cmd-word, .callout .cmd', 'color');
+    if (palavra !== 'rgb(185, 0, 0)') throw new Error(`comando Bate! no Claro: ${palavra}`);
+    const setas = await cor('.twist-arrows', 'stroke');
+    if (setas !== 'rgb(27, 16, 51)') throw new Error(`setas do Gira! no Claro: ${setas}`);
+    await cabeNaTela(p, '.piece, .callout, .top');
+    await p.shot(foto('claro-classico'));
+    await p.tapSel(SEL.pausar);
+    await p.tapSel(SEL.sair);
+    await p.waitFor(menu, 3000);
+    await p.tapSel(SEL.acao);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.comando)})`, 10000);
+    await sleep(150);
+    await tabuleiroOk(p);
+    await p.shot(foto('claro-acao'));
+    await p.tapSel(SEL.pausar);
+    await p.tapSel(SEL.sair);
+    await p.waitFor(menu, 3000);
+    await p.tapSel(SEL.aprender);
+    await p.waitFor(`!!document.querySelector('.tut-groups')`, 3000);
+    await sleep(500);
+    await cabeNaTela(p, '.tut-chip, .tut-word, .tut-piece, .tut-foot');
+    await p.shot(foto('claro-aprender'));
+  },
   async acaoLonga(p, foto) {
     await p.tapSel(SEL.acao);
     let liberou = false;
@@ -1525,6 +1588,7 @@ const ROTEIRO = [
   ['desafioTroca', DEITADO, ''], ['desafioTroca', EM_PE, '-em-pe'],
   ['temas', DEITADO, ''], ['temas', EM_PE, '-em-pe'],
   ['calmo', DEITADO, ''], ['calmo', EM_PE, '-em-pe'],
+  ['claro', DEITADO, ''], ['claro', EM_PE, '-em-pe'],
 ];
 
 // Cenários lentos: só rodam quando pedidos pelo nome (ex.: node scripts/capturas.mjs acaoLonga).

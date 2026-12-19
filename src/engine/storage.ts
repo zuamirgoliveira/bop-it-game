@@ -6,10 +6,11 @@ export type Level = 0 | 1 | 2 | 3;
 export type VoiceRate = 'devagar' | 'normal' | 'rapida';
 /**
  * Tema da tela (proposta, 8.8): o de sempre (roxo-noite), o Alto contraste, para quem enxerga
- * pouco, e o Calmo, para quem se incomoda com muito estímulo.
+ * pouco, o Calmo, para quem se incomoda com muito estímulo, e o Claro, para quem prefere a tela
+ * clara.
  */
-export type Theme = 'padrao' | 'contraste' | 'calmo';
-export const THEMES: Theme[] = ['padrao', 'contraste', 'calmo'];
+export type Theme = 'padrao' | 'contraste' | 'calmo' | 'claro';
+export const THEMES: Theme[] = ['padrao', 'contraste', 'calmo', 'claro'];
 /** Animações que se repetem (proposta, 8.7): normais ou reduzidas. */
 export type Motion = 'normais' | 'reduzidas';
 
