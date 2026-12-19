@@ -1115,6 +1115,79 @@ const CENARIOS = {
     await sleep(200);
     if (await p.eval(`!!document.querySelector('.tut-piece .gesture-hand')`)) throw new Error('a mão do Aprender não sumiu ao tocar');
   },
+  // peças de toque no meio do gesto (no Aprender): cada etapa mostra que contou
+  async toques(p, foto) {
+    await p.tapSel(SEL.aprender);
+    await p.waitFor(`!!document.querySelector('.tut-piece')`, 3000);
+    const licao = async (id) => {
+      await p.tapSel(`.tut-chip.cmd-${id}`);
+      await sleep(400);
+    };
+    const tem = (sel) => p.eval(`!!document.querySelector(${JSON.stringify(sel)})`);
+    const texto = (sel) => p.eval(`document.querySelector(${JSON.stringify(sel)})?.textContent ?? ''`);
+    // Martela!: no 1º toque o prego afunda, o martelo bate e a dica vira "+1!"
+    await licao('hammer');
+    await p.tapSel(PECA.hammer);
+    await sleep(120);
+    if ((await texto('.nail-pad .gesture-badge')) !== '+1!') throw new Error('o Martela! não contou o 1º toque');
+    if (!(await tem('.nail-pad .hammer-hit'))) throw new Error('o martelo não apareceu');
+    await p.shot(foto('toques-martela'));
+    // Estoura!: o balão cresce a cada toque, e a dica diz quantos faltam
+    await licao('pop');
+    await p.tapSel(PECA.pop);
+    await sleep(80);
+    await p.tapSel(PECA.pop);
+    await sleep(200);
+    if ((await texto('.balloon-pad .gesture-badge')) !== '1!') throw new Error('o Estoura! não contou os toques');
+    await p.shot(foto('toques-estoura'));
+    // Canta!: enquanto o dedo segura, o anel enche
+    await licao('sing');
+    const m = await p.rect(PECA.sing);
+    await p.toque('touchStart', [[m.x + m.w / 2, m.y + m.h / 2]]);
+    await sleep(180);
+    if (!(await tem('.mic.holding'))) throw new Error('o Canta! não percebeu o dedo segurando');
+    await p.shot(foto('toques-canta'));
+    await p.toque('touchEnd', []);
+    // Tacada!: puxado o bastante, o taco fica amarelo e aparece "Solte!"
+    await licao('golf');
+    const g = await p.rect(PECA.golf);
+    const [gx, gy] = [g.x + g.w / 2, g.y + g.h / 2];
+    await p.toque('touchStart', [[gx, gy]]);
+    for (let d = 10; d <= 80; d += 10) {
+      await p.toque('touchMove', [[gx - d, gy]]);
+      await sleep(25);
+    }
+    await sleep(120);
+    if (!(await tem('.club.ready')) || !(await tem('.golf-release'))) throw new Error('a Tacada! não armou');
+    await p.shot(foto('toques-tacada'));
+    await p.toque('touchEnd', []);
+    await sleep(400);
+    // Limpa!: onde o dedo passa a sujeira some, a esponja sai e a barra enche
+    await licao('scrub');
+    const w = await p.rect(PECA.scrub);
+    await p.toque('touchStart', [[w.x + w.w * 0.2, w.y + w.h * 0.3]]);
+    for (let i = 1; i <= 6; i++) {
+      await p.toque('touchMove', [[w.x + w.w * (0.2 + i * 0.1), w.y + w.h * 0.3]]);
+      await sleep(25);
+    }
+    await p.toque('touchEnd', []);
+    await sleep(150);
+    if (await tem('.window .sponge')) throw new Error('a esponja do Limpa! não saiu ao esfregar');
+    await p.shot(foto('toques-limpa'));
+    // Peteleco!: no acerto, a bola sai disparada com um rastro
+    await licao('flick');
+    const f = await p.rect(PECA.flick);
+    const [fx, fy] = [f.x + f.w / 2, f.y + f.h * 0.6];
+    await p.toque('touchStart', [[fx, fy]]);
+    for (let d = 15; d <= 60; d += 15) {
+      await p.toque('touchMove', [[fx, fy - d]]);
+      await sleep(16);
+    }
+    await p.toque('touchEnd', []);
+    await sleep(90);
+    if (!(await tem('.flick-trail'))) throw new Error('o Peteleco! não deixou rastro');
+    await p.shot(foto('toques-peteleco'));
+  },
   // leitor de tela e teclado: papel, nome e gesto das peças, região viva do comando,
   // Enter faz o gesto inteiro, foco preso nos diálogos
   async teclado(p, foto) {
@@ -1182,6 +1255,7 @@ const ROTEIRO = [
   ['passaPodio', DEITADO, ''], ['teclado', DEITADO, ''], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
   ['ajustes', DEITADO, ''], ['vidas', DEITADO, ''], ['pecas', DEITADO, ''], ['pecas', EM_PE, '-em-pe'],
   ['ritmo', DEITADO, ''], ['ritmo', EM_PE, '-em-pe'], ['maos', DEITADO, ''], ['maos', EM_PE, '-em-pe'],
+  ['toques', DEITADO, ''], ['toques', EM_PE, '-em-pe'],
 ];
 
 // Cenários lentos: só rodam quando pedidos pelo nome (ex.: node scripts/capturas.mjs acaoLonga).

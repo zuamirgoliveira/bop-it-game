@@ -6,10 +6,13 @@ import { GestureHint } from './GestureHint';
 
 const POP_TAPS = 3;
 const POP_GAP_MS = 1200;
+/** Quanto o balão cresce a cada toque: no 2º ele ainda cabe na caixa da peça. */
+const BALLOON_GROW = 0.15;
 
 /**
  * Estoura!: 3 toques no balão, com até 1,2 s entre eles.
- * O balão cresce a cada toque e estoura no terceiro, soltando confete.
+ * O balão cresce a cada toque (a dica "3×" conta quantos faltam) e estoura no terceiro,
+ * soltando confete.
  */
 export function BalloonPop({ onAct, active, demo }: PieceProps) {
   const st = useRef({ taps: 0, last: -Infinity });
@@ -53,9 +56,19 @@ export function BalloonPop({ onAct, active, demo }: PieceProps) {
             ))}
           </span>
         )}
-        <span className="balloon" key={`b${popped}`} style={{ transform: `scale(${1 + taps * 0.22})` }}>
-          🎈
-        </span>
+        <svg
+          className="toy balloon"
+          key={`b${popped}`}
+          viewBox="0 0 100 100"
+          aria-hidden="true"
+          style={{ transform: `scale(${1 + taps * BALLOON_GROW})` }}
+        >
+          <path className="balloon-string" d="M50 85 C46 89 54 93 50 98" />
+          <path className="f-shade o" d="M45 85 L55 85 L50 77 Z" />
+          <ellipse className="f-c o" cx="50" cy="45" rx="27" ry="31.5" />
+          <ellipse className="balloon-shine" cx="39" cy="33" rx="6" ry="11" transform="rotate(25 39 33)" />
+          <circle className="spark" cx="37" cy="24" r="3" />
+        </svg>
         <span className="gesture-badge">{taps > 0 ? `${POP_TAPS - taps}!` : '3×'}</span>
         <GestureHint action="pop" show={demo} />
       </button>
@@ -71,11 +84,49 @@ const SCRUB_COLS = 8;
 const SCRUB_ROWS = 6;
 const SCRUB_DONE = 0.6;
 const BRUSH_PX = 22;
-const PICTURES = ['🌈', '⭐', '🐶', '🚀', '🦄', '🍦'];
+
+/** O que aparece atrás da sujeira, um por rodada (desenhos, não emoji: o emoji muda de um
+ *  Android para outro). */
+const PICTURES = [
+  <g key="sol" className="pic-sun">
+    <path className="pic-rays" d="M50 22 V30 M50 70 V78 M22 50 H30 M70 50 H78 M30 30 L36 36 M64 64 L70 70 M30 70 L36 64 M64 36 L70 30" />
+    <circle className="o" cx="50" cy="50" r="15" />
+  </g>,
+  <g key="arco-iris" className="pic-rainbow">
+    <path className="o r1" d="M20 68 A30 30 0 0 1 80 68 L73 68 A23 23 0 0 0 27 68 Z" />
+    <path className="o r2" d="M27 68 A23 23 0 0 1 73 68 L66 68 A16 16 0 0 0 34 68 Z" />
+    <path className="o r3" d="M34 68 A16 16 0 0 1 66 68 L59 68 A9 9 0 0 0 41 68 Z" />
+  </g>,
+  <path
+    key="estrela"
+    className="pic-star o"
+    d="M50 24 L57.6 40.5 L75.7 42.6 L62.3 55 L65.9 72.9 L50 64 L34.1 72.9 L37.7 55 L24.3 42.6 L42.4 40.5 Z"
+  />,
+  <g key="flor" className="pic-flower">
+    <path className="pic-stem" d="M50 58 V80" />
+    <circle className="o" cx="50" cy="35" r="9" />
+    <circle className="o" cx="62.4" cy="44" r="9" />
+    <circle className="o" cx="57.6" cy="58.6" r="9" />
+    <circle className="o" cx="42.4" cy="58.6" r="9" />
+    <circle className="o" cx="37.6" cy="44" r="9" />
+    <circle className="o pic-center" cx="50" cy="48" r="7.5" />
+  </g>,
+  <path
+    key="coracao"
+    className="pic-heart o"
+    d="M50 74 C34 62 24 53 24 41 C24 33 30 27 37.5 27 C43 27 47.5 30 50 35 C52.5 30 57 27 62.5 27 C70 27 76 33 76 41 C76 53 66 62 50 74 Z"
+  />,
+  <g key="peixe" className="pic-fish">
+    <path className="o" d="M64 50 L79 39 L79 61 Z" />
+    <ellipse className="o" cx="46" cy="50" rx="21" ry="13" />
+    <circle className="pic-eye" cx="36" cy="47" r="2.8" />
+  </g>,
+];
 
 /**
  * Limpa!: esfregar a janela suja. A sujeira some onde o dedo passa (canvas)
- * e conta quando 60% da janela estiver limpa; depois suja de novo.
+ * e conta quando 60% da janela estiver limpa; depois suja de novo. Enquanto ela está
+ * suja, uma esponja mostra o gesto (balança quando a peça é pedida).
  */
 export function ScrubWindow({ onAct, active, demo }: PieceProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -154,7 +205,7 @@ export function ScrubWindow({ onAct, active, demo }: PieceProps) {
   return (
     <div className={`piece scrub ${active ? 'active' : ''}`}>
       <div
-        className={`window ${shine ? 'shine' : ''}`}
+        className={`window ${shine ? 'shine' : ''} ${active || demo ? 'wiggle' : ''}`}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           last.current = null;
@@ -166,8 +217,24 @@ export function ScrubWindow({ onAct, active, demo }: PieceProps) {
         onPointerUp={() => (last.current = null)}
         {...pieceA11y('scrub', onAct)}
       >
-        <span className="window-picture">{PICTURES[round % PICTURES.length]}</span>
+        <svg className="window-picture" viewBox="0 0 100 100" aria-hidden="true">
+          {PICTURES[round % PICTURES.length]}
+        </svg>
         <canvas ref={canvas} className="dirt" />
+        {/* a moldura fica por cima da sujeira: a sujeira só aparece no vidro */}
+        <svg className="window-frame" viewBox="0 0 100 100" aria-hidden="true">
+          <path className="frame-bars" d="M50 8 V92 M8 50 H92" />
+          <rect className="frame-wood" x="4.5" y="4.5" width="91" height="91" rx="8" />
+          <rect className="frame-line" x="9" y="9" width="82" height="82" rx="4" />
+        </svg>
+        {pct === 0 && !shine && (
+          <svg className="sponge" viewBox="0 0 40 28" aria-hidden="true">
+            <rect className="o" x="3" y="3" width="34" height="22" rx="6" />
+            <circle cx="12" cy="11" r="2" />
+            <circle cx="24" cy="17" r="2" />
+            <circle cx="29" cy="9" r="1.8" />
+          </svg>
+        )}
         <span className="scrub-bar">
           <span style={{ width: `${Math.min(1, pct / SCRUB_DONE) * 100}%` }} />
         </span>

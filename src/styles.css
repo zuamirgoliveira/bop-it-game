@@ -35,7 +35,7 @@
   --blue: #1e88e5;
   --yellow: #ffc41a;
   --green: #43a047;
-  /* dica fixa de gesto nas peças (▼, 2×, ↻) e o taco pronto para soltar */
+  /* "pode soltar": o taco armado da Tacada! e a plaquinha "Solte!" */
   --hint: #ffeb3b;
 
   /* cores das ações (paleta aprovada no mockup): uma por ação, usada no comando, na peça, no
@@ -1410,28 +1410,28 @@ select {
   height: 100%;
   overflow: visible;
 }
-.toy .o {
+.piece .o {
   stroke: var(--outline);
   stroke-width: var(--ow);
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
-.toy .f-c { fill: var(--c); }
-.toy .f-shade { fill: var(--c-shade); }
-.toy .f-deep { fill: var(--c-deep); }
-.toy .f-light { fill: var(--c-light); }
-.toy .gloss {
+.piece .f-c { fill: var(--c); }
+.piece .f-shade { fill: var(--c-shade); }
+.piece .f-deep { fill: var(--c-deep); }
+.piece .f-light { fill: var(--c-light); }
+.piece .gloss {
   fill: none;
   stroke: #fff;
   stroke-width: 5;
   stroke-linecap: round;
   opacity: 0.45;
 }
-.toy .spark {
+.piece .spark {
   fill: #fff;
   opacity: 0.9;
 }
-.toy .drop {
+.piece .drop {
   fill: #000;
   opacity: 0.3;
 }
@@ -1723,31 +1723,19 @@ select {
   --tw: calc(var(--s) * 0.34);
   --th: calc(var(--s) * 0.74);
 }
-.board.all .camera {
-  width: calc(var(--s) * 0.78);
-}
-.board.all .nail-pad,
-.board.all .mic {
-  width: var(--g);
-}
-/* a base que afunda (sombra de 8 px) não ocupa lugar: o rótulo fica abaixo dela */
+/* os desenhos das peças de toque ocupam uns 74% do encaixe, como os das clássicas */
 .board.all .camera,
 .board.all .nail-pad,
-.board.all .mic {
-  margin-bottom: 0.4rem;
-}
-.board.all .mic {
-  font-size: 2rem;
-}
+.board.all .mic,
 .board.all .green,
 .board.all .flick-pad,
 .board.all .balloon-pad,
-.board.all .window,
+.board.all .window {
+  width: calc(var(--s) * 0.74);
+}
 .board.all .motion-card {
   width: calc(var(--s) * 0.86);
   height: var(--g);
-}
-.board.all .motion-card {
   padding: 0.25rem;
   gap: 0.15rem;
 }
@@ -1758,70 +1746,108 @@ select {
 .board.all .motion-card.tap .motion-icon {
   font-size: 1.6rem;
 }
-.board.all .balloon {
-  font-size: 2.4rem;
-}
-/* Selfie */
-.camera {
+/* ---------- peças de toque: desenhos em SVG numa caixa quadrada ----------
+   Nas peças que são um botão (Selfie!, Martela!, Canta!, Estoura!), o botão é a caixa */
+.camera,
+.nail-pad,
+.mic,
+.green,
+.flick-pad,
+.balloon-pad,
+.window {
   position: relative;
-  width: clamp(6.5rem, 19vmin, 9rem);
-  aspect-ratio: 1.3;
-  border-radius: 1.2rem;
-  border: 0.4rem solid var(--c-shade);
-  background: var(--c);
-  display: grid;
-  place-items: center;
-  box-shadow: 0 8px 0 var(--c-deep);
-}
-.camera:active {
-  transform: translateY(5px);
-  box-shadow: 0 3px 0 var(--c-deep);
-}
-.lens {
-  width: 45%;
+  display: block;
+  width: clamp(7rem, 24vmin, 10.5rem);
   aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #90caf9, #0d47a1 70%);
-  border: 0.35rem solid #222;
+  padding: 0;
+  border: none;
+  background: none;
+}
+/* dica do gesto no canto da peça (2×, 3×, segure, Solte!): plaquinha branca; no Martela! e
+   no Estoura!, ela conta os toques */
+.gesture-badge {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  padding: 0.15em 0.5em;
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 2px 0 var(--outline);
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Selfie!: a câmera afunda ao toque e o vidro da lente pisca (o flash é só na lente) */
+.camera-body {
+  transition: transform 0.06s;
+}
+.camera:active .camera-body {
+  transform: translateY(4px);
+}
+.lens-ring {
+  fill: #f4eefe;
+}
+.lens-dark {
+  fill: var(--outline);
+}
+.lens-glass {
+  fill: #3d63d6; /* vidro: azul de verdade, não a cor da peça */
   animation: shutter 0.25s ease-out;
 }
 @keyframes shutter {
   from {
-    background: #fff;
-    box-shadow: 0 0 30px #fff;
+    fill: #fff;
   }
 }
-
-/* Martela */
-.nail-pad {
-  width: clamp(6rem, 18vmin, 8.5rem);
-  aspect-ratio: 1;
-  border-radius: var(--r-md);
-  border: none;
-  background: #4e342e;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 8px 0 #3e2723;
+.flash-win {
+  fill: #fff6b0;
 }
+.camera > .gesture-hand {
+  top: 57%;
+}
+
+/* Martela!: o prego afunda a cada toque, e o martelo bate */
 .nail {
-  position: absolute;
-  left: 50%;
-  top: 12%;
-  width: 18%;
-  height: 50%;
-  margin-left: -9%;
-  background: linear-gradient(#cfd8dc 0 22%, #90a4ae 22%);
-  border-radius: 0.3rem 0.3rem 0.1rem 0.1rem;
   transition: transform 0.08s;
+}
+.nail-shine {
+  fill: #fff;
+  opacity: 0.75;
+}
+.wood {
+  fill: #c98f5c;
+}
+.grain {
+  fill: none;
+  stroke: #8a5a32;
+  stroke-width: 2.5;
+  stroke-linecap: round;
 }
 .hammer-hit {
   position: absolute;
-  top: 0;
-  left: 52%;
-  font-size: 2.2rem;
+  left: 40%;
+  width: 60%;
+  overflow: visible;
   pointer-events: none;
-  transform-origin: 100% 100%;
+  transform-origin: 87% 87%;
   animation: hammer-swing 0.15s ease-in forwards;
+}
+.hammer-handle-o {
+  stroke: var(--outline);
+  stroke-width: 12;
+  stroke-linecap: round;
+}
+.hammer-handle {
+  stroke: #c98f5c;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.hammer-head {
+  fill: #c3cddc;
 }
 @keyframes hammer-swing {
   from {
@@ -1831,55 +1857,24 @@ select {
     transform: rotate(0deg);
   }
 }
-/* dica fixa do gesto no canto da peça (2×, 3×, ↻, ←); no Martela! e no Estoura!, vira contagem */
-.gesture-badge {
-  position: absolute;
-  top: 0.3rem;
-  left: 0.5rem;
-  font-size: 1.3rem;
-  font-weight: 900;
-  line-height: 1.1;
-  color: var(--hint);
-  pointer-events: none;
-}
-.wood {
-  position: absolute;
-  inset: 55% 0 0;
-  background: repeating-linear-gradient(90deg, #8d6e63 0 12px, #795548 12px 24px);
+.nail-pad > .gesture-hand {
+  top: 27%;
 }
 
-/* Canta */
-.mic {
-  width: clamp(6rem, 18vmin, 8.5rem);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 0.4rem solid var(--c-shade);
-  background: var(--c);
-  font-size: 2.6rem;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 8px 0 var(--c-deep);
-}
-/* anel tracejado ("segure até encher"): enche em 350 ms enquanto o dedo segura */
-.hold-ring {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  rotate: -90deg;
-  pointer-events: none;
-}
-.hold-ring circle {
+/* Canta!: o anel pontilhado em volta do microfone enche em 350 ms enquanto o dedo segura */
+.hold-track,
+.hold-fill {
   fill: none;
 }
 .hold-track {
-  stroke: rgb(255 255 255 / 0.6);
-  stroke-width: 5;
-  stroke-dasharray: 0.045 0.0383;
+  stroke: rgb(255 255 255 / 0.45);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 0.001 0.0545;
 }
 .hold-fill {
   stroke: #fff;
-  stroke-width: 8;
+  stroke-width: 5.5;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
 }
@@ -1887,60 +1882,94 @@ select {
   stroke-dashoffset: 0;
   transition: stroke-dashoffset var(--hold) linear;
 }
+.mic-handle {
+  fill: var(--bg3);
+}
+.mic-grille {
+  fill: none;
+  stroke: var(--c-shade);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.mic .gloss {
+  stroke-width: 3.5;
+}
+.mic-body {
+  transition: transform 0.06s;
+}
+.mic.holding .mic-body {
+  transform: translateY(3px);
+}
+.mic > .gesture-hand {
+  top: 37%;
+}
 
-/* Tacada */
-.green {
-  width: clamp(8rem, 24vmin, 11rem);
-  height: clamp(6rem, 18vmin, 8.5rem);
-  border-radius: var(--r-md);
-  background: #2e7d32;
-  position: relative;
-  overflow: hidden;
+/* Tacada!: o taco gira em volta da mão (50, 6); armado, fica amarelo e aparece "Solte!" */
+.turf {
+  stroke: #1a6b2f;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.golf-ball {
+  fill: #fff;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.golf-ball.fly {
+  animation: fly 0.3s ease-out;
+}
+@keyframes fly {
+  to {
+    transform: translate(40px, -30px) scale(0.4);
+  }
 }
 .club {
-  position: absolute;
-  left: 52%;
-  bottom: 18%;
-  width: 0.5rem;
-  height: 70%;
-  background: #eceff1;
-  border-radius: 0.3rem;
-  transform-origin: 50% 0%;
-  top: 6%;
-}
-.club::after {
-  content: '';
-  position: absolute;
-  bottom: -0.3rem;
-  left: -1.2rem;
-  width: 1.7rem;
-  height: 0.7rem;
-  background: #90a4ae;
-  border-radius: 0.3rem;
-}
-.club.ready {
-  background: var(--hint);
+  transform-box: view-box;
+  transform-origin: 50px 6px;
 }
 .club.swing {
   transform: rotate(-60deg);
   transition: transform 0.12s ease-in;
 }
-.ball {
-  position: absolute;
-  left: 60%;
-  bottom: 12%;
-  width: 1.1rem;
-  height: 1.1rem;
-  border-radius: 50%;
-  background: #fff;
+.club-shaft-o {
+  stroke: var(--outline);
+  stroke-width: 10;
+  stroke-linecap: round;
 }
-.ball.fly {
-  animation: fly 0.3s ease-out;
+.club-shaft {
+  stroke: #d9dde8;
+  stroke-width: 5;
+  stroke-linecap: round;
 }
-@keyframes fly {
-  to {
-    transform: translate(6rem, -3rem) scale(0.4);
-  }
+.club.ready .club-shaft {
+  stroke: var(--hint);
+}
+.club-grip {
+  stroke: var(--outline);
+  stroke-width: 13;
+  stroke-linecap: round;
+}
+.club .gloss {
+  stroke-width: 3.5;
+}
+.golf-arrow {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity 0.15s;
+}
+.golf-arrow.off {
+  opacity: 0;
+}
+/* "Solte!" fica amarelo como o taco armado */
+.gesture-badge.golf-release {
+  background: var(--hint);
+}
+.green > .gesture-hand {
+  left: 47%;
+  top: 77%;
 }
 
 /* ---------- ações de movimento ---------- */
@@ -1996,60 +2025,79 @@ select {
 .motion-shout .demo { animation: demo-shout 0.3s ease-in-out infinite alternate; }
 @keyframes demo-shout { to { transform: scale(1.25); } }
 
-/* Peteleco */
-.flick-pad {
-  width: clamp(7rem, 21vmin, 9.5rem);
-  height: clamp(6.5rem, 19vmin, 9rem);
-  border-radius: var(--r-md);
-  background: #263238;
-  border: 0.3rem solid var(--c);
-  position: relative;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
+/* Peteleco!: a seta diz "para cima"; no acerto, a bola sai disparada (o rastro) e outra cai
+   no lugar */
+.flick-arrow path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.flick-arrow {
-  font-size: 2.6rem;
-  font-weight: 900;
-  opacity: 0.5;
+.flick-arrow .faint {
+  stroke-width: 3;
+  opacity: 0.45;
 }
 .flick-ball {
-  position: absolute;
-  bottom: 12%;
-  width: 1.4rem;
-  height: 1.4rem;
-  border-radius: 50%;
-  background: var(--c);
-  animation: flick-up 0.35s ease-out;
+  animation: flick-in 0.35s ease-out;
 }
-@keyframes flick-up {
-  from { transform: translateY(-5rem); opacity: 0; }
+@keyframes flick-in {
+  from {
+    transform: translateY(-40px);
+    opacity: 0;
+  }
+}
+.flick-trail {
+  position: absolute;
+  left: 42%;
+  width: 16%;
+  bottom: 30%;
+  height: 70%;
+  border-radius: var(--r-pill);
+  background: linear-gradient(to top, var(--c), transparent);
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  animation: flick-trail 0.4s ease-out forwards;
+}
+@keyframes flick-trail {
+  from {
+    scale: 1 0.2;
+  }
+  to {
+    scale: 1 1;
+    translate: 0 -30%;
+    opacity: 0;
+  }
+}
+.flick-pad > .gesture-hand {
+  top: 62%;
 }
 
-/* Estoura */
-.balloon-pad {
-  width: clamp(7rem, 21vmin, 9.5rem);
-  height: clamp(6.5rem, 19vmin, 9rem);
-  border-radius: var(--r-md);
-  border: 0.3rem solid var(--c);
-  background: var(--bg3);
-  position: relative;
-  display: grid;
-  place-items: center;
-  overflow: visible;
-}
+/* Estoura!: o balão cresce a cada toque e estoura no terceiro, soltando confete */
 .balloon {
-  font-size: 3rem;
-  line-height: 1;
+  transform-origin: 50% 80%;
   transition: transform 0.12s cubic-bezier(0.3, 1.6, 0.5, 1);
   animation: balloon-in 0.3s ease-out;
 }
 @keyframes balloon-in {
-  from { transform: scale(0.2); opacity: 0; }
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+.balloon-string {
+  fill: none;
+  stroke: #e9e4ff;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.balloon-shine {
+  fill: #fff;
+  opacity: 0.45;
 }
 .confetti {
   position: absolute;
-  inset: 50% auto auto 50%;
+  inset: 45% auto auto 50%;
   pointer-events: none;
 }
 .confetti i {
@@ -2064,54 +2112,135 @@ select {
   from { transform: rotate(var(--a)) translateY(0); opacity: 1; }
   to { transform: rotate(var(--a)) translateY(-4.5rem); opacity: 0; }
 }
+.balloon-pad > .gesture-hand {
+  top: 45%;
+}
 
-/* Limpa */
+/* Limpa!: a sujeira (canvas) fica entre o vidro e a moldura; a esponja mostra o gesto
+   enquanto a janela está suja */
 .window {
-  width: clamp(8rem, 24vmin, 11rem);
-  height: clamp(6.5rem, 19vmin, 9rem);
-  border-radius: 0.6rem;
-  border: 0.4rem solid #8d6e63;
-  background: linear-gradient(#b3e5fc, #e1f5fe);
-  position: relative;
+  border: var(--ow) solid var(--outline);
+  border-radius: 10%;
   overflow: hidden;
   touch-action: none;
 }
-.window-picture {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: 3rem;
-}
-.dirt {
+.window-picture,
+.dirt,
+.window-frame {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
+.window-picture {
+  background: linear-gradient(var(--c), color-mix(in srgb, var(--c) 35%, #fff));
+}
+.pic-rays {
+  fill: none;
+  stroke: #ffc41a;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.pic-sun circle,
+.pic-star {
+  fill: #ffd23f;
+}
+.pic-heart {
+  fill: #ff5c7a;
+}
+.pic-rainbow .r1 {
+  fill: #ff5c5c;
+}
+.pic-rainbow .r2 {
+  fill: #ffd23f;
+}
+.pic-rainbow .r3 {
+  fill: #4fc46a;
+}
+.pic-flower circle {
+  fill: #ff7eb6;
+}
+.pic-flower .pic-center {
+  fill: #ffd23f;
+}
+.pic-stem {
+  fill: none;
+  stroke: #2e9e4f;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.pic-fish {
+  fill: #ff9a3d;
+}
+.pic-eye {
+  fill: var(--outline);
+}
+.window-frame {
+  pointer-events: none;
+}
+.frame-bars {
+  stroke: #e9f7ff;
+  stroke-width: 5;
+}
+.frame-wood {
+  fill: none;
+  stroke: #e9f7ff;
+  stroke-width: 9;
+}
+.frame-line {
+  fill: none;
+  stroke: var(--outline);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.sponge {
+  position: absolute;
+  right: 12%;
+  bottom: 16%;
+  width: 36%;
+  rotate: -12deg;
+  overflow: visible;
+  pointer-events: none;
+}
+.sponge rect {
+  fill: #ffe27a;
+}
+.sponge circle {
+  fill: #c9a52e;
+}
+.window.wiggle .sponge {
+  animation: sponge 0.9s ease-in-out infinite alternate;
+}
+@keyframes sponge {
+  from {
+    translate: -10% -6%;
+  }
+  to {
+    translate: 10% 6%;
+  }
+}
+/* limpou: um brilho branco no vidro */
 .window.shine::after {
-  content: '✨';
+  content: '';
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: 3rem;
+  background: radial-gradient(circle, rgb(255 255 255 / 0.85), transparent 65%);
   animation: pop 0.3s ease-out;
 }
 .scrub-bar {
   position: absolute;
-  left: 8%;
-  right: 8%;
-  bottom: 0.3rem;
+  left: 14%;
+  right: 14%;
+  bottom: 12%;
   height: 0.4rem;
   border-radius: var(--r-pill);
-  background: rgb(0 0 0 / 0.3);
+  background: rgb(0 0 0 / 0.35);
   overflow: hidden;
 }
 .scrub-bar span {
   display: block;
   height: 100%;
-  background: var(--c);
+  background: var(--c-deep);
 }
 
 /* fim de jogo */
@@ -3115,9 +3244,6 @@ select {
 }
 /* onde fica a ponta do dedo em cada peça */
 .bop-toy > .gesture-hand { top: 45%; }
-.nail-pad > .gesture-hand { top: 20%; }
-.piece.golf > .gesture-hand { left: 66%; top: 36%; }
-.piece.flick > .gesture-hand { top: 50%; }
 .hand-circle .hand { translate: -50% calc(-1 * var(--orbit, 3rem)); }
 
 .hand-tap .hand { animation: hand-tap 1.2s ease-in-out infinite; }
@@ -3215,6 +3341,7 @@ select {
    acima, que têm a mesma especificidade. Toda animação que se repete entra aqui. */
 @media (prefers-reduced-motion: reduce) {
   .motion-card .demo,
+  .window.wiggle .sponge,
   .rec-btn.on,
   .score.bump-0,
   .score.bump-1 {

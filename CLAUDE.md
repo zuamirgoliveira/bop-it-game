@@ -54,8 +54,8 @@ src/
     *.test.ts              # testes do motor
   components/
     Pieces.tsx             # Bate!, Gira!, Puxa! (peças clássicas, desenhadas em SVG)
-    TouchExtras.tsx        # Selfie, Martela, Canta, Tacada, Peteleco + MotionCard (cartão de sensor)
-    PopScrub.tsx           # Estoura! (balão) e Limpa! (janela com canvas)
+    TouchExtras.tsx        # Selfie, Martela, Canta, Tacada, Peteleco (desenhadas em SVG) + MotionCard (cartão de sensor)
+    PopScrub.tsx           # Estoura! (balão) e Limpa! (janela com a sujeira num canvas), em SVG
     SettingsModal.tsx      # Ajustes 🔧: som, "Como <nome> joga" e a entrada da Área dos adultos (segure 3 s)
     SoundDialog.tsx        # volumes separados (música, voz, efeitos), som suave e velocidade da voz do Android
     CalibrateDialog.tsx    # acertar o ritmo: 4 cliques para escutar, 8 para tocar junto (Área dos adultos)
@@ -239,8 +239,8 @@ Os ids internos em inglês seguem o Bop It! original; a palavra mostrada é em p
 | `pop` | Estoura! | toque | 3 toques no balão (≤ 1,2 s entre eles) |
 | `flick` | Peteleco! | toque | deslizar ≥ 40 px para cima em ≤ 250 ms |
 | `hammer` | Martela! | toque | 2 toques no prego (≤ 0,8 s entre eles) |
-| `sing` | Canta! | toque | segurar o microfone 350 ms |
-| `golf` | Tacada! | toque | puxar o taco ≥ 60 px para a esquerda e **soltar** |
+| `sing` | Canta! | toque | segurar o microfone 350 ms (o anel em volta enche) |
+| `golf` | Tacada! | toque | puxar o taco ≥ 60 px para a esquerda e **soltar** (armado, o taco fica amarelo e aparece "Solte!") |
 | `scrub` | Limpa! | toque | esfregar até limpar 60% da janela |
 | `drink` | Bebe! | sensor | ver tabela de detectores |
 | `cradle` | Nina! | sensor | idem |
@@ -258,7 +258,7 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
    - desenhe a peça em SVG (`viewBox="0 0 100 100"`, classe `toy`) como um brinquedo de plástico macio: contorno com a classe `o` (cor `--outline`, espessura `--ow`, a mesma em qualquer tamanho), corpo `f-c`, base que afunda `f-shade` ou `f-deep`, reflexo `gloss` e ponto de brilho `spark` (seção "peças em SVG" do `styles.css`). Nada de emoji dentro da peça;
    - use Pointer Events com `setPointerCapture` (o multitoque funciona sozinho);
    - dispare `onAct()` **uma vez** por gesto completo (o modo um toque não precisa de nada na peça: o invólucro `.slot` do GameScreen captura o toque antes do gesto);
-   - dê retorno visual a cada etapa do gesto, e uma dica fixa de direção ou de contagem (`.gesture-badge`: ↻, ←, 2×);
+   - dê retorno visual a cada etapa do gesto, e uma dica fixa: a direção desenhada na peça (as setas do Gira!, da Tacada! e do Peteleco!) ou a contagem numa plaquinha branca no canto (`.gesture-badge`: 2×, 3×, segure);
    - ponha `<GestureHint action={id} show={demo} />` no elemento do gesto (a ponta do dedo fica no centro dele; ajuste o ponto no CSS) e escolha o movimento da mão em `KIND` ([GestureHint.tsx](src/components/GestureHint.tsx));
    - no elemento do gesto, espalhe `{...pieceA11y(id, onAct)}` e ponha `<GestureDesc action={id} />`; escreva o gesto em `GESTURE` ([a11y.tsx](src/components/a11y.tsx)). Enter e Espaço fazem o gesto inteiro.
 4. **Ligar a peça** no `switch` de [GameScreen.tsx](src/screens/GameScreen.tsx) **e** no de [TutorialScreen.tsx](src/screens/TutorialScreen.tsx). Na tela Aprender, escrever a instrução em `HOWTO` e, se for de sensor, a dica de segurança em `SAFETY`; pôr a ação num grupo de `LESSON_GROUPS` em [lessons.ts](src/engine/lessons.ts) (a grade do Aprender cabe na tela com até 4 lições por grupo).
@@ -293,7 +293,7 @@ Os PNGs são gerados no build e **não vão para o git** (`public/icon-*.png` es
   - **`Game`:** é avançado em passos de 25 ms por um auxiliar `run()` que **para no primeiro comando ou erro**. Sem isso, o auxiliar "engole" os comandos seguintes.
   - **Sorteio:** testado com o RNG determinístico `seeded()`.
 - **Detectores:** recebem sequências de vetores de gravidade sintéticos (`pitch(d)`, `roll(d)`).
-- **Testar a interface sem o tablet:** dá para tirar prints com o Chrome headless via CDP. Rode `vite preview`, abra o Chrome com `--remote-debugging-port` e use `Input.dispatchMouseEvent` para simular gestos. Use um `--user-data-dir` **novo** a cada rodada, porque o service worker de um perfil reaproveitado serve a versão antiga do app. Com o armazenamento vazio, o app abre nas boas-vindas; para cair direto no menu, grave `bopit.welcomed` antes de carregar. O script [scripts/capturas.mjs](scripts/capturas.mjs) já faz tudo isso (`npm run capturas`) e confere que nada sai da tela (`cabeNaTela`) e que os 15 encaixes do Ação são iguais e contêm as peças (`tabuleiroOk`). `DIST=<pasta>` captura outro build; `npm run capturas:galeria` captura o Ação com todas as peças liberadas.
+- **Testar a interface sem o tablet:** dá para tirar prints com o Chrome headless via CDP. Rode `vite preview`, abra o Chrome com `--remote-debugging-port` e use `Input.dispatchMouseEvent` para simular gestos. Use um `--user-data-dir` **novo** a cada rodada, porque o service worker de um perfil reaproveitado serve a versão antiga do app. Com o armazenamento vazio, o app abre nas boas-vindas; para cair direto no menu, grave `bopit.welcomed` antes de carregar. O script [scripts/capturas.mjs](scripts/capturas.mjs) já faz tudo isso (`npm run capturas`) e confere que nada sai da tela (`cabeNaTela`) e que os 15 encaixes do Ação são iguais e contêm as peças (`tabuleiroOk`); o cenário `toques` faz o meio do gesto de cada peça de toque no Aprender e confere o retorno. `DIST=<pasta>` captura outro build; `npm run capturas:galeria` captura o Ação com todas as peças liberadas.
 
 ## Deploy
 

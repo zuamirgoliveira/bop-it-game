@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 3.3 em andamento, em 4 partes com um commit cada. **Parte 1 feita:** tabuleiro de encaixes e cabeçalho numa faixa (proposta, 7.7). **Parte 2 em andamento**, as peças redesenhadas em SVG (proposta, 8.1 e 8.5), em 3 commits: **2a feita** (Bate!, Gira!, Puxa! e a mão animada); **próximo: 2b**, as peças de toque (Selfie!, Estoura! com o balão em SVG, Peteleco! com rastro, Martela!, Canta! com o anel "segure", Tacada! com o "Solte!", Limpa! com a esponja que esfrega); depois **2c**, os cartões de sensor com o tablet desenhado fazendo o movimento e o medidor de volume do Grita!. Depois: parte 3, a miniatura de cada peça no lugar do emoji (comando, Aprender, gravação, escolha de peças); parte 4, no Desafio, as peças trocando de lugar a cada 20 pontos. Para ver as 15 peças juntas: `npm run capturas:galeria`.
+Item 3.3 em andamento, em 4 partes com um commit cada. **Parte 1 feita:** tabuleiro de encaixes e cabeçalho numa faixa (proposta, 7.7). **Parte 2 em andamento**, as peças redesenhadas em SVG (proposta, 8.1 e 8.5), em 3 commits: **2a feita** (Bate!, Gira!, Puxa! e a mão animada); **2b feita** (as sete peças de toque); **próximo: 2c**, os cartões de sensor (Bebe!, Nina!, Atende!, Serra!) com o tablet desenhado fazendo o movimento, sem nada saindo da borda, e o medidor de volume do Grita! ("mais alto!"), que precisa do nível do microfone vindo do runner (direto no DOM a cada quadro, como a barra de prazo). Os desenhos de referência estão no mockup (`Peca.dc.html`). Depois: parte 3, a miniatura de cada peça no lugar do emoji (comando, Aprender, gravação, escolha de peças); parte 4, no Desafio, as peças trocando de lugar a cada 20 pontos. Para ver as 15 peças juntas: `npm run capturas:galeria`.
 
 ## Itens
 
@@ -72,7 +72,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 |---|---|---|
 | 3.1 | Tokens de design e cores das ações num só lugar (paleta nova) | feito |
 | 3.2 | Fontes empacotadas e ícones SVG | feito |
-| 3.3 | Peças redesenhadas em SVG e tabuleiro de encaixes | em andamento (partes 1 e 2a feitas) |
+| 3.3 | Peças redesenhadas em SVG e tabuleiro de encaixes | em andamento (partes 1, 2a e 2b feitas) |
 | 3.4 | Temas Alto contraste, Calmo e Claro; animações reduzidas | pendente |
 | 3.5 | Comemorações, figurinhas e personagem opcional | pendente |
 | 3.6 | Modos Revezamento, Cooperativo e Duelo | pendente |
@@ -255,6 +255,19 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Como:** um componente `Icon` com os desenhos do Lucide copiados (licença ISC; os que vêm do Feather, MIT), sem dependência nova no npm. `Glyph` mostra um ícone ou um emoji, para os dados que podem trazer o bicho de um perfil (as opções do relatório, por exemplo). As licenças dos ícones e das fontes vão com o app em `public/licencas.txt`.
   - **Efeito para quem joga:** os ícones ficam iguais em qualquer aparelho (os emojis mudam de desenho de um Android para outro) e combinam entre si. Nos cartões coloridos dos modos, o ícone fica na tinta escura, como o texto, com bom contraste.
   - Capturas: nenhuma mudança de cenário; telas revistas: menu, Ajustes, Área dos adultos, Aprender, gravação, editor de perfil, vidas, pódio.
+
+- 3.3, parte 2b: as sete peças de toque desenhadas em SVG (proposta, 8.1 e 8.5), no estilo da parte 2a e a partir do mockup aprovado. A lógica dos gestos não mudou.
+  - **Selfie!:** uma câmera de brinquedo; ao toque, ela afunda e a lente pisca em branco (o flash continua só na peça).
+  - **Estoura!:** o balão desenhado (antes, emoji) cresce a cada toque e estoura em confete no terceiro; a plaquinha conta quantos faltam (3×, 2!, 1!). Ele cresce 15% por toque (antes, 22%), para não cobrir o texto da lição nem o encaixe de cima.
+  - **Peteleco!:** uma bola numa base, com a seta para cima desenhada; no acerto, a bola sai disparada com um rastro e outra cai no lugar.
+  - **Martela!:** prego numa tábua; a cada toque o prego afunda e um martelo desenhado (antes, emoji) bate na cabeça dele; a plaquinha passa de "2×" para "+1!".
+  - **Canta!:** microfone com um anel pontilhado em volta, que enche enquanto o dedo segura (os 350 ms do gesto), e a plaquinha "segure".
+  - **Tacada!:** taco e bola na grama, com a seta ← desenhada; o taco gira com o dedo e, armado (60 px), fica amarelo e aparece "Solte!"; ao soltar, ele bate e a bola voa.
+  - **Limpa!:** janela com moldura e a sujeira só no vidro. Atrás dela, um desenho por rodada (sol, arco-íris, estrela, flor, coração, peixe; antes, emoji). Enquanto a janela está suja, uma esponja fica no canto (balança quando a peça é pedida) e sai quando a pessoa começa a esfregar. Ao limpar, um clarão no vidro (antes, o emoji ✨).
+  - **Plaquinha da dica** (`.gesture-badge`): branca, com contorno escuro, no canto de cima da peça (antes, texto amarelo solto no canto esquerdo). As direções (↻, ←, ↑) viraram setas desenhadas nas peças.
+  - **No tabuleiro do Ação:** os desenhos ocupam uns 74% do encaixe, como os das clássicas; o ajuste provisório da parte 1 (rótulo descido nas peças com base) saiu.
+  - **Efeito para quem joga:** os limiares não mudaram (2 toques em 0,8 s, 3 toques em 1,2 s, 350 ms, 60 px, 40 px em 250 ms, 60% da janela). Muda o retorno: "segure" e "Solte!" dizem com palavras o que fazer na hora certa (o gesto da Tacada! só conta ao soltar), a esponja mostra o gesto de esfregar, o martelo e o balão mostram que cada toque contou, e o rastro do Peteleco! mostra o acerto. Os desenhos ficam iguais em qualquer Android (os emojis mudam), e o contorno grosso destaca a peça do encaixe (baixa visão, idosos); a cor nunca é a única pista.
+  - **Capturas:** cenário novo `toques` (deitado e em pé): no Aprender, faz o meio do gesto de cada peça de toque e confere o retorno (o "+1!" e o martelo, a contagem do balão, o anel do Canta!, o "Solte!", a esponja que sai, o rastro do Peteleco!). A suíte inteira, o `acaoLonga` e a galeria passaram.
 
 - 3.3, parte 2a: Bate!, Gira! e Puxa! desenhados em SVG (proposta, 8.1 e 8.5), a partir dos desenhos do mockup aprovado.
   - **O estilo:** brinquedo de plástico macio: contorno escuro grosso, a cor da peça em cima e um tom mais escuro na base, um reflexo e um ponto de brilho. O contorno é um token (`--outline`), com a mesma espessura em qualquer tamanho de peça (`--ow`: 4 px; 3 px no tabuleiro do Ação); o tema Alto contraste (3.4) só troca a cor dele. As classes dos traços ficam numa seção própria do `styles.css`, para as outras peças usarem igual.
