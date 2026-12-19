@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 3.3 em andamento, em 4 partes com um commit cada. **Parte 1 feita:** tabuleiro de encaixes e cabeçalho numa faixa (proposta, 7.7). **Parte 2 feita:** as 15 peças redesenhadas em SVG (proposta, 8.1 e 8.5), em 3 commits: 2a (Bate!, Gira!, Puxa! e a mão animada), 2b (as sete peças de toque) e 2c (os cartões de sensor e o medidor de volume do Grita!). **Próximo: parte 3**, a miniatura de cada peça no lugar do emoji da ação (`ACTIONS[a].icon`): no comando, nos chips do Aprender, na gravação de vozes e na escolha de peças. Os desenhos de referência estão no mockup (`Peca.dc.html`). Depois: parte 4, no Desafio, as peças trocando de lugar a cada 20 pontos. Para ver as 15 peças juntas: `npm run capturas:galeria`.
+Item 3.3 em andamento, em 4 partes com um commit cada. **Parte 1 feita:** tabuleiro de encaixes e cabeçalho numa faixa (proposta, 7.7). **Parte 2 feita:** as 15 peças redesenhadas em SVG (proposta, 8.1 e 8.5), em 3 commits: 2a (Bate!, Gira!, Puxa! e a mão animada), 2b (as sete peças de toque) e 2c (os cartões de sensor e o medidor de volume do Grita!). **Parte 3 feita:** a miniatura de cada peça no lugar do emoji da ação (proposta, 8.4). **Próximo: parte 4**, a predefinição Desafio com as peças trocando de lugar a cada 20 pontos (proposta, 7.4, tabela das predefinições). No Clássico em pé, a posição de cada peça está presa à área da grade pela classe; trocar de lugar pede posições por índice (ver a nota do 2.4). Para ver as 15 peças juntas: `npm run capturas:galeria`.
 
 ## Itens
 
@@ -72,7 +72,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 |---|---|---|
 | 3.1 | Tokens de design e cores das ações num só lugar (paleta nova) | feito |
 | 3.2 | Fontes empacotadas e ícones SVG | feito |
-| 3.3 | Peças redesenhadas em SVG e tabuleiro de encaixes | em andamento (partes 1 e 2 feitas) |
+| 3.3 | Peças redesenhadas em SVG e tabuleiro de encaixes | em andamento (partes 1, 2 e 3 feitas) |
 | 3.4 | Temas Alto contraste, Calmo e Claro; animações reduzidas | pendente |
 | 3.5 | Comemorações, figurinhas e personagem opcional | pendente |
 | 3.6 | Modos Revezamento, Cooperativo e Duelo | pendente |
@@ -255,6 +255,12 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Como:** um componente `Icon` com os desenhos do Lucide copiados (licença ISC; os que vêm do Feather, MIT), sem dependência nova no npm. `Glyph` mostra um ícone ou um emoji, para os dados que podem trazer o bicho de um perfil (as opções do relatório, por exemplo). As licenças dos ícones e das fontes vão com o app em `public/licencas.txt`.
   - **Efeito para quem joga:** os ícones ficam iguais em qualquer aparelho (os emojis mudam de desenho de um Android para outro) e combinam entre si. Nos cartões coloridos dos modos, o ícone fica na tinta escura, como o texto, com bom contraste.
   - Capturas: nenhuma mudança de cenário; telas revistas: menu, Ajustes, Área dos adultos, Aprender, gravação, editor de perfil, vidas, pódio.
+
+- 3.3, parte 3: a miniatura da peça no lugar do emoji da ação (proposta, 8.4).
+  - **O que mudou:** o ícone de cada ação passou a ser a própria peça, desenhada pequena e parada, como no mockup. Ela aparece no comando da partida (da altura da palavra), na faixa "Peça nova", na frase do erro ("Era [Bate!]"), nos chips e no título das lições do Aprender, na gravação de vozes (lista e sequência), na escolha de peças do Ação e no relatório. Os emojis de ação saíram do código; o "Passa!" da gravação usa o ícone de grupo do menu.
+  - **Como:** o desenho de cada peça virou uma parte exportada do componente (por exemplo `BOP_ART`, `TwistArt`, `MOTION_ART`), usada pela peça e pela miniatura (`PieceIcon`): mudar o desenho de uma peça muda o ícone junto. Puxa! e Limpa!, que no tabuleiro são feitas de camadas (o trilho e a bola; o desenho, a sujeira e a moldura), ganharam uma versão num desenho só. A miniatura segue o tamanho do texto em volta, tem o contorno mais fino e não anima.
+  - **Efeito para quem joga:** o que aparece ao lado da palavra é igual ao que se toca embaixo, na mesma cor e com o mesmo desenho, em qualquer Android (o emoji mudava de um aparelho para outro, e alguns não lembravam a peça: ⬇️ no Puxa!, 👶 no Nina!, 🔄 no Gira!). Ajuda principalmente quem ainda não lê ou lê devagar (crianças pequenas, crianças atípicas, idosos): basta procurar o desenho igual. Nos chips do Aprender, a miniatura ficou um pouco maior que o emoji (36 px), e a tela continua sem rolagem nas duas orientações.
+  - **Capturas:** o cenário `classico` confere a miniatura da peça pedida no comando; o `aprender`, a miniatura nos 15 chips e no título da lição; o `gravar`, as 15 miniaturas na lista e o ícone do Passa!. O `cartoes` passou a procurar o tablet dentro do cartão (as miniaturas dos chips também desenham um). A suíte inteira, o `acaoLonga` e a galeria passaram.
 
 - 3.3, parte 2c: os cartões de sensor desenhados em SVG (proposta, 8.1 e 8.5), a partir do mockup aprovado. Os detectores não mudaram.
   - **Bebe!, Nina!, Atende! e Serra!:** cada cartão é um tablet desenhado (moldura clara e a tela na cor da peça, com um desenho: copo com canudo, lua e estrela, telefone, serrote) e setas que mostram o movimento: no Bebe!, o arco de inclinar; no Nina!, o balanço para os dois lados, com o berço embaixo; no Atende!, a volta de volante; no Serra!, o vai e vem, com linhas de movimento. Quando a peça é pedida (e na lição), o tablet faz o movimento no lugar, sem sair do quadro em nenhum ponto. Antes: um cartão com borda e o emoji da ação, que balançava.

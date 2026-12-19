@@ -92,6 +92,8 @@ const CENARIOS = {
     await p.tapSel(SEL.gravar);
     await sleep(500);
     await p.shot(foto('gravar'));
+    if (!(await p.eval(`document.querySelectorAll('.voice-row .voice-word .mini svg').length === 15 && !!document.querySelector('.voice-row.cmd-pass .icon')`)))
+      throw new Error('a lista de gravação sem as miniaturas das peças ou sem o ícone do Passa!');
     if (!(await p.eval(`document.querySelector('.voice-row.voice-name')?.textContent.includes('Ana')`)))
       throw new Error('sem a linha do nome da Ana');
     await p.eval(`document.querySelector('.voice-row.voice-name').scrollIntoView({ block: 'center' })`);
@@ -334,6 +336,10 @@ const CENARIOS = {
     await sleep(500);
     await cabeNaTela(p, '.tut-chip, .tut-word, .tut-piece, .tut-foot');
     await p.shot(foto('aprender'));
+    // a miniatura da peça (3.3, parte 3) em cada chip e no título da lição
+    const minis = await p.eval(`[...document.querySelectorAll('.tut-chip')].filter((c) => c.querySelector('.mini svg path, .mini svg circle')).length`);
+    if (minis !== 15) throw new Error(`miniatura em ${minis} de 15 chips`);
+    if (!(await p.eval(`!!document.querySelector('.tut-word .mini.cmd-bop svg')`))) throw new Error('sem a miniatura no título da lição');
     for (let i = 0; i < 3; i++) {
       await p.tapSel(PECA.bop);
       await sleep(250);
@@ -499,6 +505,9 @@ const CENARIOS = {
     await proximoComando(p);
     await sleep(150);
     await p.shot(foto('classico-comando'));
+    if (!(await p.eval(`(() => { const c = document.querySelector(${JSON.stringify(SEL.comando)});
+      const k = [...c.classList].find((x) => x.startsWith('cmd-')); return !!c.querySelector('.mini.' + k + ' svg'); })()`)))
+      throw new Error('o comando não tem a miniatura da peça pedida');
     await jogar(p);
     await sleep(200);
     await p.shot(foto('classico-acerto'));
@@ -1207,7 +1216,7 @@ const CENARIOS = {
         throw new Error(`o cartão do ${id} não mostra o movimento com o sensor funcionando`);
       for (const atraso of [0, -DUR[id]]) {
         const fora = await p.eval(`(() => {
-          const t = document.querySelector('.mv-tablet');
+          const t = document.querySelector('.motion-card .mv-tablet'); // não o da miniatura no chip
           t.style.animationDelay = '${atraso}s';
           t.style.animationPlayState = 'paused';
           const c = document.querySelector('.motion-card').getBoundingClientRect();
@@ -1216,7 +1225,7 @@ const CENARIOS = {
         })()`);
         if (fora) throw new Error(`o tablet do ${id} sai do cartão no movimento`);
       }
-      await p.eval(`document.querySelector('.mv-tablet').removeAttribute('style')`);
+      await p.eval(`document.querySelector('.motion-card .mv-tablet').removeAttribute('style')`);
       await p.shot(foto(`cartoes-${nomes[id]}`));
     }
     // Bebe! inclinado 20° (metade dos 40°): a barra aparece pela metade

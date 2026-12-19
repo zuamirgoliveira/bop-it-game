@@ -4,7 +4,7 @@ import type { Tuning } from '../engine/tuning';
 import { Dialog } from './Dialog';
 import { Check } from './TempoExtra';
 import { Choice, Opt } from './TuneParts';
-import { Emoji } from './a11y';
+import { PieceIcon } from './PieceIcon';
 import { Icon } from './Icon';
 
 type Adapt = Pick<Tuning, 'oneTap' | 'touchOnly' | 'off' | 'fixedOrder'>;
@@ -88,7 +88,7 @@ export function PiecesDialog({
               return (
                 <button key={a} className={on ? 'on' : ''} aria-pressed={on} onClick={() => toggle(a)}>
                   {on && <Check />}
-                  <Emoji>{ACTIONS[a].icon}</Emoji> {ACTIONS[a].word}
+                  <PieceIcon action={a} /> {ACTIONS[a].word}
                 </button>
               );
             })}

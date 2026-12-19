@@ -11,6 +11,7 @@ import { BalloonPop, ScrubWindow } from '../components/PopScrub';
 import { Dialog } from '../components/Dialog';
 import { Emoji, OneTap } from '../components/a11y';
 import { Icon } from '../components/Icon';
+import { PieceIcon } from '../components/PieceIcon';
 
 type Fail = NonNullable<Snapshot['fail']>;
 
@@ -47,7 +48,7 @@ function FailLine({ fail }: { fail: Fail }) {
     <>
       {before} Era{' '}
       <strong className={`cmd-${fail.expected}`}>
-        <Emoji>{exp.icon}</Emoji> {exp.word}
+        <PieceIcon action={fail.expected} /> {exp.word}
       </strong>
     </>
   );
@@ -91,7 +92,7 @@ export function GameScreen({
   const fast = useRecent(s.speedupId, compasso);
   // Ação: peça recém-liberada ("Peça nova!"), que também "acorda" na grade
   const fresh = useRecent(s.unlockId, compasso);
-  const newPiece = fresh && s.unlocked ? ACTIONS[s.unlocked] : null;
+  const newId = fresh ? s.unlocked : null;
   // pontos que faltam para liberar a próxima peça
   const left = UNLOCK_EVERY * (s.pool.length - CLASSIC_POOL.length + 1) - s.score;
   // retorno de acerto: a classe alterna a cada acerto para a animação recomeçar
@@ -157,9 +158,9 @@ export function GameScreen({
             ) : (
               <span className="ready">Prepare-se…</span>
             ))}
-          {cmd && (
+          {cmd && s.command && (
             <span className={`cmd cmd-${s.command}`} key={s.commandId}>
-              <span className="cmd-icon">{cmd.icon}</span>
+              <PieceIcon action={s.command} />
               {cmd.word}
             </span>
           )}
@@ -169,10 +170,10 @@ export function GameScreen({
           )}
           {cmd?.hint ? (
             <span className="cmd-hint">{sensorOk ? cmd.hint : 'Toque no cartão!'}</span>
-          ) : newPiece ? (
+          ) : newId ? (
             // no Ação, a peça nova e a aceleração chegam no mesmo acerto: uma faixa só
             <span className="speedup unlock" key={`u${s.unlockId}`}>
-              <Icon name="novidade" /> Peça nova: {newPiece.icon} {newPiece.word}
+              <Icon name="novidade" /> Peça nova: <PieceIcon action={newId} /> {ACTIONS[newId].word}
               {fast && <small>· mais rápido</small>}
             </span>
           ) : fast ? (
@@ -233,7 +234,7 @@ export function GameScreen({
       </div>
       <div className="sr-only" aria-live="polite">
         {s.status === 'playing' && s.score > 0 && s.score % 5 === 0 && <span key={s.score}>{s.score} pontos. </span>}
-        {newPiece && <span key={`u${s.unlockId}`}>Peça nova: {newPiece.word} </span>}
+        {newId && <span key={`u${s.unlockId}`}>Peça nova: {ACTIONS[newId].word} </span>}
         {fast && <span key={s.speedupId}>Mais rápido!</span>}
       </div>
 

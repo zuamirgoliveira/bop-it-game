@@ -11,7 +11,7 @@ import {
   FlickPad, GolfClub, HammerNail, MotionCard, SelfieCamera, SingMic,
 } from '../components/TouchExtras';
 import { BalloonPop, ScrubWindow } from '../components/PopScrub';
-import { Emoji } from '../components/a11y';
+import { PieceIcon } from '../components/PieceIcon';
 import { Icon } from '../components/Icon';
 
 /** Como fazer cada ação, em linguagem de criança. */
@@ -247,7 +247,7 @@ export function TutorialScreen({
                     aria-pressed={a === action}
                     onClick={() => select(a)}
                   >
-                    <span aria-hidden="true">{ACTIONS[a].icon}</span>
+                    <PieceIcon action={a} />
                     <span className="tut-chip-word">{ACTIONS[a].word}</span>
                     {stars.has(a) && (
                       <span className="tut-star">
@@ -264,7 +264,7 @@ export function TutorialScreen({
 
         <section className="tut-stage" aria-labelledby="tut-word">
           <h3 id="tut-word" className={`tut-word cmd-${action}`} key={`w${flash}`}>
-            <Emoji>{def.icon}</Emoji> {def.word}
+            <PieceIcon action={action} /> {def.word}
           </h3>
           <p className="tut-howto">{HOWTO[action]}</p>
           {usesSensor(action) &&

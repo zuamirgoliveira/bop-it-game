@@ -9,6 +9,17 @@ const POP_GAP_MS = 1200;
 /** Quanto o balão cresce a cada toque: no 2º ele ainda cabe na caixa da peça. */
 const BALLOON_GROW = 0.15;
 
+/** Desenho do Estoura! (a peça e a miniatura): o balão parado; a peça o aumenta a cada toque. */
+export const BALLOON_ART = (
+  <>
+    <path className="balloon-string" d="M50 85 C46 89 54 93 50 98" />
+    <path className="f-shade o" d="M45 85 L55 85 L50 77 Z" />
+    <ellipse className="f-c o" cx="50" cy="45" rx="27" ry="31.5" />
+    <ellipse className="balloon-shine" cx="39" cy="33" rx="6" ry="11" transform="rotate(25 39 33)" />
+    <circle className="spark" cx="37" cy="24" r="3" />
+  </>
+);
+
 /**
  * Estoura!: 3 toques no balão, com até 1,2 s entre eles.
  * O balão cresce a cada toque (a dica "3×" conta quantos faltam) e estoura no terceiro,
@@ -63,11 +74,7 @@ export function BalloonPop({ onAct, active, demo }: PieceProps) {
           aria-hidden="true"
           style={{ transform: `scale(${1 + taps * BALLOON_GROW})` }}
         >
-          <path className="balloon-string" d="M50 85 C46 89 54 93 50 98" />
-          <path className="f-shade o" d="M45 85 L55 85 L50 77 Z" />
-          <ellipse className="f-c o" cx="50" cy="45" rx="27" ry="31.5" />
-          <ellipse className="balloon-shine" cx="39" cy="33" rx="6" ry="11" transform="rotate(25 39 33)" />
-          <circle className="spark" cx="37" cy="24" r="3" />
+          {BALLOON_ART}
         </svg>
         <span className="gesture-badge">{taps > 0 ? `${POP_TAPS - taps}!` : '3×'}</span>
         <GestureHint action="pop" show={demo} />
@@ -84,6 +91,29 @@ const SCRUB_COLS = 8;
 const SCRUB_ROWS = 6;
 const SCRUB_DONE = 0.6;
 const BRUSH_PX = 22;
+
+/** Miniatura do Limpa!: a peça de verdade junta um desenho, a sujeira num canvas e a moldura
+ *  por cima; aqui, a janela suja com a esponja, parada, num SVG só (as medidas da moldura e
+ *  da esponja são as da peça, dentro da borda). */
+export const SCRUB_MINI = (
+  <>
+    <rect className="mini-dirt" x="3" y="3" width="94" height="94" rx="10" />
+    <circle className="mini-dirt-dark" cx="30" cy="28" r="10" />
+    <circle className="mini-dirt-light" cx="70" cy="30" r="8" />
+    <circle className="mini-dirt-light" cx="28" cy="72" r="8" />
+    <circle className="mini-dirt-dark" cx="66" cy="68" r="9" />
+    <path className="frame-bars" d="M50 10 V90 M10 50 H90" />
+    <rect className="frame-wood" x="7" y="7" width="86" height="86" rx="7" />
+    <rect className="frame-line" x="11" y="11" width="78" height="78" rx="4" />
+    <rect className="o" fill="none" x="3" y="3" width="94" height="94" rx="10" />
+    <g className="mini-sponge" transform="rotate(-12 70 71.4) translate(52 58.8) scale(0.9)">
+      <rect className="o" x="3" y="3" width="34" height="22" rx="6" />
+      <circle cx="12" cy="11" r="2" />
+      <circle cx="24" cy="17" r="2" />
+      <circle cx="29" cy="9" r="1.8" />
+    </g>
+  </>
+);
 
 /** O que aparece atrás da sujeira, um por rodada (desenhos, não emoji: o emoji muda de um
  *  Android para outro). */

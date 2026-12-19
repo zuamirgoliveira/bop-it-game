@@ -5,7 +5,7 @@ import { HELP_USES, clearStats, loadStats, summarize } from '../engine/stats';
 import { Dialog } from './Dialog';
 import { HoldButton } from './HoldButton';
 import { Choice } from './TuneParts';
-import { Emoji } from './a11y';
+import { PieceIcon } from './PieceIcon';
 import { Icon } from './Icon';
 
 const GUEST = '';
@@ -109,7 +109,7 @@ export function ReportDialog({ onClose }: { onClose: () => void }) {
                   return (
                     <tr key={a}>
                       <th scope="row" className={`cmd-${a}`}>
-                        <Emoji>{ACTIONS[a].icon}</Emoji> {ACTIONS[a].word}
+                        <PieceIcon action={a} /> {ACTIONS[a].word}
                       </th>
                       <td>{p.hits}</td>
                       <td>{p.early || '–'}</td>

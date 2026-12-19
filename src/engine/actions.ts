@@ -6,23 +6,23 @@ export type Action =
   | MotionAction
   | 'shout';
 
-export const ACTIONS: Record<Action, { word: string; icon: string; key: string[]; lang?: string; hint?: string }> = {
-  bop: { word: 'Bate!', icon: '🔴', key: [' ', 'Space'] },
-  twist: { word: 'Gira!', icon: '🔄', key: ['a', 'd', 'ArrowLeft', 'ArrowRight'] },
-  pull: { word: 'Puxa!', icon: '⬇️', key: ['s', 'ArrowDown'] },
-  selfie: { word: 'Selfie!', icon: '📸', key: ['e'] },
-  hammer: { word: 'Martela!', icon: '🔨', key: ['g'] },
-  sing: { word: 'Canta!', icon: '🎤', key: ['j'] },
-  golf: { word: 'Tacada!', icon: '⛳', key: ['k'] },
-  pop: { word: 'Estoura!', icon: '🎈', key: ['q'] },
-  scrub: { word: 'Limpa!', icon: '🧽', key: ['r'] },
-  flick: { word: 'Peteleco!', icon: '👆', key: ['y'] },
-  shout: { word: 'Grita!', icon: '📣', key: ['u'], hint: 'Grite bem alto!' },
-  // movimento (sensor) — `hint` aparece no cartão da peça
-  drink: { word: 'Bebe!', icon: '🥤', key: ['w'], hint: 'Incline como um copo!' },
-  cradle: { word: 'Nina!', icon: '👶', key: ['h'], hint: 'Balance devagar!' },
-  answer: { word: 'Atende!', icon: '📞', key: ['t'], hint: 'Gire de lado!' },
-  saw: { word: 'Serra!', icon: '🪚', key: ['f'], hint: 'Sacuda pra frente e pra trás!' },
+export const ACTIONS: Record<Action, { word: string; key: string[]; lang?: string; hint?: string }> = {
+  bop: { word: 'Bate!', key: [' ', 'Space'] },
+  twist: { word: 'Gira!', key: ['a', 'd', 'ArrowLeft', 'ArrowRight'] },
+  pull: { word: 'Puxa!', key: ['s', 'ArrowDown'] },
+  selfie: { word: 'Selfie!', key: ['e'] },
+  hammer: { word: 'Martela!', key: ['g'] },
+  sing: { word: 'Canta!', key: ['j'] },
+  golf: { word: 'Tacada!', key: ['k'] },
+  pop: { word: 'Estoura!', key: ['q'] },
+  scrub: { word: 'Limpa!', key: ['r'] },
+  flick: { word: 'Peteleco!', key: ['y'] },
+  shout: { word: 'Grita!', key: ['u'], hint: 'Grite bem alto!' },
+  // movimento (sensor) — `hint`, a instrução, aparece embaixo do comando na partida
+  drink: { word: 'Bebe!', key: ['w'], hint: 'Incline como um copo!' },
+  cradle: { word: 'Nina!', key: ['h'], hint: 'Balance devagar!' },
+  answer: { word: 'Atende!', key: ['t'], hint: 'Gire de lado!' },
+  saw: { word: 'Serra!', key: ['f'], hint: 'Sacuda pra frente e pra trás!' },
 };
 
 /** Falas que podem ter voz gravada: os comandos e o "Passa!". */

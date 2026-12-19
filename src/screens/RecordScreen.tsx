@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { ACTIONS, VOICE_KEYS, VoiceKey, voiceWord } from '../engine/actions';
+import { Action, VOICE_KEYS, VoiceKey, voiceWord } from '../engine/actions';
 import { loadProfiles } from '../engine/players';
 import { runner } from '../engine/runner';
 import { RecKey, deleteVoice, getVoice, nameKey, processRecording, saveVoice, toBuffer } from '../engine/voices';
 import { Dialog, useDialogLayer } from '../components/Dialog';
-import { Emoji } from '../components/a11y';
+import { PieceIcon } from '../components/PieceIcon';
 import { Icon } from '../components/Icon';
 
 const MAX_MS = 2000;
@@ -21,34 +21,37 @@ type State = 'recording' | 'processing';
 interface Item {
   key: RecKey;
   word: string;
-  icon: string;
+  /** Comandos: a ação (a miniatura da peça); o "Passa!" não tem. */
+  action?: Action;
   /** Comandos: a classe de cor da ação. */
   cls?: string;
-  /** Nomes: o perfil e a cor dele. */
+  /** Nomes: o perfil, o bicho e a cor dele. */
   profile?: string;
+  avatar?: string;
   color?: string;
 }
 
 const COMMANDS: Item[] = VOICE_KEYS.map((a) => ({
   key: a,
   word: voiceWord(a),
-  icon: a === 'pass' ? '👥' : ACTIONS[a].icon,
+  action: a === 'pass' ? undefined : a,
   cls: `cmd-${a}`,
 }));
 
-/** Ícone do item: o emoji do comando, ou o bicho do perfil na cor dele. */
+/** Ícone do item: a miniatura da peça, o ícone do Passa! ou o bicho do perfil na cor dele. */
 function ItemIcon({ it }: { it: Item }) {
-  if (!it.profile) return <Emoji>{it.icon}</Emoji>;
+  if (it.action) return <PieceIcon action={it.action} />;
+  if (!it.profile) return <Icon name="grupo" />;
   return (
     <span className="voice-avatar" style={{ background: it.color }} aria-hidden="true">
-      {it.icon}
+      {it.avatar}
     </span>
   );
 }
 
 export function RecordScreen({ onExit }: { onExit: () => void }) {
   const [names] = useState<Item[]>(() =>
-    loadProfiles().map((p) => ({ key: nameKey(p.id), word: p.name, icon: p.avatar, profile: p.id, color: p.color })),
+    loadProfiles().map((p) => ({ key: nameKey(p.id), word: p.name, avatar: p.avatar, profile: p.id, color: p.color })),
   );
   const items = [...COMMANDS, ...names];
   const [has, setHas] = useState<Partial<Record<RecKey, boolean>>>({});

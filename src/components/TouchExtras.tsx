@@ -21,8 +21,9 @@ function Tablet({ x, y, w, h, children }: { x: number; y: number; w: number; h: 
  * Desenho de cada cartão de sensor: o tablet que faz o movimento (Grita!: o megafone).
  * As setas (`mv-arrow`, `mv-lines`, `mv-track`) mostram o movimento e somem quando o cartão
  * vira botão. O tablet animado não sai do quadro de 100 × 100 em nenhum ponto do movimento.
+ * A miniatura da peça (PieceIcon) usa o mesmo desenho, parado.
  */
-const MOTION_ART: Partial<Record<Action, ReactNode>> = {
+export const MOTION_ART: Partial<Record<Action, ReactNode>> = {
   drink: (
     <>
       <Tablet x={24} y={22} w={44} h={66}>
@@ -162,6 +163,25 @@ export interface PieceProps {
   demo?: boolean;
 }
 
+/** Desenho do Selfie! (a peça e a miniatura); `flash` muda a cada toque e faz a lente piscar. */
+export function SelfieArt({ flash = 0 }: { flash?: number }) {
+  return (
+    <>
+      <ellipse className="drop" cx="50" cy="90" rx="38" ry="4.5" />
+      <g className="camera-body">
+        <rect className="f-shade o" x="27" y="17" width="26" height="17" rx="4" />
+        <rect className="f-c o" x="9" y="26" width="82" height="58" rx="13" />
+        <path className="gloss" d="M19 35 H61" />
+        <circle className="lens-ring o" cx="50" cy="57" r="22" />
+        <circle className="lens-dark" cx="50" cy="57" r="14" />
+        <circle className="lens-glass" key={flash} cx="50" cy="57" r="7.5" />
+        <circle className="spark" cx="45" cy="52" r="3" />
+        <rect className="flash-win o" x="71" y="33" width="11" height="7.5" rx="2" />
+      </g>
+    </>
+  );
+}
+
 /** Selfie!: toque na câmera; a lente pisca (só ela, sem flash de tela inteira) e a câmera
  *  afunda um pouco, como um botão. */
 export function SelfieCamera({ onAct, active, demo }: PieceProps) {
@@ -178,17 +198,7 @@ export function SelfieCamera({ onAct, active, demo }: PieceProps) {
         {...pieceA11y('selfie', onAct)}
       >
         <svg className="toy" viewBox="0 0 100 100" aria-hidden="true">
-          <ellipse className="drop" cx="50" cy="90" rx="38" ry="4.5" />
-          <g className="camera-body">
-            <rect className="f-shade o" x="27" y="17" width="26" height="17" rx="4" />
-            <rect className="f-c o" x="9" y="26" width="82" height="58" rx="13" />
-            <path className="gloss" d="M19 35 H61" />
-            <circle className="lens-ring o" cx="50" cy="57" r="22" />
-            <circle className="lens-dark" cx="50" cy="57" r="14" />
-            <circle className="lens-glass" key={flash} cx="50" cy="57" r="7.5" />
-            <circle className="spark" cx="45" cy="52" r="3" />
-            <rect className="flash-win o" x="71" y="33" width="11" height="7.5" rx="2" />
-          </g>
+          <SelfieArt flash={flash} />
         </svg>
         <GestureHint action="selfie" show={demo} />
       </button>
@@ -201,6 +211,22 @@ export function SelfieCamera({ onAct, active, demo }: PieceProps) {
 }
 
 const HAMMER_GAP_MS = 800;
+
+/** Desenho do Martela! (a peça e a miniatura): o prego afunda 7 unidades a cada toque (`depth`). */
+export function HammerArt({ depth = 0 }: { depth?: number }) {
+  return (
+    <>
+      <ellipse className="drop" cx="50" cy="94" rx="40" ry="4.5" />
+      <g className="nail" style={{ transform: `translateY(${depth * 7}px)` }}>
+        <rect className="f-c o" x="45" y="27" width="10" height="40" />
+        <ellipse className="f-light o" cx="50" cy="27" rx="22" ry="8" />
+        <ellipse className="nail-shine" cx="43" cy="25" rx="8" ry="2.4" />
+      </g>
+      <rect className="wood o" x="8" y="58" width="84" height="32" rx="6" />
+      <path className="grain" d="M16 69 H45 M56 79 H84 M22 82 H39" />
+    </>
+  );
+}
 
 /** Martela!: 2 toques no prego com até 800 ms entre eles. Um toque só não conta. O prego
  *  afunda um pouco a cada toque e o martelo bate; a dica "2×" vira "+1!" depois do 1º. */
@@ -228,14 +254,7 @@ export function HammerNail({ onAct, active, demo }: PieceProps) {
         {...pieceA11y('hammer', onAct)}
       >
         <svg className="toy" viewBox="0 0 100 100" aria-hidden="true">
-          <ellipse className="drop" cx="50" cy="94" rx="40" ry="4.5" />
-          <g className="nail" style={{ transform: `translateY(${depth * 7}px)` }}>
-            <rect className="f-c o" x="45" y="27" width="10" height="40" />
-            <ellipse className="f-light o" cx="50" cy="27" rx="22" ry="8" />
-            <ellipse className="nail-shine" cx="43" cy="25" rx="8" ry="2.4" />
-          </g>
-          <rect className="wood o" x="8" y="58" width="84" height="32" rx="6" />
-          <path className="grain" d="M16 69 H45 M56 79 H84 M22 82 H39" />
+          <HammerArt depth={depth} />
         </svg>
         {depth > 0 && (
           // o martelo acompanha o prego: a cabeça bate onde ele está (7% mais fundo a cada toque)
@@ -257,6 +276,22 @@ export function HammerNail({ onAct, active, demo }: PieceProps) {
 }
 
 const SING_HOLD_MS = 350;
+
+/** Desenho do Canta! (a peça e a miniatura): o microfone e o anel que enche enquanto o dedo
+ *  segura (o CSS enche o anel com a classe `holding` do botão). */
+export const SING_ART = (
+  <>
+    <circle className="hold-track" cx="50" cy="50" r="46" pathLength={1} />
+    <circle className="hold-fill" cx="50" cy="50" r="46" pathLength={1} transform="rotate(-90 50 50)" />
+    <ellipse className="drop" cx="50" cy="87" rx="13" ry="3.5" />
+    <g className="mic-body">
+      <rect className="mic-handle o" x="45" y="57" width="10" height="28" rx="4" />
+      <rect className="f-c o" x="33" y="14" width="34" height="47" rx="17" />
+      <path className="mic-grille" d="M40 30 H60 M39 38 H61 M40 46 H60" />
+      <path className="gloss" d="M39 24 A12 12 0 0 1 48 18.5" />
+    </g>
+  </>
+);
 
 /** Canta!: segurar o microfone até o anel em volta dele encher (350 ms). */
 export function SingMic({ onAct, active, demo }: PieceProps) {
@@ -286,15 +321,7 @@ export function SingMic({ onAct, active, demo }: PieceProps) {
         {...pieceA11y('sing', onAct)}
       >
         <svg className="toy" viewBox="0 0 100 100" aria-hidden="true">
-          <circle className="hold-track" cx="50" cy="50" r="46" pathLength={1} />
-          <circle className="hold-fill" cx="50" cy="50" r="46" pathLength={1} transform="rotate(-90 50 50)" />
-          <ellipse className="drop" cx="50" cy="87" rx="13" ry="3.5" />
-          <g className="mic-body">
-            <rect className="mic-handle o" x="45" y="57" width="10" height="28" rx="4" />
-            <rect className="f-c o" x="33" y="14" width="34" height="47" rx="17" />
-            <path className="mic-grille" d="M40 30 H60 M39 38 H61 M40 46 H60" />
-            <path className="gloss" d="M39 24 A12 12 0 0 1 48 18.5" />
-          </g>
+          {SING_ART}
         </svg>
         <span className="gesture-badge">segure</span>
         <GestureHint action="sing" show={demo} />
@@ -308,6 +335,29 @@ export function SingMic({ onAct, active, demo }: PieceProps) {
 }
 
 const GOLF_PX = 60;
+
+/** Desenho da Tacada! (a peça e a miniatura): `back` é quanto o taco foi puxado (px; armado a
+ *  partir de 60) e `swing`, a tacada depois de soltar. Parado, a seta ← mostra o gesto. */
+export function GolfArt({ back = 0, swing = false }: { back?: number; swing?: boolean }) {
+  const ready = back >= GOLF_PX;
+  return (
+    <>
+      <path className="turf" d="M6 93 H94" />
+      <circle className={`golf-ball o ${swing ? 'fly' : ''}`} cx="81" cy="82" r="8.5" />
+      <g
+        className={`club ${swing ? 'swing' : ''} ${ready ? 'ready' : ''}`}
+        style={{ transform: swing ? undefined : `rotate(${back * 0.9}deg)` }}
+      >
+        <path className="club-shaft-o" d="M50 6 L45 70" />
+        <path className="club-shaft" d="M50 6 L45 70" />
+        <path className="club-grip" d="M50 7 L48.6 25" />
+        <path className="f-c o" d="M30 68 H58 Q67 68 67 77.5 Q67 87 58 87 H35 Q27 87 27 77.5 Q27 68 30 68 Z" />
+        <path className="gloss" d="M33 74 H55" />
+      </g>
+      <path className={`golf-arrow ${back > 0 ? 'off' : ''}`} d="M28 40 H8 M17 31 L7 40 L17 49" />
+    </>
+  );
+}
 
 /** Tacada!: puxar o taco para trás (esquerda) ≥ 60 px e soltar. Armado, o taco fica amarelo
  *  e aparece "Solte!"; soltando, ele bate e a bola voa. */
@@ -341,19 +391,7 @@ export function GolfClub({ onAct, active, demo }: PieceProps) {
     >
       <div className="green">
         <svg className="toy" viewBox="0 0 100 100" aria-hidden="true">
-          <path className="turf" d="M6 93 H94" />
-          <circle className={`golf-ball o ${swing ? 'fly' : ''}`} cx="81" cy="82" r="8.5" />
-          <g
-            className={`club ${swing ? 'swing' : ''} ${ready ? 'ready' : ''}`}
-            style={{ transform: swing ? undefined : `rotate(${back * 0.9}deg)` }}
-          >
-            <path className="club-shaft-o" d="M50 6 L45 70" />
-            <path className="club-shaft" d="M50 6 L45 70" />
-            <path className="club-grip" d="M50 7 L48.6 25" />
-            <path className="f-c o" d="M30 68 H58 Q67 68 67 77.5 Q67 87 58 87 H35 Q27 87 27 77.5 Q27 68 30 68 Z" />
-            <path className="gloss" d="M33 74 H55" />
-          </g>
-          <path className={`golf-arrow ${back > 0 ? 'off' : ''}`} d="M28 40 H8 M17 31 L7 40 L17 49" />
+          <GolfArt back={back} swing={swing} />
         </svg>
         {ready && !swing && <span className="gesture-badge golf-release">Solte!</span>}
         <GestureHint action="golf" show={demo} />
@@ -368,6 +406,26 @@ export function GolfClub({ onAct, active, demo }: PieceProps) {
 
 const FLICK_PX = 40;
 const FLICK_MS = 250;
+
+/** Desenho do Peteleco! (a peça e a miniatura): a seta para cima, a base e a bola; `shot`
+ *  muda a cada acerto e faz uma bola nova cair no lugar. */
+export function FlickArt({ shot = 0 }: { shot?: number }) {
+  return (
+    <>
+      <g className="flick-arrow">
+        <path d="M50 42 V12 M39 23 L50 11 L61 23" />
+        <path className="faint" d="M34 30 V43 M66 30 V43" />
+      </g>
+      <ellipse className="drop" cx="50" cy="92" rx="30" ry="4" />
+      <rect className="f-shade o" x="20" y="78" width="60" height="11" rx="5.5" />
+      <g className="flick-ball" key={shot}>
+        <circle className="f-c o" cx="50" cy="62" r="16" />
+        <path className="gloss" d="M40 58 A11 11 0 0 1 48 50" />
+        <circle className="spark" cx="43" cy="55" r="3" />
+      </g>
+    </>
+  );
+}
 
 /** Peteleco!: deslize rápido para cima (≥ 40 px em até 250 ms). Arrastar devagar não conta.
  *  No acerto, a bola sai disparada deixando um rastro, e outra cai no lugar. */
@@ -402,17 +460,7 @@ export function FlickPad({ onAct, active, demo }: PieceProps) {
       <div className="flick-pad">
         {shot > 0 && <span className="flick-trail" key={`t${shot}`} />}
         <svg className="toy" viewBox="0 0 100 100" aria-hidden="true">
-          <g className="flick-arrow">
-            <path d="M50 42 V12 M39 23 L50 11 L61 23" />
-            <path className="faint" d="M34 30 V43 M66 30 V43" />
-          </g>
-          <ellipse className="drop" cx="50" cy="92" rx="30" ry="4" />
-          <rect className="f-shade o" x="20" y="78" width="60" height="11" rx="5.5" />
-          <g className="flick-ball" key={shot}>
-            <circle className="f-c o" cx="50" cy="62" r="16" />
-            <path className="gloss" d="M40 58 A11 11 0 0 1 48 50" />
-            <circle className="spark" cx="43" cy="55" r="3" />
-          </g>
+          <FlickArt shot={shot} />
         </svg>
         <GestureHint action="flick" show={demo} />
       </div>

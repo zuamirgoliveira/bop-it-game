@@ -11,6 +11,19 @@ import { GestureHint } from './GestureHint';
  * styles.css, na seção "peças em SVG". A lógica dos gestos não depende do desenho.
  */
 
+/** Desenho do Bate! (a peça e a miniatura). */
+export const BOP_ART = (
+  <>
+    <ellipse className="drop" cx="50" cy="95" rx="40" ry="4.5" />
+    <circle className="f-shade o" cx="50" cy="55" r="41" />
+    <g className="bop-cap">
+      <circle className="f-c o" cx="50" cy="45" r="37" />
+      <path className="gloss" d="M22 42 A29 29 0 0 1 60 14" />
+      <circle className="spark" cx="31.5" cy="25.5" r="5" />
+    </g>
+  </>
+);
+
 /** Bate!: dispara no pointerdown, sem esperar soltar. O botão afunda na base e, no acerto,
  *  solta uma onda de luz (a classe hit-* do encaixe, no GameScreen). */
 export function BopButton({ onBop, active, demo }: { onBop: () => void; active: boolean; demo?: boolean }) {
@@ -30,13 +43,7 @@ export function BopButton({ onBop, active, demo }: { onBop: () => void; active: 
     >
       <span className="bop-toy">
         <svg className="toy" viewBox="0 0 100 100" aria-hidden="true">
-          <ellipse className="drop" cx="50" cy="95" rx="40" ry="4.5" />
-          <circle className="f-shade o" cx="50" cy="55" r="41" />
-          <g className="bop-cap">
-            <circle className="f-c o" cx="50" cy="45" r="37" />
-            <path className="gloss" d="M22 42 A29 29 0 0 1 60 14" />
-            <circle className="spark" cx="31.5" cy="25.5" r="5" />
-          </g>
+          {BOP_ART}
         </svg>
         <span className="bop-wave" aria-hidden="true" />
         <GestureHint action="bop" show={demo} />
@@ -50,6 +57,40 @@ export function BopButton({ onBop, active, demo }: { onBop: () => void; active: 
 }
 
 const TWIST_DEG = 40;
+
+/** Desenho do Gira! (a peça e a miniatura): `angle` gira o disco e `turn` (−1 a 1) enche o
+ *  arco no sentido do giro; parado, as setas mostram o gesto. */
+export function TwistArt({ angle = 0, turn = 0 }: { angle?: number; turn?: number }) {
+  return (
+    <>
+      <circle className="ring-track" cx="50" cy="50" r="46" />
+      {turn !== 0 && (
+        // o arco começa no alto e enche no sentido do giro (espelhado no anti-horário)
+        <circle
+          className="ring-fill"
+          cx="50"
+          cy="50"
+          r="46"
+          pathLength={1}
+          strokeDasharray={`${Math.abs(turn)} 1`}
+          transform={turn < 0 ? 'rotate(-90 50 50) translate(0 100) scale(1 -1)' : 'rotate(-90 50 50)'}
+        />
+      )}
+      <g className={`twist-arrows ${turn !== 0 ? 'off' : ''}`}>
+        <path d="M65 8.7 A44 44 0 0 1 89.9 31.4 M91 23.2 L89.9 31.4 L82.8 27" />
+        <path d="M35 91.3 A44 44 0 0 1 10.1 68.6 M9 76.8 L10.1 68.6 L17.2 73" />
+      </g>
+      <circle className="f-deep o" cx="50" cy="54" r="32" />
+      <g className="knob" transform={`rotate(${angle} 50 50)`}>
+        <circle className="f-shade o" cx="50" cy="50" r="32" />
+        <circle className="knurl" cx="50" cy="50" r="28.5" pathLength={100} />
+        <circle className="f-c o" cx="50" cy="50" r="22" />
+        <path className="grip" d="M50 50 V33" />
+      </g>
+      <path className="gloss" d="M34 45 A17 17 0 0 1 43 34.5" />
+    </>
+  );
+}
 
 /**
  * Gira!: arraste em arco; dispara ao acumular ≥ 40° em qualquer sentido. Parado, duas setas
@@ -101,31 +142,7 @@ export function TwistKnob({ onTwist, active, demo }: { onTwist: () => void; acti
     >
       <div className="knob-wrap" ref={ref}>
         <svg className="toy" viewBox="0 0 100 100" aria-hidden="true">
-          <circle className="ring-track" cx="50" cy="50" r="46" />
-          {turn !== 0 && (
-            // o arco começa no alto e enche no sentido do giro (espelhado no anti-horário)
-            <circle
-              className="ring-fill"
-              cx="50"
-              cy="50"
-              r="46"
-              pathLength={1}
-              strokeDasharray={`${Math.abs(turn)} 1`}
-              transform={turn < 0 ? 'rotate(-90 50 50) translate(0 100) scale(1 -1)' : 'rotate(-90 50 50)'}
-            />
-          )}
-          <g className={`twist-arrows ${turn !== 0 ? 'off' : ''}`}>
-            <path d="M65 8.7 A44 44 0 0 1 89.9 31.4 M91 23.2 L89.9 31.4 L82.8 27" />
-            <path d="M35 91.3 A44 44 0 0 1 10.1 68.6 M9 76.8 L10.1 68.6 L17.2 73" />
-          </g>
-          <circle className="f-deep o" cx="50" cy="54" r="32" />
-          <g className="knob" transform={`rotate(${angle} 50 50)`}>
-            <circle className="f-shade o" cx="50" cy="50" r="32" />
-            <circle className="knurl" cx="50" cy="50" r="28.5" pathLength={100} />
-            <circle className="f-c o" cx="50" cy="50" r="22" />
-            <path className="grip" d="M50 50 V33" />
-          </g>
-          <path className="gloss" d="M34 45 A17 17 0 0 1 43 34.5" />
+          <TwistArt angle={angle} turn={turn} />
         </svg>
         <GestureHint action="twist" show={demo} />
       </div>
@@ -138,6 +155,20 @@ export function TwistKnob({ onTwist, active, demo }: { onTwist: () => void; acti
 }
 
 const PULL_PX = 55;
+
+/** Miniatura do Puxa!: a peça de verdade é feita de camadas em HTML (o trilho, a linha, as
+ *  setas e a bola, que se mexem separadas); aqui, o mesmo desenho parado, num SVG só. */
+export const PULL_MINI = (
+  <>
+    <rect className="mini-track" x="28" y="3" width="44" height="94" rx="22" />
+    <path className="mini-goal" d="M20 71 H80" />
+    <path className="mini-chevrons" d="M41 46 L50 55 L59 46" />
+    <path className="mini-chevrons faint" d="M41 58 L50 67 L59 58" />
+    <circle className="f-c o" cx="50" cy="24" r="17" />
+    <path className="gloss thin" d="M38.7 22.5 A11.7 11.7 0 0 1 48.9 11.5" />
+    <circle className="spark" cx="42.8" cy="16.4" r="2.8" />
+  </>
+);
 
 /**
  * Puxa!: arraste para baixo ≥ 55 px; a bola volta com mola ao soltar. A linha tracejada marca

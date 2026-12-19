@@ -1179,9 +1179,6 @@ select {
   align-items: center;
   animation: pop 0.18s ease-out;
 }
-.cmd-icon {
-  font-size: 0.8em;
-}
 /* instrução das ações de sensor, embaixo do comando */
 .cmd-hint {
   font-size: 1.25rem;
@@ -1206,7 +1203,8 @@ select {
 .cmd-saw, .motion-saw { --c: var(--c-saw); color: var(--c); }
 .cmd-shout, .motion-shout { --c: var(--c-shout); color: var(--c); }
 /* tons de cada peça, tirados da cor da ação: borda, base que afunda e brilho */
-.piece {
+.piece,
+.mini {
   --c-shade: color-mix(in srgb, var(--c) 65%, #000);
   --c-deep: color-mix(in srgb, var(--c) 45%, #000);
   --c-light: color-mix(in srgb, var(--c) 55%, #fff);
@@ -1410,30 +1408,98 @@ select {
   height: 100%;
   overflow: visible;
 }
-.piece .o {
+:is(.piece, .mini) .o {
   stroke: var(--outline);
   stroke-width: var(--ow);
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
-.piece .f-c { fill: var(--c); }
-.piece .f-shade { fill: var(--c-shade); }
-.piece .f-deep { fill: var(--c-deep); }
-.piece .f-light { fill: var(--c-light); }
-.piece .gloss {
+:is(.piece, .mini) .f-c { fill: var(--c); }
+:is(.piece, .mini) .f-shade { fill: var(--c-shade); }
+:is(.piece, .mini) .f-deep { fill: var(--c-deep); }
+:is(.piece, .mini) .f-light { fill: var(--c-light); }
+:is(.piece, .mini) .gloss {
   fill: none;
   stroke: #fff;
   stroke-width: 5;
   stroke-linecap: round;
   opacity: 0.45;
 }
-.piece .spark {
+:is(.piece, .mini) .spark {
   fill: #fff;
   opacity: 0.9;
 }
-.piece .drop {
+:is(.piece, .mini) .drop {
   fill: #000;
   opacity: 0.3;
+}
+
+/* ---------- miniatura da peça (proposta, 8.4): o ícone de cada ação ----------
+   O desenho da peça, parado, ao lado da palavra (PieceIcon). O tamanho segue o texto em
+   volta; o contorno fica mais fino que o das peças, para o desenho pequeno não virar borrão */
+.mini {
+  display: inline-block;
+  flex: none;
+  width: 1.4em;
+  height: 1.4em;
+  vertical-align: middle;
+  --ow: 1.5px;
+}
+/* parada: nenhuma animação das peças (lente que pisca, bola que cai, balão que entra) */
+.mini * {
+  animation: none !important;
+  transition: none !important;
+}
+/* Puxa! e Limpa! em um desenho só (na peça, são camadas em HTML) */
+.mini-track {
+  fill: color-mix(in srgb, var(--bg) 55%, #000);
+  stroke: var(--line);
+  stroke-width: 3;
+}
+.mini-goal {
+  stroke: rgb(255 255 255 / 0.6);
+  stroke-width: 3.5;
+  stroke-dasharray: 5 4;
+}
+.mini-chevrons {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mini-chevrons.faint {
+  opacity: 0.55;
+}
+:is(.piece, .mini) .gloss.thin {
+  stroke-width: 3.5;
+}
+.mini-dirt {
+  fill: #7a6a55;
+}
+.mini-dirt-dark {
+  fill: rgb(60 45 30 / 0.55);
+}
+.mini-dirt-light {
+  fill: rgb(150 130 100 / 0.5);
+}
+/* no comando, a miniatura tem a altura da palavra, como no mockup */
+.cmd .mini,
+.tut-word .mini,
+.voice-word .mini,
+.seq-word .mini {
+  width: 1em;
+  height: 1em;
+  --ow: 2.5px;
+}
+.voice-word .mini {
+  margin-right: 0.15em;
+}
+/* chips do Aprender: a miniatura em cima da palavra */
+.tut-chip .mini {
+  display: block;
+  width: 1.5em;
+  height: 1.5em;
 }
 
 /* Bate!: o botão afunda na base ao toque; no acerto, uma onda de luz sai dele */
@@ -1969,7 +2035,7 @@ select {
   fill: #e9e4ff;
 }
 /* contorno fino dos desenhos na tela do tablet */
-.piece .o-thin {
+:is(.piece, .mini) .o-thin {
   stroke: var(--outline);
   stroke-width: calc(var(--ow) / 2);
   stroke-linejoin: round;
@@ -2277,10 +2343,12 @@ select {
   overflow: visible;
   pointer-events: none;
 }
-.sponge rect {
+.sponge rect,
+.mini-sponge rect {
   fill: #ffe27a;
 }
-.sponge circle {
+.sponge circle,
+.mini-sponge circle {
   fill: #c9a52e;
 }
 .window.wiggle .sponge {
