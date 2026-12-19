@@ -12,6 +12,7 @@ import { Dialog } from '../components/Dialog';
 import { Emoji, OneTap } from '../components/a11y';
 import { Icon } from '../components/Icon';
 import { PieceIcon } from '../components/PieceIcon';
+import { reducedMotion } from '../look';
 
 type Fail = NonNullable<Snapshot['fail']>;
 
@@ -758,7 +759,7 @@ function useShownLayout(layout: Action[] | null, id: number) {
  * Desafio: quando as peças trocam de lugar (`layoutId` muda), cada uma desliza do lugar antigo
  * para o novo, e quem joga vê para onde ela foi; no Ação, as peças trocam de encaixe. As
  * posições são medidas a cada comando (entre um e outro o tabuleiro não muda). Com animações
- * reduzidas, a troca é na hora.
+ * reduzidas (Tema e animações, ou o ajuste do Android), a troca é na hora.
  */
 function useSlide(board: RefObject<HTMLElement>, layoutId: number, commandId: number) {
   const seen = useRef({ id: layoutId, at: new Map<string, DOMRect>() });
@@ -766,7 +767,7 @@ function useSlide(board: RefObject<HTMLElement>, layoutId: number, commandId: nu
     const el = board.current;
     if (!el) return;
     const moved = seen.current.id !== layoutId;
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = reducedMotion();
     const at = new Map<string, DOMRect>();
     for (const slot of el.querySelectorAll<HTMLElement>(':scope > .slot[data-piece]')) {
       const piece = slot.firstElementChild as HTMLElement | null;

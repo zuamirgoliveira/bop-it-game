@@ -733,6 +733,81 @@ const CENARIOS = {
     await cabeNaTela(p, '.piece, .callout');
     await p.shot(foto('desafio-troca'));
   },
+  // Tema e animações (3.4): o diálogo dos Ajustes vale na hora e fica gravado; no Alto
+  // contraste, tudo maior, as telas principais continuam cabendo; o Aprender fica do tamanho
+  // de sempre e cabe inteiro, em toda lição; com animações reduzidas, a mão fica parada
+  async temas(p, foto) {
+    const raiz = (cls) => p.eval(`document.documentElement.classList.contains('${cls}')`);
+    const letra = () => p.eval(`getComputedStyle(document.documentElement).fontSize`);
+    const menu = `!!document.querySelector(${JSON.stringify(SEL.menu)})`;
+    // com perfil: nas lições de sensor aparece o "Trocar por toque" (a lição mais alta)
+    await p.eval(`localStorage.setItem('bopit.profiles', JSON.stringify([{ id: 'ana', name: 'Ana', avatar: '🐼', color: '#e71d36', help: 'nenhuma', best: {} }]));
+      localStorage.setItem('bopit.profile', 'ana')`);
+    await p.ir(URL_APP);
+    await p.waitFor(menu);
+    await sleep(300);
+    await p.tapSel(SEL.config);
+    await p.tapSel('texto=Tema e animações');
+    await p.waitFor(`!!document.querySelector('.look-card')`, 2000);
+    await sleep(200);
+    await p.shot(foto('tema-dialogo'));
+    // sem escolha, segue o Android (o Chrome de teste não pede menos animação)
+    if (await raiz('anim-reduzidas')) throw new Error('animações reduzidas sem ninguém pedir');
+    await p.tapSel('texto=Alto contraste');
+    await p.tapSel('texto=Reduzidas');
+    await sleep(200);
+    if (!(await raiz('tema-contraste')) || !(await raiz('anim-reduzidas'))) throw new Error('o tema ou as animações não mudaram na hora');
+    await cabeNaTela(p, '.look-card');
+    await p.shot(foto('tema-contraste-dialogo'));
+    await p.tapSel('.look-card .big');
+    await p.waitFor(`!document.querySelector('.look-card')`, 2000);
+    // gravado: volta na abertura do app
+    await p.ir(URL_APP);
+    await p.waitFor(menu);
+    await sleep(300);
+    if (!(await raiz('tema-contraste')) || !(await raiz('anim-reduzidas'))) throw new Error('o tema não ficou gravado');
+    if ((await letra()) !== '20px') throw new Error(`no Alto contraste, a letra base é ${await letra()} (devia ser 20px)`);
+    await cabeNaTela(p, '.mode, .learn-btn, .tool-btn');
+    await p.shot(foto('tema-contraste-menu'));
+    // Clássico: ninguém aprendeu o Bate! ainda, então a mão aparece, parada
+    await p.tapSel(SEL.classico);
+    await proximoComando(p);
+    await sleep(300);
+    await cabeNaTela(p, '.piece, .callout, .top');
+    const mao = await p.eval(`(() => { const h = document.querySelector('.gesture-hand .hand'); return h ? getComputedStyle(h).animationName : 'sem mão'; })()`);
+    if (mao !== 'none') throw new Error(`com animações reduzidas, a mão anima (${mao})`);
+    await p.shot(foto('tema-contraste-classico'));
+    await p.tapSel(SEL.pausar);
+    await p.tapSel(SEL.sair);
+    await p.waitFor(menu, 3000);
+    await p.tapSel(SEL.acao);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.comando)})`, 10000);
+    await sleep(150);
+    await tabuleiroOk(p);
+    await p.shot(foto('tema-contraste-acao'));
+    await p.tapSel(SEL.pausar);
+    await p.tapSel(SEL.sair);
+    await p.waitFor(menu, 3000);
+    await p.tapSel(SEL.aprender);
+    await p.waitFor(`!!document.querySelector('.tut-groups')`, 3000);
+    await sleep(500);
+    if ((await letra()) !== '16px') throw new Error(`no Aprender, a letra base é ${await letra()} (devia ficar a de sempre)`);
+    await cabeNaTela(p, '.tut-chip, .tut-word, .tut-piece, .tut-foot');
+    await p.shot(foto('tema-contraste-aprender'));
+    // cada lição cabe inteira; nas de sensor, com o "Trocar por toque" e, sem sensor (o Chrome
+    // de teste), o aviso de que o cartão vira botão
+    const licoes = await p.eval(`document.querySelectorAll('.tut-chip').length`);
+    for (let i = 0; i < licoes; i++) {
+      const r = await p.eval(`(() => { const b = document.querySelectorAll('.tut-chip')[${i}].getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()`);
+      await p.tap(r[0], r[1]);
+      await sleep(250);
+      try {
+        await cabeNaTela(p, '.tut-chip, .tut-word, .tut-piece, .tut-foot, .tut-safety, .tut-mic');
+      } catch (e) {
+        throw new Error(`lição ${i + 1} (${await p.eval(`document.querySelector('.tut-word')?.textContent`)}): ${e.message}`);
+      }
+    }
+  },
   async acaoLonga(p, foto) {
     await p.tapSel(SEL.acao);
     let liberou = false;
@@ -1342,6 +1417,7 @@ const ROTEIRO = [
   ['ritmo', DEITADO, ''], ['ritmo', EM_PE, '-em-pe'], ['maos', DEITADO, ''], ['maos', EM_PE, '-em-pe'],
   ['toques', DEITADO, ''], ['toques', EM_PE, '-em-pe'], ['cartoes', DEITADO, ''], ['cartoes', EM_PE, '-em-pe'],
   ['desafioTroca', DEITADO, ''], ['desafioTroca', EM_PE, '-em-pe'],
+  ['temas', DEITADO, ''], ['temas', EM_PE, '-em-pe'],
 ];
 
 // Cenários lentos: só rodam quando pedidos pelo nome (ex.: node scripts/capturas.mjs acaoLonga).

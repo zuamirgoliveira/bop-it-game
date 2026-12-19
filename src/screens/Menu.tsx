@@ -7,6 +7,7 @@ import {
 } from '../engine/players';
 import { forgetName } from '../engine/voices';
 import { SettingsModal } from '../components/SettingsModal';
+import { LookDialog } from '../components/LookDialog';
 import { ProfilePicker } from '../components/ProfilePicker';
 import { ProfileEditor } from '../components/ProfileEditor';
 import { useDialogLayer } from '../components/Dialog';
@@ -26,6 +27,7 @@ export function Menu({
 }) {
   // diálogos (fecham com o Voltar do Android)
   const settings = useDialogLayer<true>();
+  const look = useDialogLayer<true>();
   const picker = useDialogLayer<true>();
   const editor = useDialogLayer<{ profile: Profile; isNew: boolean }>();
   /** Vai para outra tela: ela abre a camada dela antes de o diálogo fechar a sua. */
@@ -124,6 +126,11 @@ export function Menu({
         <SettingsModal
           name={me?.name}
           onClose={settings.hide}
+          onLook={() => {
+            // o diálogo do tema abre por cima, e os Ajustes fecham (como no "Como <nome> joga")
+            look.show(true);
+            settings.hide();
+          }}
           onTune={() => {
             // "Como <nome> joga": o editor do perfil ativo abre por cima, e os Ajustes fecham
             if (me) editor.show({ profile: me, isNew: false });
@@ -132,6 +139,7 @@ export function Menu({
           onAdult={leaveTo(onAdult)}
         />
       )}
+      {look.value && <LookDialog onClose={look.hide} />}
       {picker.value && (
         <ProfilePicker
           profiles={profiles}

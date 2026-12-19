@@ -4,6 +4,11 @@ import { activeProfile, setProfileBest } from './players';
 export type Level = 0 | 1 | 2 | 3;
 /** Velocidade da voz sintética do Android (a gravada toca como foi gravada). */
 export type VoiceRate = 'devagar' | 'normal' | 'rapida';
+/** Tema da tela (proposta, 8.8): o de sempre (roxo-noite) e o Alto contraste, para quem enxerga pouco. */
+export type Theme = 'padrao' | 'contraste';
+export const THEMES: Theme[] = ['padrao', 'contraste'];
+/** Animações que se repetem (proposta, 8.7): normais ou reduzidas. */
+export type Motion = 'normais' | 'reduzidas';
 
 export interface Settings {
   muted: boolean;
@@ -16,10 +21,16 @@ export interface Settings {
   /** Som suave: erro sem buzina, comemoração curta, volume menor e sem picos. */
   soft: boolean;
   voiceRate: VoiceRate;
+  /** Tema e animações: do aparelho, como o som (a tela é de todos que estão jogando). */
+  theme: Theme;
+  /** null = a pessoa ainda não escolheu: segue o "remover animações" do Android. */
+  motion: Motion | null;
 }
 
-/** Sem nada gravado: o som de sempre (volumes no máximo, voz sintética rápida). */
-const DEFAULTS: Settings = { muted: false, latencyMs: 0, music: 3, voice: 3, sfx: 3, soft: false, voiceRate: 'rapida' };
+/** Sem nada gravado: o som de sempre (volumes no máximo, voz sintética rápida) e o tema roxo-noite. */
+const DEFAULTS: Settings = {
+  muted: false, latencyMs: 0, music: 3, voice: 3, sfx: 3, soft: false, voiceRate: 'rapida', theme: 'padrao', motion: null,
+};
 
 function read<T>(key: string, fallback: T): T {
   try {

@@ -1,7 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { applyLook } from './look';
 import './styles.css';
+
+// o tema antes do primeiro desenho: a tela já abre com as cores escolhidas
+applyLook();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -33,6 +33,10 @@ export function App() {
   /** O Android ainda vai perguntar sobre o microfone: antes, a explicação (pré-permissão). */
   const [micIntro, setMicIntro] = useState(false);
   useEffect(() => watchMicIntro(setMicIntro), []);
+  // Alto contraste: tudo maior, menos no Aprender, que precisa caber inteiro na tela (styles.css)
+  useEffect(() => {
+    document.documentElement.classList.toggle('tela-aprender', screen === 'tutorial');
+  }, [screen]);
   const checkMic = () => void micNeedsIntro().then(setMicIntro);
   /** Explicação aberta: o que começar depois, com ou sem o microfone. */
   const micAsk = useDialogLayer<{ begin: (mic: boolean) => void }>();

@@ -6,18 +6,20 @@ import { HoldButton } from './HoldButton';
 import { Icon } from './Icon';
 
 /**
- * Ajustes (🔧): o que qualquer pessoa pode mudar (som, como o perfil ativo joga) e a
- * entrada da Área dos adultos, que só abre segurando 3 s.
+ * Ajustes (🔧): o que qualquer pessoa pode mudar (som, tema e animações, como o perfil
+ * ativo joga) e a entrada da Área dos adultos, que só abre segurando 3 s.
  */
 export function SettingsModal({
   name,
   onClose,
+  onLook,
   onTune,
   onAdult,
 }: {
   /** Nome do perfil ativo (sem perfil, não há "Como <nome> joga"). */
   name?: string;
   onClose: () => void;
+  onLook: () => void;
   onTune: () => void;
   onAdult: () => void;
 }) {
@@ -53,6 +55,13 @@ export function SettingsModal({
           {muted ? 'Desligado' : 'Ligado'}
           <span className={`switch ${muted ? '' : 'on'}`} />
         </span>
+      </button>
+
+      <button className="settings-item" onClick={onLook}>
+        <span>
+          <Icon name="paleta" /> Tema e animações
+        </span>
+        <Icon name="abrir" />
       </button>
 
       {name && (
