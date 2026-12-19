@@ -7,7 +7,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 - **Branch:** `feat/interface-acessivel`. Ela **só vai para a `main` depois da validação do dono**: o jogo está em produção, em lançamento controlado, e todo push na `main` publica.
 - **Commits:** um por item (ou grupo pequeno de itens), sempre com o app funcionando: `npx tsc -b`, `npm test` e `npm run build` passando. A mensagem cita o código do item, por exemplo `feat: contagem 4-3-2-1 na tela (1.5)`.
 - **Este arquivo** é atualizado no mesmo commit do item: status, decisões e próximo passo.
-- Push só quando o dono pedir (push numa branch que não é a `main` não publica nada).
+- Push só quando o dono pedir (push numa branch que não é a `main` não publica nada). A branch tem uma cópia de segurança no GitHub, enviada a pedido do dono em 19/12/2026.
 
 ## Como retomar
 
@@ -20,6 +20,8 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 ## Próximo passo
 
 Item 3.4 feito, em 3 partes: o diálogo Tema e animações (nos Ajustes), o tema Alto contraste e a opção Animações normais ou reduzidas (parte 1), o tema Calmo (parte 2) e o tema Claro (parte 3). **Próximo: item 3.5**, comemorações, figurinhas e personagem opcional (proposta: comemorações em 7.6, álbum de figurinhas em 7.11, personagem em 8.1). A comemoração nova respeita o tema Calmo (sem confete nem brilho: regra no bloco do Calmo, no fim do `styles.css`) e as animações reduzidas (bloco `.anim-reduzidas`), e usa os tokens (`--on-bg` para traço sobre o fundo, `--accent` para o amarelo como texto), para valer em todos os temas. `TEMA=<id> node scripts/capturas.mjs` revisa um tema na suíte inteira.
+
+A logo nova (3.8) tem um estudo pausado em [proposta-logo.md](proposta-logo.md): três direções, com a A recomendada, e um quadro privado do dono. Por decisão do dono (19/12/2026), ela fica para o fim da reforma ou para quando ele pedir; até lá, o menu e o ícone continuam os de hoje.
 
 ## Itens
 
@@ -77,6 +79,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 3.5 | Comemorações, figurinhas e personagem opcional | pendente |
 | 3.6 | Modos Revezamento, Cooperativo e Duelo | pendente |
 | 3.7 | Acionadores, menus narrados, jogar sem olhar, Libras | pendente |
+| 3.8 | Logo nova: o nome do jogo no menu e o ícone do app ([estudo](proposta-logo.md)) | estudo pausado; fica por último (decisão do dono) |
 
 ## Decisões tomadas no caminho
 

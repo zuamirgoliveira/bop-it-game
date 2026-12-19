@@ -89,6 +89,7 @@ public/licencas.txt        # licenças de terceiros que vão com o app (ícones 
 docs/modo-jogo.md          # especificação dos 4 modos multijogador (ainda não implementados)
 docs/proposta-interface.md # estudo de UX, UI e acessibilidade e roteiro da reforma da interface
 docs/andamento-interface.md # andamento da reforma: status de cada item e como retomar
+docs/proposta-logo.md      # estudo da logo nova (pausado: fica para o fim da reforma); desenhos em docs/logo/
 scripts/make-icons.mjs     # gera os PNGs do ícone (desenho procedural, sem dependências)
 scripts/capturas.mjs       # capturas de tela de todas as telas pelo Chrome headless (npm run capturas)
 scripts/galeria.config.ts  # build de teste com as 15 peças do Ação liberadas (npm run capturas:galeria)
