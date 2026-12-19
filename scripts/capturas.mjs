@@ -83,10 +83,19 @@ const CENARIOS = {
       r.onsuccess = () => { const t = r.result.transaction('voices', 'readwrite');
         t.objectStore('voices').put({ pcm: new Float32Array(4800), sampleRate: 48000 }, 'bop');
         t.oncomplete = () => { r.result.close(); res(true); }; t.onerror = () => rej(t.error); }; })`);
+    // um perfil, para a seção dos nomes
+    await p.eval(`localStorage.setItem('bopit.profiles', JSON.stringify([
+      { id: 'ana', name: 'Ana', avatar: '🐼', color: '#e71d36', help: 'nenhuma', best: {} }]))`);
     await abrirAdultos(p);
     await p.tapSel(SEL.gravar);
     await sleep(500);
     await p.shot(foto('gravar'));
+    if (!(await p.eval(`document.querySelector('.voice-row.voice-name')?.textContent.includes('Ana')`)))
+      throw new Error('sem a linha do nome da Ana');
+    await p.eval(`document.querySelector('.voice-row.voice-name').scrollIntoView({ block: 'center' })`);
+    await sleep(200);
+    await p.shot(foto('gravar-nomes'));
+    await p.eval('scrollTo(0, 0)');
     const aberto = `!!document.querySelector(${JSON.stringify(SEL.confirmar)})`;
     // apagar pede confirmação; o Cancelar mantém a voz
     await p.tapSel(SEL.apagarBate);
@@ -106,6 +115,28 @@ const CENARIOS = {
     await p.waitFor(aberto, 2000);
     await p.tapSel('texto=Apagar');
     await p.waitFor(`document.querySelector('.voice-row.cmd-bop .voice-status')?.textContent.includes('sem gravação')`, 3000);
+    // em sequência: a palavra grande, gravar (o microfone falso do Chrome dá um bipe), ouvir, próxima
+    await p.tapSel('texto=Gravar em sequência');
+    await p.waitFor(`document.querySelector('.seq-step')?.textContent.startsWith('1 de 17')`, 2000);
+    await sleep(200);
+    await p.shot(foto('gravar-sequencia'));
+    await p.tapSel('.seq-rec');
+    await p.waitFor(`document.querySelector('.seq-tip')?.textContent.includes('Gravada')`, 8000);
+    await sleep(200);
+    await p.shot(foto('gravar-sequencia-gravada'));
+    await p.tapSel('.seq-foot .big'); // Próxima
+    await p.waitFor(`document.querySelector('.seq-step')?.textContent.startsWith('2 de 17')`, 2000);
+    // pula até o fim: o último item é o nome da Ana
+    for (let i = 2; i < 17; i++) await p.tapSel('.seq-foot .big');
+    await p.waitFor(`document.querySelector('.seq-step')?.textContent.startsWith('17 de 17')`, 2000);
+    if (!(await p.eval(`document.querySelector('.seq-word').textContent.includes('Ana')`))) throw new Error('o último item não é o nome da Ana');
+    await sleep(200);
+    await p.shot(foto('gravar-sequencia-nome'));
+    // o Voltar sai da sequência e fica na lista, com o Bate! gravado
+    await p.eval('history.back()');
+    await p.waitFor(`!!document.querySelector('.record-intro')`, 2000);
+    if (!(await p.eval(`document.querySelector('.voice-row.cmd-bop .voice-status').textContent.includes('gravada')`)))
+      throw new Error('a gravação da sequência não ficou na lista');
     // o Voltar da gravação leva de volta à Área dos adultos
     await p.eval('history.back()');
     await p.waitFor(`!!document.querySelector('.adult')`, 2000);
@@ -473,11 +504,17 @@ const CENARIOS = {
   },
   // Passa! com 2 jogadores: vez, erro de propósito no 1º comando e passagem
   async passaJogo(p, foto) {
+    // o que a voz do Android fala (sem nomes gravados, o jogo chama a vez com ela)
+    await p.eval(`window.__falas = []; const fala = speechSynthesis.speak.bind(speechSynthesis);
+      speechSynthesis.speak = (u) => { window.__falas.push(u.text); fala(u); }`);
+    const vez = () => p.eval(`document.querySelector('.pass-name-big').textContent.replace('!', '').trim()`);
     await p.tapSel(SEL.passa);
     await sleep(400);
     await p.tapSel(SEL.comecar);
     await sleep(800);
     await p.shot(foto('passa-vez'));
+    const primeiro = await vez();
+    await p.waitFor(`window.__falas.includes(${JSON.stringify(`Vez de ${primeiro}`)})`, 3000);
     await p.tapSel(SEL.pronto);
     await proximoComando(p);
     const r = await p.rect(PECA.pull);
@@ -489,6 +526,9 @@ const CENARIOS = {
     await p.waitFor(`!!document.querySelector('.pass-overlay')`, 5000);
     await sleep(300);
     await p.shot(foto('passa-rodada'));
+    // rodada nova: o jogo chama quem começa
+    const segundo = await vez();
+    await p.waitFor(`window.__falas.includes(${JSON.stringify(`Vez de ${segundo}`)})`, 3000);
   },
   // joga o Ação sozinho até liberar peças e aparecer um comando de sensor (lento: ~1 min)
   async acaoLonga(p, foto) {

@@ -60,6 +60,11 @@ export class PassSession {
     return from;
   }
 
+  /** Quem recebe o tablet no próximo "Passa!" (sem mudar a vez). */
+  get next(): Player {
+    return this.players[this.nextAlive()];
+  }
+
   /** "Passa!": a vez vai para o próximo jogador ainda no jogo. */
   pass(): Player {
     this.current = this.nextAlive();

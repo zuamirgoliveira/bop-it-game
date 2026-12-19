@@ -11,6 +11,16 @@ describe('PassSession', () => {
     expect([s.pass().id, s.pass().id, s.pass().id]).toEqual(['p1', 'p2', 'p0']);
   });
 
+  it('diz quem recebe o tablet no próximo "Passa!" sem mudar a vez, pulando quem saiu', () => {
+    const s = new PassSession(mk(3));
+    expect(s.next.id).toBe('p1');
+    expect(s.player.id).toBe('p0');
+    s.pass(); // p1
+    s.fail(); // p1 sai; a vez é de p2
+    expect(s.player.id).toBe('p2');
+    expect(s.next.id).toBe('p0');
+  });
+
   it('conta acertos de quem está na vez', () => {
     const s = new PassSession(mk(2));
     s.hit();

@@ -335,8 +335,10 @@ export class AudioEngine {
   }
 
   // ---------- voz ----------
-  /** Buffers gravados (futuro: voz do jogador, via IndexedDB). */
+  /** Comandos gravados pelo jogador (IndexedDB). */
   voices: Partial<Record<VoiceKey, AudioBuffer>> = {};
+  /** Nomes gravados dos jogadores (id do perfil → gravação), para a vez no Passa!. */
+  names: Record<string, AudioBuffer> = {};
 
   /** Volume da voz sintética, que não passa pela Web Audio (segue o nível da voz e o som suave). */
   private get ttsVolume() {
@@ -355,6 +357,31 @@ export class AudioEngine {
     u.volume = this.ttsVolume;
     speechSynthesis.cancel();
     speechSynthesis.speak(u);
+  }
+
+  /**
+   * Chama o jogador pelo nome no tempo `t`: a gravação do nome, se houver; senão, a voz do
+   * Android lê `fala` (ex.: "Vez de Ana") sem cortar o que ela ainda estiver dizendo (o
+   * "Passa" sintético). Nomes saem no máximo na velocidade normal, para entender bem.
+   */
+  callName(id: string, fala: string, t: number) {
+    const buf = this.names[id];
+    if (buf) {
+      const s = this.ctx.createBufferSource();
+      s.buffer = buf;
+      s.connect(this.voiceBus);
+      s.start(t);
+      return;
+    }
+    if (this.muted || !('speechSynthesis' in window)) return;
+    const delay = Math.max(0, (t - this.now) * 1000 - 120);
+    setTimeout(() => {
+      const u = new SpeechSynthesisUtterance(fala);
+      u.lang = 'pt-BR';
+      u.rate = Math.min(VOICE_RATE.normal, VOICE_RATE[this.mix.voiceRate]);
+      u.volume = this.ttsVolume;
+      speechSynthesis.speak(u);
+    }, delay);
   }
 
   /** Toca o comando falado. Usa gravação se existir; senão, voz do Android (com atraso). */

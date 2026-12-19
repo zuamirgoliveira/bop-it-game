@@ -5,6 +5,7 @@ import { getBest } from '../engine/storage';
 import {
   Profile, deleteProfile, getActiveId, loadProfiles, loadStars, newProfile, setActiveId, upsertProfiles,
 } from '../engine/players';
+import { forgetName } from '../engine/voices';
 import { SettingsModal } from '../components/SettingsModal';
 import { ProfilePicker } from '../components/ProfilePicker';
 import { ProfileEditor } from '../components/ProfileEditor';
@@ -51,6 +52,7 @@ export function Menu({
   };
   const remove = (p: Profile) => {
     deleteProfile(p.id);
+    void forgetName(p.id); // o nome gravado vai junto
     setProfiles(loadProfiles());
     setActive(getActiveId());
     editor.hide();

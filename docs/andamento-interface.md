@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 2.9 em andamento: partes 1 (Área dos adultos) e 2 (acertar o ritmo por toque) feitas. Próximo: parte 3, gravação em sequência (o app mostra a palavra, grava, toca e passa para a próxima) e o nome de cada jogador, falado no Passa! ("Passa para Ana!"). Depois: parte 4 (relatório local, seção 11 da proposta, que a 7.12 põe na Área dos adultos).
+Item 2.9 em andamento: partes 1 (Área dos adultos), 2 (acertar o ritmo por toque) e 3 (gravação em sequência e nomes falados) feitas. Próximo: parte 4, o relatório local (seção 11 da proposta, que a 7.12 põe na Área dos adultos): por perfil e por peça, acertos, erros por motivo, tempo de reação, uso das ajudas e lições abandonadas, com exportação em JSON. Depois: item 2.10 (pré-permissão do microfone).
 
 ## Itens
 
@@ -63,7 +63,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 2.6 | Mão animada no 1º pedido de cada peça; setas e progresso em todas | feito |
 | 2.7 | Aprender como trilha: grupos, estrelas, "Próxima", minidesafio, instrução falada | feito |
 | 2.8 | Volumes separados, som suave, velocidade da voz sintética | feito |
-| 2.9 | Área dos adultos, calibração do atraso por toque, gravação em sequência, nomes falados | em andamento (parte 2 de 4) |
+| 2.9 | Área dos adultos, calibração do atraso por toque, gravação em sequência, nomes falados | em andamento (parte 3 de 4) |
 | 2.10 | Pré-permissão do microfone | pendente |
 
 ### Fase 3: identidade e encanto
@@ -207,6 +207,14 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Efeito para quem joga:** o atraso é do aparelho, vale para todos os perfis. Com fone ou caixa Bluetooth, o som chega depois; sem acertar o ritmo, o comando aparece na tela antes de ser ouvido e o prazo fica mais curto do que parece. Com o atraso certo, o jogo julga pelo que a pessoa ouve. Sem Bluetooth, o valor deve ficar perto de 0 e nada muda.
   - **Validar no tablet:** medir com o alto-falante do Tab A9 e com um fone Bluetooth, e conferir se os pontos da batida (2.5) passam a acender junto com o som.
   - Capturas: cenário `ritmoToque`, deitado e em pé: escuta (4, 3, 2, 1), toques junto com as 8 batidas, valor gravado no ajuste fino; sem tocar, "Não deu para medir"; o Voltar fecha o diálogo e fica na Área dos adultos.
+- 2.9, parte 3: gravação em sequência e nomes falados (proposta, 7.10).
+  - **Gravar em sequência** (Área dos adultos → Gravar vozes → "▶ Gravar em sequência"): uma palavra por vez, grande e na cor da peça, com "3 de 17". Gravar, ouvir (toca sozinho ao terminar), "Gravar de novo", "◀ Anterior" e "Próxima ▶" ("Pular ▶" se ainda não gravou; "Concluir" no último). O Voltar do Android sai da sequência e volta para a lista. A lista de antes continua embaixo, para gravar ou apagar uma por uma.
+  - **A gravação acaba sozinha** quando a pessoa para de falar: depois de um pico de fala (≥ 0,05), uns 0,4 s abaixo de 15% desse pico encerram. O limite de 2 s continua. **São estimativas:** quem fala muito baixo não chega no pico e a gravação vai até os 2 s (como antes); uma pausa longa no meio de um nome ("Vovó… Lia") pode cortar o fim, e aí é só "Gravar de novo" falando direto.
+  - **Nomes dos jogadores:** a lista ganhou a seção "Nomes dos jogadores", com um item por perfil (o bicho na cor do perfil), e a sequência termina por eles. A gravação fica no mesmo banco das vozes, na chave `name:<id do perfil>`, e é apagada junto com o perfil.
+  - **No Passa!:** depois do "Passa!" e do apito, o jogo diz o nome de quem recebe o tablet ("Passa!… Ana!"). No começo da partida e depois de um erro (quem saiu, rodada nova), quando o cartão aparece, diz "Vez de Ana". Com o nome gravado, toca a gravação; sem ele, a voz do Android lê o nome, no máximo na velocidade normal, sem cortar o "Passa" que ela ainda estiver dizendo.
+  - **Efeito para quem joga:** quem ainda não lê (crianças pequenas) e quem enxerga pouco sabe de quem é a vez pelo som, sem depender do cartão. Com as vozes da família, o jogo chama cada um com a voz de alguém conhecido.
+  - **Validar no tablet:** se a voz do Android encadeia "Passa" e o nome sem cortar; se o fim automático da gravação corta palavras com o microfone do Tab A9.
+  - Capturas: `gravar` ganhou a seção dos nomes (perfil "Ana") e a sequência: grava o Bate! com o microfone falso do Chrome, passa para o 2, vai até o 17 (o nome da Ana) e volta para a lista com o Voltar, com o Bate! gravado. `passaJogo` confere que a voz do Android diz "Vez de <nome>" no começo e na rodada nova.
 
 ## Pendências que dependem do dono
 

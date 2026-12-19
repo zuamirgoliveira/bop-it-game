@@ -2006,6 +2006,102 @@ select {
 .voice-status {
   font-size: 1.5rem;
 }
+.record-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+.record-intro .hint,
+.record-or {
+  margin: 0;
+}
+.record-or {
+  color: var(--muted);
+}
+.voice-section-hint {
+  margin: 0 0 0.5rem;
+  text-align: left;
+}
+.voice-section {
+  margin: 1.75rem 0 0.25rem;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+/* nomes: o bicho do perfil num círculo da cor dele */
+.voice-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  font-size: 1.8rem;
+  vertical-align: middle;
+}
+/* gravação em sequência: uma palavra por vez, grande */
+.seq-card {
+  background: var(--bg2);
+  border-radius: 2rem;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+.seq-step {
+  margin: 0;
+  font-weight: 700;
+  color: var(--muted);
+}
+.seq-word {
+  margin: 0;
+  font-size: 3.5rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.seq-word .voice-avatar {
+  width: 4.5rem;
+  height: 4.5rem;
+  font-size: 2.8rem;
+}
+.seq-tip {
+  margin: 0;
+  min-height: 1.5em;
+  font-size: 1.2rem;
+  color: var(--fg);
+}
+.seq-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+}
+.seq-card .btn2 {
+  color: var(--fg);
+}
+.seq-card button:disabled {
+  opacity: 0.4;
+}
+.seq-rec {
+  min-height: 4rem;
+  padding: 1rem 2.25rem;
+  font-size: 1.6rem;
+}
+.seq-foot {
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.seq-foot .big {
+  padding: 0.75rem 2rem;
+}
 /* confirmação antes de apagar: o botão seguro (Cancelar) recebe o foco */
 .confirm-card {
   max-width: 30rem;

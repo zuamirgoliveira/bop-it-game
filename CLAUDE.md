@@ -42,7 +42,7 @@ src/
     audio.ts               # AudioEngine: bateria, efeitos de cada peça, voz
     motion.ts              # detectores de gesto por acelerômetro + MotionTracker
     mic.ts                 # Grita!: medidor de volume do microfone
-    voices.ts              # gravações de voz: processamento + IndexedDB
+    voices.ts              # gravações de voz (comandos, "Passa!", nomes dos perfis): processamento + IndexedDB
     storage.ts             # recordes e configurações no localStorage
     players.ts             # perfis (nome, cor, bicho, Tempo extra, recordes) e escalação do Passa!
     tuning.ts              # "Como <nome> joga": ajustes do perfil e predefinições Começando/Normal/Desafio
@@ -73,7 +73,7 @@ src/
     GameScreen.tsx         # partida (HUD, comando, tabuleiro de peças, fim de jogo)
     TutorialScreen.tsx     # 🎓 Aprender: trilha de lições em grupos, ⭐ a cada 3 acertos, sem tempo nem erro
     AdultScreen.tsx        # Área dos adultos: som e ritmo, perfis, vozes, sensores
-    RecordScreen.tsx       # grava a voz do jogador para cada comando
+    RecordScreen.tsx       # grava as vozes: comandos, "Passa!" e nomes dos perfis (em sequência ou um por um)
     WelcomeScreen.tsx      # boas-vindas na primeira abertura: "Quem vai jogar?" e a primeira lição
     SensorsScreen.tsx      # diagnóstico ao vivo dos sensores + gravação de traços JSON
 docs/modo-jogo.md          # especificação dos 4 modos multijogador (ainda não implementados)
@@ -154,6 +154,7 @@ Singleton exportado como `runner`. Responsabilidades:
 - `fail` (descida curta; no som suave, um "bloop" grave), `speedup`, `fanfare` (recorde, desafio vencido), `pass` (apito com uma camada grave) e `preview` (amostra para ajustar os volumes).
 - `voice(ação, t)`: usa a gravação do jogador (`voices[ação]`, um `AudioBuffer`, cravada no tempo). Sem gravação, cai na voz sintética do Android (`speechSynthesis`), que tem atraso.
 - `say(texto)`: lê um texto com a voz sintética, fora do ritmo (o 🔊 do Aprender lê a instrução da lição).
+- `callName(id, fala, t)`: chama o jogador no Passa! com o nome gravado (`names`) ou lê `fala` com a voz sintética, sem cortar o que ela ainda diz.
 - `clicks(tempos, acentos)`: o metrônomo de "Acertar o ritmo", direto no volume geral (os volumes de música e efeitos não o calam); devolve como parar.
 
 ### Gestos por sensor ([motion.ts](src/engine/motion.ts)) e microfone ([mic.ts](src/engine/mic.ts))
@@ -176,7 +177,7 @@ Todos os limiares são constantes exportadas no topo dos arquivos, pensadas para
 
 ### Vozes ([voices.ts](src/engine/voices.ts))
 
-A gravação na tela [RecordScreen](src/screens/RecordScreen.tsx) captura **PCM cru** com `ScriptProcessorNode`. Não use `MediaRecorder`: decodificar o WebM/Opus dele falhou no aparelho. `processRecording` corta o silêncio inicial (deixando 5 ms de folga), limita a 1,2 s, normaliza para 0,95 e aplica um fade-out. O resultado fica no **IndexedDB** (banco `bopit`, store `voices`, chave = id da ação).
+A gravação na tela [RecordScreen](src/screens/RecordScreen.tsx) captura **PCM cru** com `ScriptProcessorNode`. Não use `MediaRecorder`: decodificar o WebM/Opus dele falhou no aparelho. `processRecording` corta o silêncio inicial (deixando 5 ms de folga), limita a 1,2 s, normaliza para 0,95 e aplica um fade-out. O resultado fica no **IndexedDB** (banco `bopit`, store `voices`, chave = id da ação, `pass` ou `name:<id do perfil>`; o nome é apagado junto com o perfil). A gravação acaba sozinha uns 0,4 s depois que a pessoa para de falar (ou em 2 s). "Gravar em sequência" mostra uma palavra por vez: grava, toca e passa para a próxima.
 
 ### Persistência ([storage.ts](src/engine/storage.ts))
 
@@ -208,6 +209,7 @@ Especificação em [docs/modo-jogo.md](docs/modo-jogo.md). Resumo da implementa�
 - **`Runner`**: `startPass(players, set)` (dentro do toque), `resume()` (botão "Pronto!", que só aceita toque `READY_DELAY_MS` depois e após o fim do compasso), `restart()`. Status `passing` com `snap.pass` (`PassView`). Sensores desarmados durante a passagem.
 - **Tempo extra** (na tela; no código, `Help`/"ajuda"; no documento, "handicap"): 🐢 Bastante (+2 batidas), 🐇 Um pouco (+1), Nenhum (0), sempre nessa ordem (`HELP_ORDER`). É do perfil: vale na vez da pessoa no Passa! e em todos os comandos nos modos solo.
 - **Voz "Passa!"**: chave `pass` no IndexedDB (`VoiceKey`); aparece na tela de gravação. Apito em `AudioEngine.pass`.
+- **Nomes falados** (`AudioEngine.callName`, com a gravação do nome ou a voz sintética): depois do "Passa!" e do apito, o nome de quem recebe o tablet (`PassSession.next`); "Vez de <nome>" no começo e quando o cartão aparece depois de um erro. `startPass` carrega os nomes gravados dos jogadores (`loadNames`).
 - **Jogadores são perfis:** a lista começa pela última escalação; "Quem mais joga?" inclui perfis salvos com um toque; jogador novo vira perfil quando a partida começa.
 - Recorde `passa` = acertos somados da partida (do grupo, não do perfil).
 

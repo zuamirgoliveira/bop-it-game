@@ -6,7 +6,7 @@ import { DRILL_BPM, DRILL_HITS, groupById } from './lessons';
 import { PassSession } from './session';
 import { MotionTracker } from './motion';
 import { MicMeter } from './mic';
-import { loadVoices } from './voices';
+import { loadNames, loadVoices } from './voices';
 import { AudioEngine, soundMix } from './audio';
 import {
   ACTION_CONFIG, BEATS_PER_BAR, CLASSIC_CONFIG, FailReason, Game, GameConfig, GameEvent, KIDS_CONFIG, NEW_ACTION_REQUESTS,
@@ -374,7 +374,8 @@ export class Runner {
 
   /** Começa o Passa!. Chamar dentro do toque (libera o áudio). */
   async startPass(players: Player[], set: PieceSet) {
-    await this.ensureAudio();
+    const audio = await this.ensureAudio();
+    Object.assign(audio.names, await loadNames(audio.ctx, players.map((p) => p.id)));
     this.requestWakeLock();
     this.lockOrientation();
     this.stopTimer();
@@ -389,6 +390,8 @@ export class Runner {
       off: [], oneTap: false, drill: null,
       pass: this.passView({ reason: 'start', readyAt: 0 }),
     });
+    const first = this.session.player;
+    audio.callName(first.id, `Vez de ${first.name}`, audio.now + 0.3);
     this.enableSensors(set === 'acao');
     this.timer = window.setInterval(this.tick, TICK_MS);
   }
@@ -501,11 +504,15 @@ export class Runner {
         if (this.snap.mode === 'beat') a.actionSfx(e.action, e.time);
         else a.voice(e.action, e.time);
         break;
-      case 'pass':
-        // voz cravada no tempo 1 (junto com o aviso na tela); apito logo depois, fechando
+      case 'pass': {
+        // voz cravada no tempo 1 (junto com o aviso na tela); apito logo depois, fechando;
+        // e o nome de quem recebe o tablet ("Passa!… Ana!")
         a.voice('pass', e.time);
         a.pass(e.time + 0.45);
+        const next = this.session?.next;
+        if (next) a.callName(next.id, next.name, e.time + 0.9);
         break;
+      }
       case 'fail':
         this.handleFail(e);
         return;
@@ -752,6 +759,8 @@ export class Runner {
     navigator.vibrate?.([80, 60, 200]);
     const fail = { reason: e.reason, expected: e.expected, got: e.got };
     const r = ses.fail();
+    // "Vez de Léo" quando o cartão aparece, depois da revelação do erro
+    if (r.kind !== 'match') a.callName(r.next.id, `Vez de ${r.next.name}`, a.now + FAIL_REVEAL_MS / 1000 + 0.2);
     if (r.kind === 'out') {
       this.game!.handoff(); // segue no mesmo ritmo com o próximo
       this.set({

@@ -6,6 +6,10 @@ export interface Recording {
   sampleRate: number;
 }
 
+/** Chave de uma gravação: um comando, o "Passa!" ou o nome de um perfil (`name:<id>`). */
+export type RecKey = VoiceKey | `name:${string}`;
+export const nameKey = (profileId: string): RecKey => `name:${profileId}`;
+
 const DB = 'bopit';
 const STORE = 'voices';
 
@@ -27,9 +31,11 @@ async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReq
   });
 }
 
-export const saveVoice = (a: VoiceKey, r: Recording) => tx('readwrite', (s) => s.put(r, a));
-export const deleteVoice = (a: VoiceKey) => tx('readwrite', (s) => s.delete(a));
-export const getVoice = (a: VoiceKey) => tx<Recording | undefined>('readonly', (s) => s.get(a));
+export const saveVoice = (k: RecKey, r: Recording) => tx('readwrite', (s) => s.put(r, k));
+export const deleteVoice = (k: RecKey) => tx('readwrite', (s) => s.delete(k));
+export const getVoice = (k: RecKey) => tx<Recording | undefined>('readonly', (s) => s.get(k));
+/** Perfil apagado: o nome gravado vai junto (sem erro se não houver). */
+export const forgetName = (profileId: string) => deleteVoice(nameKey(profileId)).catch(() => {});
 
 export function toBuffer(ctx: BaseAudioContext, r: Recording): AudioBuffer {
   const buf = ctx.createBuffer(1, r.pcm.length, r.sampleRate);
@@ -44,6 +50,20 @@ export async function loadVoices(ctx: BaseAudioContext, actions: VoiceKey[]) {
     for (const a of actions) {
       const r = await getVoice(a);
       if (r) out[a] = toBuffer(ctx, r);
+    }
+  } catch {
+    /* IndexedDB indisponível: segue com voz sintética */
+  }
+  return out;
+}
+
+/** Nomes gravados dos perfis (id → gravação), para chamar a vez no Passa!. */
+export async function loadNames(ctx: BaseAudioContext, profileIds: string[]) {
+  const out: Record<string, AudioBuffer> = {};
+  try {
+    for (const id of profileIds) {
+      const r = await getVoice(nameKey(id));
+      if (r) out[id] = toBuffer(ctx, r);
     }
   } catch {
     /* IndexedDB indisponível: segue com voz sintética */

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Profile, deleteProfile, loadProfiles, newProfile, upsertProfiles } from '../engine/players';
 import { getSettings, saveSettings } from '../engine/storage';
+import { forgetName } from '../engine/voices';
 import { useDialogLayer } from '../components/Dialog';
 import { ProfileEditor } from '../components/ProfileEditor';
 import { PresetTag } from '../components/ProfilePicker';
@@ -33,6 +34,7 @@ export function AdultScreen({
   };
   const remove = (p: Profile) => {
     deleteProfile(p.id);
+    void forgetName(p.id); // o nome gravado vai junto
     setProfiles(loadProfiles());
     editor.hide();
   };
