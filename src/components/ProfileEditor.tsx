@@ -7,6 +7,7 @@ import { PiecesDialog } from './PiecesDialog';
 import { Check } from './TempoExtra';
 import { TuneDialog } from './TuneDialog';
 import { Glyph, Icon } from './Icon';
+import { tint } from '../look';
 
 /**
  * Criar ou editar um perfil: quem é (nome, bicho, cor), peças e gestos (adaptações) e
@@ -37,7 +38,7 @@ export function ProfileEditor({
     <>
       <Dialog className="profile-editor" labelledBy="editor-title">
         <h2 id="editor-title">
-          <span className="profile-avatar" style={{ background: draft.color }} aria-hidden="true">
+          <span className="profile-avatar" style={{ background: tint(draft.color) }} aria-hidden="true">
             {draft.avatar}
           </span>
           {isNew ? 'Novo perfil' : `Perfil de ${profile.name}`}
@@ -69,7 +70,7 @@ export function ProfileEditor({
               <button
                 key={c}
                 className={draft.color === c ? 'on' : ''}
-                style={{ background: c }}
+                style={{ background: tint(c) }}
                 aria-label={COLOR_NAMES[c]}
                 aria-pressed={draft.color === c}
                 onClick={() => set({ color: c })}

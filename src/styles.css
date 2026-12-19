@@ -43,6 +43,10 @@
   --green: #43a047;
   /* "pode soltar": o taco armado da Tacada! e a plaquinha "Solte!" */
   --hint: #ffeb3b;
+  /* cartões do menu (o Clássico usa --blue) e corações das vidas */
+  --mode-acao: #f57c00;
+  --mode-passa: #a774ee;
+  --life: #ff5a6e;
 
   /* cores das ações (paleta aprovada no mockup): uma por ação, usada no comando, na peça, no
      Aprender e nas listas. Os tons de cada peça (borda, base, brilho) saem dela */
@@ -662,6 +666,10 @@ select {
   border-color: var(--yellow);
   background: var(--sel);
 }
+/* travada: outra escolha decide (o tema Calmo); a escolhida continua bem legível */
+.tune-opts button[aria-disabled='true']:not(.on) {
+  opacity: 0.45;
+}
 .stepper {
   display: flex;
   align-items: center;
@@ -1265,7 +1273,7 @@ select {
 }
 /* vidas que restam: cheias e vermelhas; perdidas: só o contorno, apagado */
 .hearts .icon {
-  color: #ff5a6e;
+  color: var(--life);
 }
 .hearts .icon.lost {
   color: var(--muted);
@@ -1692,7 +1700,7 @@ select {
 
 /* ---------- modo Ação: várias peças ---------- */
 .mode.acao {
-  background: #f57c00;
+  background: var(--mode-acao);
 }
 /* Minidesafio do Aprender (grupos além do Clássico): só as peças do grupo, numa linha
    deitado e em 2 colunas em pé (com número ímpar, a última fica centrada) */
@@ -3048,7 +3056,7 @@ select {
 
 /* ---------- Passa! ---------- */
 .mode.passa {
-  background: #a774ee;
+  background: var(--mode-passa);
 }
 .turn {
   border-radius: var(--r-pill);
@@ -3541,6 +3549,49 @@ select {
   box-shadow: inset 0 0 0 2px #8c8c8c;
 }
 
+/* Calmo: TEA, sensibilidade sensorial, TDAH. As mesmas cores com menos saturação: cada uma
+   guarda a luminosidade (OKLCH), então os contrastes ficam como no Padrão (a peça contra o
+   encaixe, a tinta escura nos cartões). Sem brilho (regras no fim do arquivo), animações
+   reduzidas (look.ts) e som suave (soundMix, em audio.ts) */
+:root.tema-calmo {
+  /* a cor de cada perfil (tint, em look.ts) perde saturação na mesma medida */
+  --pc-k: 0.55;
+  --bg: #191625;
+  --bg2: #272238;
+  --bg3: #38324b;
+  --muted: #b6b1c4;
+  --ink: #191625;
+  --outline: #191625;
+  --line: #77708c;
+  --sel: #37314c;
+  --socket-line: #47425b;
+  --socket-bg: #1b1827;
+  --socket-fg: #6d6986;
+  --red: #be655c;
+  --blue: #5a89bb;
+  --yellow: #e9ca86;
+  --green: #699768;
+  --hint: #f4eb9c;
+  --mode-acao: #d39166;
+  --mode-passa: #9d85c6;
+  --life: #d77f83;
+  --c-bop: #c96d63;
+  --c-twist: #5379bf;
+  --c-pull: #e9ca86;
+  --c-selfie: #d9819e;
+  --c-pop: #ad95d7;
+  --c-flick: #83c9bd;
+  --c-hammer: #8a93a1;
+  --c-sing: #c57dc2;
+  --c-golf: #598a60;
+  --c-scrub: #b1daeb;
+  --c-drink: #dd9d79;
+  --c-cradle: #c8bae4;
+  --c-answer: #9ece8c;
+  --c-saw: #e2aba3;
+  --c-shout: #f6efad;
+}
+
 /* ---------- animações reduzidas ----------
    A classe `anim-reduzidas` vai no <html> (look.ts): pela opção "Animações" (Ajustes > Tema e
    animações) ou, se a pessoa não escolheu, pelo "remover animações" do Android. Fica no fim do
@@ -3582,3 +3633,59 @@ select {
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes wave-glow { from { opacity: 0.9; } }
 @keyframes wake-glow { 20%, 60% { filter: drop-shadow(0 0 14px var(--focus)); } }
+
+/* ---------- tema Calmo: sem brilho ----------
+   Depois do bloco das animações reduzidas (o Calmo sempre as tem), para vencer as regras de lá */
+/* a peça pedida ganha um anel firme na cor dela, com uma folga, em vez do brilho em volta; o
+   "Era esta!", um anel branco. O anel é um ::before (o outline é do foco do teclado, e duas
+   sombras deixam um fio da cor na emenda) */
+.tema-calmo .piece.active,
+.tema-calmo .slot.reveal > .piece {
+  filter: none;
+}
+.tema-calmo .piece.active::before,
+.tema-calmo .slot.reveal > .piece::before {
+  content: '';
+  position: absolute;
+  inset: -0.4rem;
+  border: 4px solid var(--c);
+  border-radius: var(--r-lg);
+  pointer-events: none;
+}
+.tema-calmo .slot.reveal > .piece::before {
+  border-color: #fff;
+}
+/* no Ação, a peça é o encaixe: o anel fica na borda dele */
+.tema-calmo .board.all .piece.active::before,
+.tema-calmo .board.all .slot.reveal > .piece::before {
+  content: none;
+}
+.tema-calmo .board.all .piece.active {
+  box-shadow: 0 0 0 4px var(--c);
+}
+.tema-calmo .board.all .slot.reveal > .piece {
+  box-shadow: 0 0 0 4px #fff;
+}
+/* acerto: a peça só clareia um instante */
+.tema-calmo .slot.hit-0 > .piece { animation-name: hit-calm-a; }
+.tema-calmo .slot.hit-1 > .piece { animation-name: hit-calm-b; }
+@keyframes hit-calm-a { 40% { filter: brightness(1.2); } }
+@keyframes hit-calm-b { 40% { filter: brightness(1.2); } }
+/* peça nova: sem acender; a faixa "Peça nova!" já avisa */
+.tema-calmo .slot.woke:not(.hit-0):not(.hit-1) > * {
+  animation: none;
+}
+/* dentro das peças: sem a onda de luz do Bate!, o flash da lente do Selfie!, o rastro aceso do
+   Puxa!, o confete do Estoura! e o clarão do Limpa!. O gesto continua com o retorno dele (o
+   botão afunda, o balão estoura, o vidro fica limpo) */
+.tema-calmo .bop-wave,
+.tema-calmo .confetti,
+.tema-calmo .window.shine::after {
+  display: none;
+}
+.tema-calmo .lens-glass {
+  animation: none;
+}
+.tema-calmo .pull-lit {
+  box-shadow: none;
+}

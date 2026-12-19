@@ -4,9 +4,12 @@ import { activeProfile, setProfileBest } from './players';
 export type Level = 0 | 1 | 2 | 3;
 /** Velocidade da voz sintética do Android (a gravada toca como foi gravada). */
 export type VoiceRate = 'devagar' | 'normal' | 'rapida';
-/** Tema da tela (proposta, 8.8): o de sempre (roxo-noite) e o Alto contraste, para quem enxerga pouco. */
-export type Theme = 'padrao' | 'contraste';
-export const THEMES: Theme[] = ['padrao', 'contraste'];
+/**
+ * Tema da tela (proposta, 8.8): o de sempre (roxo-noite), o Alto contraste, para quem enxerga
+ * pouco, e o Calmo, para quem se incomoda com muito estímulo.
+ */
+export type Theme = 'padrao' | 'contraste' | 'calmo';
+export const THEMES: Theme[] = ['padrao', 'contraste', 'calmo'];
 /** Animações que se repetem (proposta, 8.7): normais ou reduzidas. */
 export type Motion = 'normais' | 'reduzidas';
 

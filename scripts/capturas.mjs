@@ -808,6 +808,112 @@ const CENARIOS = {
       }
     }
   },
+  // tema Calmo: cores menos saturadas, sem brilho, animações reduzidas e som suave, sem mexer
+  // no que está gravado ("Normais" e som normal gravados de antes continuam lá)
+  async calmo(p, foto) {
+    const raiz = (cls) => p.eval(`document.documentElement.classList.contains('${cls}')`);
+    const menu = `!!document.querySelector(${JSON.stringify(SEL.menu)})`;
+    // a peça pedida tem um anel firme (o ::before de 4 px, ou a borda do encaixe no Ação), sem
+    // filtro (o brilho) e sem sombra borrada
+    const anel = async (sel, onde) => {
+      const r = await p.eval(`(() => {
+        const e = document.querySelector(${JSON.stringify(sel)});
+        if (!e) return null;
+        const c = getComputedStyle(e);
+        const a = getComputedStyle(e, '::before');
+        const borroes = [...c.boxShadow.matchAll(/rgba?\\([^)]*\\)\\s+(-?[\\d.]+)px\\s+(-?[\\d.]+)px\\s+([\\d.]+)px/g)].map((m) => Number(m[3]));
+        return { filter: c.filter, sombras: borroes.length, borrao: Math.max(0, ...borroes), antes: a.content !== 'none' ? a.borderTopWidth : '' };
+      })()`);
+      if (!r) throw new Error(`${onde}: nenhuma peça pedida acesa`);
+      const firme = r.antes === '4px' || r.sombras > 0;
+      if (r.filter !== 'none' || r.borrao || !firme) throw new Error(`${onde}: a peça pedida brilha ou não tem anel (${JSON.stringify(r)})`);
+    };
+    await p.eval(`localStorage.setItem('bopit.profiles', JSON.stringify([{ id: 'ana', name: 'Ana', avatar: '🐼', color: '#e71d36', help: 'nenhuma', best: {} }]));
+      localStorage.setItem('bopit.profile', 'ana');
+      localStorage.setItem('bopit.settings', JSON.stringify({ motion: 'normais', soft: false }))`);
+    await p.ir(URL_APP);
+    await p.waitFor(menu);
+    await sleep(300);
+    await p.tapSel(SEL.config);
+    await p.tapSel('texto=Tema e animações');
+    await p.waitFor(`!!document.querySelector('.look-card')`, 2000);
+    await p.tapSel('texto=Calmo');
+    await sleep(200);
+    if (!(await raiz('tema-calmo')) || !(await raiz('anim-reduzidas'))) throw new Error('o Calmo não reduziu as animações');
+    // as animações ficam em Reduzidas, travadas, e a explicação diz por quê
+    const opcoes = await p.eval(`[...document.querySelectorAll('[aria-labelledby="look-motion"] button')].map((b) => b.textContent.trim() + ':' + b.getAttribute('aria-pressed') + ':' + b.getAttribute('aria-disabled')).join(' ')`);
+    if (opcoes !== 'Normais:false:true Reduzidas:true:true') throw new Error(`animações no Calmo: ${opcoes}`);
+    await p.tapSel('texto=Normais');
+    await sleep(150);
+    if (!(await raiz('anim-reduzidas'))) throw new Error('no Calmo, "Normais" ligou as animações');
+    await cabeNaTela(p, '.look-card');
+    await p.shot(foto('calmo-dialogo'));
+    await p.tapSel('.look-card .big');
+    await p.waitFor(`!document.querySelector('.look-card')`, 2000);
+    // gravado: volta na abertura; o cartão do Ação perde o laranja vivo
+    await p.ir(URL_APP);
+    await p.waitFor(menu);
+    await sleep(300);
+    if (!(await raiz('tema-calmo')) || !(await raiz('anim-reduzidas'))) throw new Error('o Calmo não ficou gravado');
+    const cartao = await p.eval(`getComputedStyle(document.querySelector('.mode.acao')).backgroundColor`);
+    if (cartao !== 'rgb(211, 145, 102)') throw new Error(`cartão do Ação no Calmo: ${cartao}`);
+    await cabeNaTela(p, '.mode, .learn-btn, .tool-btn');
+    await p.shot(foto('calmo-menu'));
+    // Clássico: anel em vez de brilho, mão parada; no acerto, a peça só clareia
+    await p.tapSel(SEL.classico);
+    await proximoComando(p);
+    await sleep(300);
+    await anel('.piece.active', 'Clássico');
+    const mao = await p.eval(`(() => { const h = document.querySelector('.gesture-hand .hand'); return h ? getComputedStyle(h).animationName : 'sem mão'; })()`);
+    if (mao !== 'none') throw new Error(`no Calmo, a mão anima (${mao})`);
+    // a cor do perfil (a pílula de quem joga) perde saturação como as peças
+    const pilula = await p.eval(`getComputedStyle(document.querySelector('.turn')).backgroundColor`);
+    const croma = Number(/oklch\([\d.]+ ([\d.]+)/.exec(pilula)?.[1] ?? 1);
+    if (!(croma < 0.15)) throw new Error(`no Calmo, a cor do perfil continua viva (${pilula})`);
+    await cabeNaTela(p, '.piece, .callout, .top');
+    await p.shot(foto('calmo-classico'));
+    await jogar(p);
+    await sleep(100);
+    const acerto = await p.eval(`(() => { const e = document.querySelector('.slot.hit-0 > .piece, .slot.hit-1 > .piece'); return e ? getComputedStyle(e).animationName : 'sem acerto'; })()`);
+    if (!acerto.startsWith('hit-calm')) throw new Error(`no Calmo, o acerto usa ${acerto}`);
+    await p.tapSel(SEL.pausar);
+    await p.tapSel(SEL.sair);
+    await p.waitFor(menu, 3000);
+    // Ação: o encaixe da peça pedida ganha a borda na cor dela, sem brilho
+    await p.tapSel(SEL.acao);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.comando)})`, 10000);
+    await sleep(150);
+    await tabuleiroOk(p);
+    await anel('.board.all .piece.active', 'Ação');
+    await p.shot(foto('calmo-acao'));
+    await p.tapSel(SEL.pausar);
+    await p.tapSel(SEL.sair);
+    await p.waitFor(menu, 3000);
+    // Aprender: a peça da lição também sem brilho
+    await p.tapSel(SEL.aprender);
+    await p.waitFor(`!!document.querySelector('.tut-groups')`, 3000);
+    await sleep(500);
+    await anel('.tut-piece .piece.active', 'Aprender');
+    await cabeNaTela(p, '.tut-chip, .tut-word, .tut-piece, .tut-foot');
+    await p.shot(foto('calmo-aprender'));
+    await p.tapSel('texto=Voltar');
+    await p.waitFor(menu, 3000);
+    // som: suave enquanto o Calmo valer, travado; a escolha gravada (normal) fica
+    await abrirAdultos(p);
+    await p.tapSel('texto=Volumes e voz');
+    await p.waitFor(`!!document.querySelector('.sound-card')`, 2000);
+    await sleep(300);
+    const jeito = await p.eval(`[...document.querySelectorAll('[aria-labelledby="sound-soft"] button')].map((b) => b.textContent.trim() + ':' + b.getAttribute('aria-pressed') + ':' + b.getAttribute('aria-disabled')).join(' ')`);
+    if (jeito !== 'Normal:false:true Suave:true:true') throw new Error(`jeito do som no Calmo: ${jeito}`);
+    await p.tapSel('[aria-labelledby="sound-soft"] button:nth-child(1)'); // Normal: não muda nada
+    await sleep(150);
+    const s = await p.eval(`JSON.parse(localStorage.getItem('bopit.settings') || '{}')`);
+    if (s.soft !== false || s.motion !== 'normais' || s.theme !== 'calmo') throw new Error(`configurações: ${JSON.stringify(s)}`);
+    await cabeNaTela(p, '.sound-card');
+    await p.shot(foto('calmo-som'));
+    await p.tapSel('.sound-card .big');
+    await p.waitFor(`!document.querySelector('.sound-card') && !!document.querySelector('.adult')`, 2000);
+  },
   async acaoLonga(p, foto) {
     await p.tapSel(SEL.acao);
     let liberou = false;
@@ -1418,6 +1524,7 @@ const ROTEIRO = [
   ['toques', DEITADO, ''], ['toques', EM_PE, '-em-pe'], ['cartoes', DEITADO, ''], ['cartoes', EM_PE, '-em-pe'],
   ['desafioTroca', DEITADO, ''], ['desafioTroca', EM_PE, '-em-pe'],
   ['temas', DEITADO, ''], ['temas', EM_PE, '-em-pe'],
+  ['calmo', DEITADO, ''], ['calmo', EM_PE, '-em-pe'],
 ];
 
 // Cenários lentos: só rodam quando pedidos pelo nome (ex.: node scripts/capturas.mjs acaoLonga).

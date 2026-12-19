@@ -3,6 +3,7 @@ import { PRESETS, presetOf } from '../engine/tuning';
 import { Dialog } from './Dialog';
 import { Check } from './TempoExtra';
 import { Glyph, Icon } from './Icon';
+import { tint } from '../look';
 
 /** Predefinição do perfil, para o adulto ver de longe como cada um joga. */
 export function PresetTag({ p }: { p: Profile }) {
@@ -45,7 +46,7 @@ export function ProfilePicker({
           <li key={p.id} className="profile-row">
             <button className={`profile-pick ${p.id === activeId ? 'on' : ''}`} aria-pressed={p.id === activeId} onClick={() => onPick(p.id)}>
               {p.id === activeId && <Check />}
-              <span className="profile-avatar" style={{ background: p.color }} aria-hidden="true">
+              <span className="profile-avatar" style={{ background: tint(p.color) }} aria-hidden="true">
                 {p.avatar}
               </span>
               <span className="profile-name">{p.name}</span>

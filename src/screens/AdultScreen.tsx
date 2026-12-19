@@ -9,6 +9,7 @@ import { SoundDialog } from '../components/SoundDialog';
 import { CalibrateDialog } from '../components/CalibrateDialog';
 import { ReportDialog } from '../components/ReportDialog';
 import { Icon } from '../components/Icon';
+import { tint } from '../look';
 
 /**
  * Área dos adultos (entra segurando 3 s, nos Ajustes): som e vozes, perfis com o
@@ -121,7 +122,7 @@ export function AdultScreen({
                       aria-label={`Editar ${p.name}`}
                       onClick={() => editor.show({ profile: p, isNew: false })}
                     >
-                      <span className="profile-avatar" style={{ background: p.color }} aria-hidden="true">
+                      <span className="profile-avatar" style={{ background: tint(p.color) }} aria-hidden="true">
                         {p.avatar}
                       </span>
                       <span className="profile-name">{p.name}</span>

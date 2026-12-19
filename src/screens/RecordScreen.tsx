@@ -6,6 +6,7 @@ import { RecKey, deleteVoice, getVoice, nameKey, processRecording, saveVoice, to
 import { Dialog, useDialogLayer } from '../components/Dialog';
 import { PieceIcon } from '../components/PieceIcon';
 import { Icon } from '../components/Icon';
+import { tint } from '../look';
 
 const MAX_MS = 2000;
 /** Fim da fala: depois de falar, 5 blocos de 4096 amostras (~0,4 s) em silêncio encerram a gravação. */
@@ -43,7 +44,7 @@ function ItemIcon({ it }: { it: Item }) {
   if (it.action) return <PieceIcon action={it.action} />;
   if (!it.profile) return <Icon name="grupo" />;
   return (
-    <span className="voice-avatar" style={{ background: it.color }} aria-hidden="true">
+    <span className="voice-avatar" style={{ background: it.color && tint(it.color) }} aria-hidden="true">
       {it.avatar}
     </span>
   );

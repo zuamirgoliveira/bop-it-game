@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Level, Settings, VoiceRate, getSettings, saveSettings } from '../engine/storage';
 import { runner } from '../engine/runner';
+import { isCalm } from '../look';
 import { Dialog } from './Dialog';
 import { Choice, Opt } from './TuneParts';
 import { Icon } from './Icon';
@@ -42,6 +43,8 @@ export function SoundDialog({ onClose }: { onClose: () => void }) {
     runner.applySound();
   };
   const lvl = (v: L) => Number(v) as Level;
+  /** O tema Calmo traz o som suave (Tema e animações, nos Ajustes). */
+  const calm = isCalm(s);
 
   return (
     <Dialog className="tune-card sound-card" labelledBy="sound-title">
@@ -62,10 +65,11 @@ export function SoundDialog({ onClose }: { onClose: () => void }) {
           <Choice
             id="sound-soft"
             label="Jeito do som"
-            value={s.soft ? 'suave' : 'normal'}
+            value={s.soft || calm ? 'suave' : 'normal'}
             options={SOFT_OPTS}
             onChange={(v) => set({ soft: v === 'suave' })}
-            hint="Suave: erro sem buzina, comemoração curta e volume menor."
+            locked={calm}
+            hint={calm ? 'No tema Calmo, o som fica sempre suave.' : 'Suave: erro sem buzina, comemoração curta e volume menor.'}
           />
           <Choice
             id="sound-rate"

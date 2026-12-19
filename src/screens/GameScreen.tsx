@@ -12,7 +12,7 @@ import { Dialog } from '../components/Dialog';
 import { Emoji, OneTap } from '../components/a11y';
 import { Icon } from '../components/Icon';
 import { PieceIcon } from '../components/PieceIcon';
-import { reducedMotion } from '../look';
+import { reducedMotion, tint } from '../look';
 
 type Fail = NonNullable<Snapshot['fail']>;
 
@@ -139,7 +139,7 @@ export function GameScreen({
             <Icon name="pausar" /> Pausar
           </button>
           {chip ? (
-            <div className="turn" style={{ background: chip.color }}>
+            <div className="turn" style={{ background: tint(chip.color) }}>
               <span className="sr-only">{turn ? 'Vez de ' : 'Jogando: '}</span>
               <Emoji>{chip.avatar}</Emoji> {chip.name}
             </div>
@@ -364,7 +364,7 @@ export function GameScreen({
             {s.pass.ranking.map((id, i) => {
               const p = byId(s.pass!, id);
               return (
-                <div key={id} className={`podium-row ${i === 0 ? 'first' : ''}`} style={{ borderColor: p.color }}>
+                <div key={id} className={`podium-row ${i === 0 ? 'first' : ''}`} style={{ borderColor: tint(p.color) }}>
                   <span className="podium-pos">
                     <span className="sr-only">{i + 1}º lugar:</span>
                     <span aria-hidden="true">{['🥇', '🥈', '🥉', '4º'][i]}</span>
@@ -655,7 +655,7 @@ function PassOverlay({ pass, fail }: { pass: PassView; fail: Fail | null }) {
     <Dialog
       overlayClass="pass-overlay"
       className="pass-card"
-      style={{ borderColor: next.color }}
+      style={{ borderColor: tint(next.color) }}
       labelledBy="pass-title pass-name"
       describedBy={pass.reason === 'pass' ? undefined : 'pass-news'}
     >
@@ -690,7 +690,7 @@ function PassOverlay({ pass, fail }: { pass: PassView; fail: Fail | null }) {
         <p className="pass-title" id="pass-title">
           {pass.reason === 'pass' ? 'Passa para' : 'Vez de'}
         </p>
-        <div className="pass-next" style={{ background: next.color }} aria-hidden="true">
+        <div className="pass-next" style={{ background: tint(next.color) }} aria-hidden="true">
           {next.avatar}
         </div>
         <p className="pass-name-big" id="pass-name">

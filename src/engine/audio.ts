@@ -15,13 +15,16 @@ export type SoundMix = Pick<Settings, 'music' | 'voice' | 'sfx' | 'soft' | 'voic
 const level = (v: unknown, min = 0): Level =>
   (typeof v === 'number' && Number.isInteger(v) ? Math.min(3, Math.max(min, v)) : 3) as Level;
 
-/** Mistura das configurações, sem lixo: nível inválido vira o de sempre; a voz nunca fica muda. */
+/**
+ * Mistura das configurações, sem lixo: nível inválido vira o de sempre; a voz nunca fica muda.
+ * O tema Calmo traz o som suave junto, sem mudar o que está gravado (fora dele, volta o de antes).
+ */
 export function soundMix(s: Partial<Settings>): SoundMix {
   return {
     music: level(s.music),
     voice: level(s.voice, 1),
     sfx: level(s.sfx),
-    soft: s.soft === true,
+    soft: s.soft === true || s.theme === 'calmo',
     voiceRate: s.voiceRate && s.voiceRate in VOICE_RATE ? s.voiceRate : 'rapida',
   };
 }

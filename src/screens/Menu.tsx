@@ -12,6 +12,7 @@ import { ProfilePicker } from '../components/ProfilePicker';
 import { ProfileEditor } from '../components/ProfileEditor';
 import { useDialogLayer } from '../components/Dialog';
 import { Icon } from '../components/Icon';
+import { tint } from '../look';
 
 export function Menu({
   onPlay,
@@ -67,7 +68,7 @@ export function Menu({
         onClick={() => picker.show(true)}
         aria-label={me ? `Quem joga: ${me.name}. Trocar` : 'Quem joga? Escolher perfil'}
       >
-        <span className={`profile-avatar ${me ? '' : 'guest'}`} style={me ? { background: me.color } : undefined}>
+        <span className={`profile-avatar ${me ? '' : 'guest'}`} style={me ? { background: tint(me.color) } : undefined}>
           {me ? me.avatar : <Icon name="pessoa" />}
         </span>
         <span className="profile-chip-name">{me?.name ?? 'Quem joga?'}</span>

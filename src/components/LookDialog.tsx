@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Motion, Settings, Theme, getSettings, saveSettings } from '../engine/storage';
-import { applyLook, reducedMotion, themeOf } from '../look';
+import { runner } from '../engine/runner';
+import { applyLook, isCalm, reducedMotion, themeOf } from '../look';
 import { Dialog } from './Dialog';
 import { Choice, Opt } from './TuneParts';
 import { Icon } from './Icon';
@@ -8,11 +9,13 @@ import { Icon } from './Icon';
 const THEME_OPTS: Opt<Theme>[] = [
   { value: 'padrao', label: 'Padrão' },
   { value: 'contraste', label: 'Alto contraste', icon: 'contraste' },
+  { value: 'calmo', label: 'Calmo', icon: 'folha' },
 ];
 /** O que cada tema faz, embaixo da escolha. */
 const THEME_TEXT: Record<Theme, string> = {
   padrao: 'Roxo-noite, cores vivas e brilhos.',
   contraste: 'Fundo preto, contornos brancos e letras maiores, para quem enxerga pouco.',
+  calmo: 'Cores calmas, sem brilho, som suave e animações reduzidas, para quem se incomoda com muito estímulo.',
 };
 const MOTION_OPTS: Opt<Motion>[] = [
   { value: 'normais', label: 'Normais' },
@@ -30,8 +33,10 @@ export function LookDialog({ onClose }: { onClose: () => void }) {
     saveSettings(p);
     setS(getSettings());
     applyLook();
+    runner.applySound(); // o Calmo traz o som suave
   };
   const theme = themeOf(s);
+  const calm = isCalm(s);
 
   return (
     <Dialog className="look-card" labelledBy="look-title">
@@ -45,7 +50,12 @@ export function LookDialog({ onClose }: { onClose: () => void }) {
         value={reducedMotion(s) ? 'reduzidas' : 'normais'}
         options={MOTION_OPTS}
         onChange={(motion) => set({ motion })}
-        hint="Reduzidas: as peças e a mão que ensina param de balançar. O que é preciso ver continua aparecendo."
+        locked={calm}
+        hint={
+          calm
+            ? 'No tema Calmo, as animações ficam sempre reduzidas.'
+            : 'Reduzidas: as peças e a mão que ensina param de balançar. O que é preciso ver continua aparecendo.'
+        }
       />
       <div className="editor-foot">
         <button className="big" data-autofocus onClick={onClose}>

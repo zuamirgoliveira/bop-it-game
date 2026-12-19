@@ -7,6 +7,7 @@ import {
 import { Emoji } from '../components/a11y';
 import { Check, TempoExtra } from '../components/TempoExtra';
 import { Icon } from '../components/Icon';
+import { tint } from '../look';
 
 const SET_KEY = 'bopit.passSet';
 function loadSet(): PieceSet {
@@ -119,7 +120,7 @@ export function PassSetupScreen({
           <section className="pass-more" aria-label="Outros jogadores salvos">
             <span className="pass-more-label">Quem mais joga?</span>
             {others.map((o) => (
-              <button key={o.id} className="pass-more-chip" style={{ borderColor: o.color }} onClick={() => add(o)}>
+              <button key={o.id} className="pass-more-chip" style={{ borderColor: tint(o.color) }} onClick={() => add(o)}>
                 <Emoji>{o.avatar}</Emoji> {o.name}
               </button>
             ))}
@@ -128,10 +129,10 @@ export function PassSetupScreen({
 
         <ol className="pass-players" ref={list}>
           {players.map((p, i) => (
-            <li key={p.id} className="pass-player" style={{ borderColor: p.color }}>
+            <li key={p.id} className="pass-player" style={{ borderColor: tint(p.color) }}>
               <div className="pass-row">
                 <span className="pass-order">{i + 1}º</span>
-                <button className="pass-avatar" style={{ background: p.color }} onClick={() => update(p.id, { avatar: nextAvatar(p) })}
+                <button className="pass-avatar" style={{ background: tint(p.color) }} onClick={() => update(p.id, { avatar: nextAvatar(p) })}
                   aria-label={`Trocar o bicho de ${p.name}`}>
                   {p.avatar}
                 </button>

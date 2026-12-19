@@ -10,7 +10,12 @@ export interface Opt<T> {
   icon?: string;
 }
 
-/** Linha de opções: rótulo em cima, botões com ✓ na escolhida e, se houver, uma explicação embaixo. */
+/**
+ * Linha de opções: rótulo em cima, botões com ✓ na escolhida e, se houver, uma explicação embaixo.
+ * `locked`: outra escolha decide (o tema Calmo decide as animações e o jeito do som); os botões
+ * ficam com `aria-disabled` (e não `disabled`, para o foco do teclado não sair do lugar), e a
+ * explicação diz o porquê.
+ */
 export function Choice<T extends string>({
   id,
   label,
@@ -18,6 +23,7 @@ export function Choice<T extends string>({
   options,
   onChange,
   hint,
+  locked = false,
 }: {
   id: string;
   label: string;
@@ -25,6 +31,7 @@ export function Choice<T extends string>({
   options: Opt<T>[];
   onChange: (v: T) => void;
   hint?: string;
+  locked?: boolean;
 }) {
   return (
     <div className="tune-row">
@@ -33,13 +40,24 @@ export function Choice<T extends string>({
       </span>
       <div className="tune-opts" role="group" aria-labelledby={id}>
         {options.map((o) => (
-          <button key={o.value} className={value === o.value ? 'on' : ''} aria-pressed={value === o.value} onClick={() => onChange(o.value)}>
+          <button
+            key={o.value}
+            className={value === o.value ? 'on' : ''}
+            aria-pressed={value === o.value}
+            aria-disabled={locked || undefined}
+            aria-describedby={locked && hint ? `${id}-hint` : undefined}
+            onClick={() => !locked && onChange(o.value)}
+          >
             {value === o.value && <Check />}
             {o.icon && <Glyph icon={o.icon} />} {o.label}
           </button>
         ))}
       </div>
-      {hint && <small className="tune-hint">{hint}</small>}
+      {hint && (
+        <small className="tune-hint" id={`${id}-hint`}>
+          {hint}
+        </small>
+      )}
     </div>
   );
 }

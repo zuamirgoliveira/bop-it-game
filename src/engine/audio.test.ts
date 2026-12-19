@@ -15,6 +15,12 @@ describe('mistura do som (configurações)', () => {
     expect(soundMix({ music: 2.5 as never }).music).toBe(3);
   });
 
+  it('o tema Calmo deixa o som suave, sem apagar a escolha gravada', () => {
+    expect(soundMix({ theme: 'calmo' }).soft).toBe(true);
+    expect(soundMix({ theme: 'calmo', soft: false }).soft).toBe(true);
+    expect(soundMix({ theme: 'contraste', soft: false }).soft).toBe(false);
+  });
+
   it('guarda o que a pessoa escolheu', () => {
     expect(soundMix({ music: 0, voice: 2, sfx: 1, soft: true, voiceRate: 'devagar' })).toEqual({
       music: 0, voice: 2, sfx: 1, soft: true, voiceRate: 'devagar',
