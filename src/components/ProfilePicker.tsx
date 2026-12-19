@@ -5,7 +5,7 @@ import { Check } from './TempoExtra';
 import { Emoji } from './a11y';
 
 /** Predefinição do perfil, para o adulto ver de longe como cada um joga. */
-function PresetTag({ p }: { p: Profile }) {
+export function PresetTag({ p }: { p: Profile }) {
   const id = presetOf(p);
   return (
     <span className="profile-preset">
@@ -14,19 +14,20 @@ function PresetTag({ p }: { p: Profile }) {
   );
 }
 
-/** "Quem vai jogar?": escolhe o perfil dos modos solo, cria um novo ou edita (✎). */
+/**
+ * "Quem vai jogar?": escolhe o perfil dos modos solo ou cria um novo. Editar e apagar
+ * ficam na Área dos adultos (e "Como <nome> joga", nos Ajustes, para o perfil ativo).
+ */
 export function ProfilePicker({
   profiles,
   activeId,
   onPick,
-  onEdit,
   onNew,
   onClose,
 }: {
   profiles: Profile[];
   activeId: string;
   onPick: (id: string) => void;
-  onEdit: (p: Profile) => void;
   onNew: () => void;
   onClose: () => void;
 }) {
@@ -49,9 +50,6 @@ export function ProfilePicker({
               </span>
               <span className="profile-name">{p.name}</span>
               <PresetTag p={p} />
-            </button>
-            <button className="chip profile-edit" aria-label={`Editar ${p.name}`} onClick={() => onEdit(p)}>
-              ✎
             </button>
           </li>
         ))}

@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 2.8 feito. Próximo: item 2.9 (Área dos adultos, calibração do atraso por toque, gravação em sequência e nomes falados; seção 7.12 da proposta).
+Item 2.9 em andamento: parte 1 (Área dos adultos) feita. Próximo: parte 2, calibrar o ritmo por toque (o app toca 8 batidas, a pessoa toca junto e o app calcula o atraso). Depois: parte 3 (gravação em sequência e nomes falados no Passa!) e parte 4 (relatório local, seção 11 da proposta, que a 7.12 põe na Área dos adultos).
 
 ## Itens
 
@@ -63,7 +63,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 2.6 | Mão animada no 1º pedido de cada peça; setas e progresso em todas | feito |
 | 2.7 | Aprender como trilha: grupos, estrelas, "Próxima", minidesafio, instrução falada | feito |
 | 2.8 | Volumes separados, som suave, velocidade da voz sintética | feito |
-| 2.9 | Área dos adultos, calibração do atraso por toque, gravação em sequência, nomes falados | pendente |
+| 2.9 | Área dos adultos, calibração do atraso por toque, gravação em sequência, nomes falados | em andamento (parte 1 de 4) |
 | 2.10 | Pré-permissão do microfone | pendente |
 
 ### Fase 3: identidade e encanto
@@ -190,6 +190,14 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Correção:** o Aprender não respeitava o "Som desligado" quando nenhuma partida tinha começado antes, porque o áudio nascia com som. Agora `ensureAudio` aplica as configurações toda vez.
   - **Efeito para quem joga:** quem é sensível a sons (TEA, zumbido, irritação com barulho) baixa a música, desliga os efeitos ou usa o som suave. Quem ouve pouco deixa a voz alta e a música baixa, para entender o comando. Idosos e quem processa a fala mais devagar escolhem a voz devagar.
 - Capturas: cenário `som`, deitado e em pé: o diálogo cabe sem rolar; Música baixa, som suave e voz devagar ficam guardados; "Testar" toca sem erro.
+- 2.9, parte 1: Área dos adultos (proposta, 7.12).
+  - **Ajustes (🔧) enxutos:** Som (liga e desliga), "⚙️ Como <nome> joga" (só com perfil; abre o editor do perfil de quem joga) e "🔒 Área dos adultos", que só abre segurando 3 s, com um anel que enche ao lado do "segure 3 s", além da barra de sempre. O botão do menu passou a se chamar "Ajustes" (era "Configurações").
+  - **Área dos adultos** (tela nova, `AdultScreen`): Som e ritmo (Volumes e voz, Atraso do som), Perfis (tocar na linha edita; "＋ Novo perfil"), Vozes (Gravar vozes) e Técnico (Sensores, agora sem o "segure", porque a área inteira já é protegida). Deitada, em 2 colunas; em pé, em 1 coluna que rola se precisar.
+  - **"Quem vai jogar?" só escolhe e cria:** o ✎ saiu dele. Editar e apagar qualquer perfil ficam na Área dos adultos; o perfil de quem joga, também no "Como <nome> joga". Perfil criado na Área dos adultos não troca quem joga; no "Quem vai jogar?", o perfil novo continua entrando para jogar.
+  - **Voltar:** da gravação e dos Sensores, volta para a Área dos adultos (antes, para o menu); de lá, para o menu.
+  - **Decisão para validar:** o "Como <nome> joga" fica fora da área protegida, como no fluxo da proposta (7.1): qualquer pessoa muda as ajudas do perfil de quem joga. O "Apagar perfil", dentro dele, continua pedindo "segure 2 s".
+  - **Efeito para quem joga:** a criança não chega por acaso nos volumes, no atraso, na gravação nem nos sensores (3 s é muito para um toque sem querer e pouco para um adulto). O adulto acha tudo num lugar só, sem conta nem senha; uma pergunta de conta excluiria quem tem discalculia.
+  - Capturas: `gravar` e `sensores` entram pela Área dos adultos (um toque não abre; segurando 3 s, abre; o Voltar volta para ela). Cenário novo `adultos`: Ajustes com perfil, seletor sem ✎, editar outro perfil, perfil novo sem trocar quem joga, Volumes fechando com o Voltar e a tela em pé. `perfis`, `ajustes` e `pecas` editam pelo "Como <nome> joga".
 
 ## Pendências que dependem do dono
 

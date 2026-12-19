@@ -1,0 +1,145 @@
+import { useState } from 'react';
+import { Profile, deleteProfile, loadProfiles, newProfile, upsertProfiles } from '../engine/players';
+import { getSettings, saveSettings } from '../engine/storage';
+import { useDialogLayer } from '../components/Dialog';
+import { ProfileEditor } from '../components/ProfileEditor';
+import { PresetTag } from '../components/ProfilePicker';
+import { SoundDialog } from '../components/SoundDialog';
+import { Emoji } from '../components/a11y';
+
+/**
+ * Área dos adultos (entra segurando 3 s, nos Ajustes): som e ritmo, vozes, perfis e a
+ * tela técnica dos sensores. Fica longe do toque da criança, sem pedir conta nem senha.
+ */
+export function AdultScreen({
+  onExit,
+  onRecord,
+  onSensors,
+}: {
+  onExit: () => void;
+  onRecord: () => void;
+  onSensors: () => void;
+}) {
+  const sound = useDialogLayer<true>();
+  const editor = useDialogLayer<{ profile: Profile; isNew: boolean }>();
+  const [profiles, setProfiles] = useState(loadProfiles);
+  const [latency, setLatency] = useState(getSettings().latencyMs);
+
+  const save = (p: Profile) => {
+    setProfiles(upsertProfiles([p]));
+    editor.hide();
+  };
+  const remove = (p: Profile) => {
+    deleteProfile(p.id);
+    setProfiles(loadProfiles());
+    editor.hide();
+  };
+
+  return (
+    <main className="adult">
+      <header className="hud">
+        <button className="chip" onClick={onExit}>
+          <Emoji>←</Emoji> Voltar
+        </button>
+        <h2>
+          <Emoji>🔒</Emoji> Área dos adultos
+        </h2>
+        <span className="hud-spacer" aria-hidden="true" />
+      </header>
+
+      <div className="adult-grid">
+        <section className="adult-card" aria-labelledby="adult-sound">
+          <h3 id="adult-sound">Som e ritmo</h3>
+          <button className="settings-item" onClick={() => sound.show(true)}>
+            <span>
+              <Emoji>🎚️</Emoji> Volumes e voz
+            </span>
+            <Emoji>›</Emoji>
+          </button>
+          <label className="settings-item column">
+            <span>
+              <Emoji>⏱️</Emoji> Atraso do som: <strong>{latency} ms</strong>
+            </span>
+            <input
+              type="range"
+              min={-100}
+              max={300}
+              step={10}
+              value={latency}
+              aria-valuetext={`${latency} milissegundos`}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                saveSettings({ latencyMs: v });
+                setLatency(v);
+              }}
+            />
+          </label>
+        </section>
+
+        <section className="adult-card adult-profiles" aria-labelledby="adult-profiles">
+          <h3 id="adult-profiles">Perfis</h3>
+          {profiles.length ? (
+            <ul className="profile-list">
+              {profiles.map((p) => (
+                <li key={p.id} className="profile-row">
+                  {/* a linha inteira edita: alvo grande, sem um botãozinho ao lado */}
+                  <button
+                    className="profile-pick"
+                    aria-label={`Editar ${p.name}`}
+                    onClick={() => editor.show({ profile: p, isNew: false })}
+                  >
+                    <span className="profile-avatar" style={{ background: p.color }} aria-hidden="true">
+                      {p.avatar}
+                    </span>
+                    <span className="profile-name">{p.name}</span>
+                    <PresetTag p={p} />
+                    <span className="profile-pencil" aria-hidden="true">
+                      ✎
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="adult-empty">Nenhum perfil ainda.</p>
+          )}
+          <button className="btn2" onClick={() => editor.show({ profile: newProfile(profiles), isNew: true })}>
+            <Emoji>＋</Emoji> Novo perfil
+          </button>
+        </section>
+
+        <section className="adult-card" aria-labelledby="adult-voices">
+          <h3 id="adult-voices">Vozes</h3>
+          <button className="settings-item" onClick={onRecord}>
+            <span>
+              <Emoji>🎤</Emoji> Gravar vozes
+            </span>
+            <Emoji>›</Emoji>
+          </button>
+        </section>
+
+        <section className="adult-card" aria-labelledby="adult-tech">
+          <h3 id="adult-tech">Técnico</h3>
+          <button className="settings-item" onClick={onSensors}>
+            <span>
+              <Emoji>📡</Emoji> Sensores <small className="settings-tech">diagnóstico</small>
+            </span>
+            <Emoji>›</Emoji>
+          </button>
+        </section>
+      </div>
+
+      {sound.value && <SoundDialog onClose={sound.hide} />}
+      {editor.value && (
+        <ProfileEditor
+          key={editor.value.profile.id}
+          profile={editor.value.profile}
+          isNew={editor.value.isNew}
+          onSave={save}
+          onDelete={() => remove(editor.value!.profile)}
+          onCancel={editor.hide}
+        />
+      )}
+    </main>
+  );
+}

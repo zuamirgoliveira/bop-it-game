@@ -6,13 +6,16 @@ import { RecordScreen } from './screens/RecordScreen';
 import { TutorialScreen } from './screens/TutorialScreen';
 import { PassSetupScreen } from './screens/PassSetupScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
+import { AdultScreen } from './screens/AdultScreen';
 import { Mode, runner } from './engine/runner';
 import type { Action } from './engine/actions';
 import { groupById } from './engine/lessons';
 import { isFirstOpen, markWelcomed } from './engine/storage';
 import { BackResult, Layer, openLayer } from './back';
 
-type Screen = 'welcome' | 'menu' | 'game' | 'sensors' | 'record' | 'tutorial' | 'passSetup';
+type Screen = 'welcome' | 'menu' | 'game' | 'sensors' | 'record' | 'tutorial' | 'passSetup' | 'adult';
+/** Telas que voltam para outra (e não para o menu): as da Área dos adultos. */
+const PARENT: Partial<Record<Screen, Screen>> = { record: 'adult', sensors: 'adult' };
 
 export function App() {
   // primeira abertura: boas-vindas (lido antes de o menu gravar qualquer coisa)
@@ -40,6 +43,12 @@ export function App() {
         backToLessons();
         return 'stay';
       }
+    }
+    const parent = PARENT[current.current];
+    if (parent) {
+      current.current = parent;
+      setScreen(parent);
+      return 'stay';
     }
     layer.current = null; // o Voltar já tirou a entrada do histórico
     current.current = 'menu';
@@ -108,8 +117,10 @@ export function App() {
         }}
       />
     );
-  if (screen === 'sensors') return <SensorsScreen onExit={() => go('menu')} />;
-  if (screen === 'record') return <RecordScreen onExit={() => go('menu')} />;
+  if (screen === 'sensors') return <SensorsScreen onExit={() => go('adult')} />;
+  if (screen === 'record') return <RecordScreen onExit={() => go('adult')} />;
+  if (screen === 'adult')
+    return <AdultScreen onExit={() => go('menu')} onRecord={() => go('record')} onSensors={() => go('sensors')} />;
   if (screen === 'tutorial')
     return (
       <TutorialScreen
@@ -127,8 +138,7 @@ export function App() {
     <Menu
       onPlay={play}
       onPass={() => go('passSetup')}
-      onSensors={() => go('sensors')}
-      onRecord={() => go('record')}
+      onAdult={() => go('adult')}
       onTutorial={() => {
         setLearn(undefined);
         go('tutorial');

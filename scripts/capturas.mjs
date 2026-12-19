@@ -27,7 +27,9 @@ const SEL = {
   menu: '.menu',
   perfil: '.profile-chip',
   config: '.tool-btn',
-  gravar: 'texto=Gravar voz',
+  adultos: '.adult-entry',
+  comoJoga: '.tune-me',
+  gravar: 'texto=Gravar vozes',
   sensores: 'texto=Sensores',
   apagarBate: '[aria-label="Apagar a voz de Bate!"]',
   confirmar: '.confirm-card',
@@ -81,8 +83,7 @@ const CENARIOS = {
       r.onsuccess = () => { const t = r.result.transaction('voices', 'readwrite');
         t.objectStore('voices').put({ pcm: new Float32Array(4800), sampleRate: 48000 }, 'bop');
         t.oncomplete = () => { r.result.close(); res(true); }; t.onerror = () => rej(t.error); }; })`);
-    await p.tapSel(SEL.config);
-    await sleep(300);
+    await abrirAdultos(p);
     await p.tapSel(SEL.gravar);
     await sleep(500);
     await p.shot(foto('gravar'));
@@ -105,24 +106,93 @@ const CENARIOS = {
     await p.waitFor(aberto, 2000);
     await p.tapSel('texto=Apagar');
     await p.waitFor(`document.querySelector('.voice-row.cmd-bop .voice-status')?.textContent.includes('sem gravação')`, 3000);
+    // o Voltar da gravação leva de volta à Área dos adultos
+    await p.eval('history.back()');
+    await p.waitFor(`!!document.querySelector('.adult')`, 2000);
   },
-  // Sensores é tela técnica: um toque não abre; segurando 2 s, abre
+  // a Área dos adultos só abre segurando 3 s (um toque não abre); lá dentro, os Sensores
   async sensores(p, foto) {
     await p.tapSel(SEL.config);
     await sleep(300);
-    const r = await p.rect(SEL.sensores);
+    const r = await p.rect(SEL.adultos);
     const [x, y] = [r.x + r.w / 2, r.y + r.h / 2];
     await p.tap(x, y);
     await sleep(400);
-    if (await p.eval(`!!document.querySelector('.sensors')`)) throw new Error('um toque abriu os Sensores');
+    if (await p.eval(`!!document.querySelector('.adult')`)) throw new Error('um toque abriu a Área dos adultos');
     await p.toque('touchStart', [[x, y]]);
-    await sleep(1000);
-    await p.shot(foto('sensores-segurando'));
-    await sleep(1300);
+    await sleep(1500);
+    await p.shot(foto('adultos-segurando'));
+    await sleep(1800);
     await p.toque('touchEnd', []);
+    await p.waitFor(`!!document.querySelector('.adult')`, 2000);
+    await sleep(500); // o HoldButton descarta cliques por 400 ms depois de soltar
+    await p.tapSel(SEL.sensores);
     await p.waitFor(`!!document.querySelector('.sensors')`, 2000);
     await sleep(300);
     await p.shot(foto('sensores'));
+    // o Voltar dos Sensores leva à Área dos adultos; o seguinte, ao menu
+    await p.eval('history.back()');
+    await p.waitFor(`!!document.querySelector('.adult')`, 2000);
+    await p.eval('history.back()');
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`, 2000);
+  },
+  // Área dos adultos: som e ritmo, perfis (editar e criar sem trocar quem joga), vozes, sensores
+  async adultos(p, foto) {
+    await p.eval(`localStorage.setItem('bopit.profiles', JSON.stringify([
+      { id: 'ana', name: 'Ana', avatar: '🐼', color: '#e71d36', help: 'muita', best: {},
+        tune: { startBpm: 70, maxBpm: 110, accel: 'devagar', earlyOk: true, glow: 'sempre', timeBar: false } },
+      { id: 'vo', name: 'Vovó Lia', avatar: '🐧', color: '#8ac926', help: 'pouca', best: {} },
+      { id: 'leo', name: 'Léo', avatar: '🦊', color: '#3a86ff', help: 'nenhuma', best: {},
+        tune: { startBpm: 100, maxBpm: 160, accel: 'normal', earlyOk: false, glow: 'nunca' } }]));
+      localStorage.setItem('bopit.profile', 'ana')`);
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`);
+    // nos Ajustes, com perfil: "Como Ana joga" e a entrada da Área dos adultos
+    await p.tapSel(SEL.config);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.comoJoga)})`, 2000);
+    await sleep(200);
+    await p.shot(foto('config-perfil'));
+    await p.tapSel('[aria-label="Fechar"]');
+    await p.waitFor(`!document.querySelector('.overlay')`, 2000);
+    // o "Quem vai jogar?" só escolhe e cria: editar fica na Área dos adultos
+    await p.tapSel(SEL.perfil);
+    await p.waitFor(`!!document.querySelector('.profiles-card')`, 2000);
+    if (await p.eval(`!!document.querySelector('.profiles-card [aria-label^="Editar"]')`)) throw new Error('o "Quem vai jogar?" ainda edita');
+    await p.tapSel('[aria-label="Fechar"]');
+    await p.waitFor(`!document.querySelector('.overlay')`, 2000);
+    await abrirAdultos(p);
+    await p.shot(foto('adultos'));
+    await cabeNaTela(p, '.adult-card h3');
+    // editar outro perfil (não o de quem joga)
+    await p.tapSel('[aria-label="Editar Léo"]');
+    await p.waitFor(`!!document.querySelector('.profile-editor')`, 2000);
+    await sleep(200);
+    await p.shot(foto('adultos-editar'));
+    // o Voltar fecha o editor e fica na Área dos adultos
+    await p.eval('history.back()');
+    await p.waitFor(`!document.querySelector('.profile-editor') && !!document.querySelector('.adult')`, 2000);
+    // perfil novo: entra na lista, mas não troca quem joga
+    await p.tapSel('texto=Novo perfil');
+    await p.waitFor(`!!document.querySelector('.profile-editor')`, 2000);
+    await p.tapSel('.editor-name input');
+    await p.eval(`document.querySelector('.editor-name input').select()`);
+    await p.send('Input.insertText', { text: 'Bia' });
+    await p.tapSel('.profile-editor .editor-foot .big');
+    await p.waitFor(`!document.querySelector('.profile-editor') && document.querySelector('.adult-profiles').textContent.includes('Bia')`, 2000);
+    if ((await p.eval(`localStorage.getItem('bopit.profile')`)) !== 'ana') throw new Error('o perfil novo da Área dos adultos trocou quem joga');
+    // volumes por cima da tela; o Voltar fecha só o diálogo
+    await p.tapSel('texto=Volumes e voz');
+    await p.waitFor(`!!document.querySelector('.sound-card')`, 2000);
+    await p.eval('history.back()');
+    await p.waitFor(`!document.querySelector('.sound-card') && !!document.querySelector('.adult')`, 2000);
+    // em pé: uma coluna, rolando se precisar
+    await p.tela(EM_PE);
+    await sleep(400);
+    await p.shot(foto('adultos-em-pe'));
+    await p.tapSel('texto=Voltar');
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`, 2000);
+    await sleep(300);
+    if (await p.eval('!!history.state?.bate')) throw new Error('entrada do Voltar sobrou no histórico');
   },
   // Aprender como trilha: as 15 lições em grupos, sem rolar; 3 acertos = ⭐; Próxima ▶;
   // dica de segurança nas lições de sensor; ⭐ N de 15 no botão do menu
@@ -157,7 +227,7 @@ const CENARIOS = {
   },
   // volumes separados, som suave e velocidade da voz: valem na hora e ficam guardados
   async som(p, foto) {
-    await p.tapSel(SEL.config);
+    await abrirAdultos(p);
     await p.tapSel('texto=Volumes e voz');
     await p.waitFor(`!!document.querySelector('.sound-card')`, 2000);
     await sleep(300);
@@ -172,7 +242,7 @@ const CENARIOS = {
     if (s.music !== 1 || s.soft !== true || s.voiceRate !== 'devagar') throw new Error(`configurações: ${JSON.stringify(s)}`);
     await p.shot(foto('som'));
     await p.tapSel('.sound-card .big');
-    await p.waitFor(`!document.querySelector('.sound-card') && !!document.querySelector('.settings-card')`, 2000);
+    await p.waitFor(`!document.querySelector('.sound-card') && !!document.querySelector('.adult')`, 2000);
   },
   // primeira abertura: "Quem vai jogar?" e a primeira lição; quem já jogava não vê a tela
   async boasVindas(p, foto) {
@@ -455,10 +525,9 @@ const CENARIOS = {
     await p.tapSel(SEL.pausar);
     await p.tapSel(SEL.sair);
     await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`, 3000);
-    await p.tapSel(SEL.perfil);
-    await p.waitFor(`!!document.querySelector('.profiles-card')`, 2000);
-    await p.tapSel('[aria-label="Editar Ana"]');
-    await p.waitFor(`!!document.querySelector('.profile-editor')`, 2000);
+    await p.tapSel(SEL.config);
+    await p.tapSel(SEL.comoJoga);
+    await p.waitFor(`!!document.querySelector('.profile-editor') && !document.querySelector('.settings-card')`, 2000);
     await sleep(200);
     await p.shot(foto('perfis-editar'));
     const r = await p.rect('texto=Apagar perfil');
@@ -470,9 +539,11 @@ const CENARIOS = {
     await sleep(2300);
     await p.toque('touchEnd', []);
     await p.waitFor(`!document.querySelector('.profile-editor')`, 2000);
-    if (await p.eval(`document.querySelector('.profiles-card').textContent.includes('Ana')`)) throw new Error('o perfil não foi apagado');
+    if (await p.eval(`(localStorage.getItem('bopit.profiles') ?? '').includes('Ana')`)) throw new Error('o perfil não foi apagado');
     if (!(await p.eval(`document.querySelector(${JSON.stringify(SEL.perfil)}).textContent.includes('Quem joga')`)))
       throw new Error('o perfil apagado continuou ativo');
+    await sleep(300);
+    if (await p.eval('!!history.state?.bate')) throw new Error('entrada do Voltar sobrou no histórico');
   },
   // Passa!: os perfis salvos aparecem para entrar com um toque
   async passaPerfis(p, foto) {
@@ -505,7 +576,10 @@ const CENARIOS = {
     await p.waitFor(`!!document.querySelector('.profiles-card')`, 2000);
     await sleep(200);
     await p.shot(foto('ajustes-escolher'));
-    await p.tapSel('[aria-label="Editar Ana"]');
+    await p.tapSel('[aria-label="Fechar"]');
+    await p.waitFor(`!document.querySelector('.profiles-card')`, 2000);
+    await p.tapSel(SEL.config);
+    await p.tapSel(SEL.comoJoga);
     await p.waitFor(`!!document.querySelector('.profile-editor')`, 2000);
     await p.tapSel(preset(1));
     await sleep(200);
@@ -541,6 +615,9 @@ const CENARIOS = {
     const ana = await p.eval(`JSON.parse(localStorage.getItem('bopit.profiles')).find((x) => x.id === 'ana')`);
     if (ana.help !== 'muita' || ana.tune?.startBpm !== 75 || ana.tune?.glow !== 'novas' || ana.tune?.earlyOk !== true)
       throw new Error(`perfil gravado errado: ${JSON.stringify(ana)}`);
+    // no "Quem vai jogar?", Ana aparece como Personalizado
+    await p.tapSel(SEL.perfil);
+    await p.waitFor(`!!document.querySelector('.profiles-card')`, 2000);
     await sleep(200);
     await p.shot(foto('ajustes-lista'));
     await p.tapSel('[aria-label="Fechar"]');
@@ -571,9 +648,8 @@ const CENARIOS = {
     // em pé: o editor e os ajustes finos numa coluna
     await p.tela(EM_PE);
     await sleep(300);
-    await p.tapSel(SEL.perfil);
-    await p.waitFor(`!!document.querySelector('.profiles-card')`, 2000);
-    await p.tapSel('[aria-label="Editar Léo"]');
+    await p.tapSel(SEL.config);
+    await p.tapSel(SEL.comoJoga);
     await p.waitFor(`!!document.querySelector('.profile-editor')`, 2000);
     await sleep(200);
     await p.shot(foto('ajustes-editor-em-pe'));
@@ -643,9 +719,8 @@ const CENARIOS = {
       localStorage.setItem('bopit.profile', 'vo')`);
     await p.ir(URL_APP);
     await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`);
-    await p.tapSel(SEL.perfil);
-    await p.waitFor(`!!document.querySelector('.profiles-card')`, 2000);
-    await p.tapSel('[aria-label="Editar Vovó Lia"]');
+    await p.tapSel(SEL.config);
+    await p.tapSel(SEL.comoJoga);
     await p.waitFor(`!!document.querySelector('.profile-editor')`, 2000);
     await sleep(200);
     await p.shot(foto('pecas-editor'));
@@ -657,7 +732,6 @@ const CENARIOS = {
     if (!(await semRolar('.pieces-card'))) throw new Error('"Peças e gestos" precisa rolar');
     await p.tapSel('.pieces-card .btn2'); // Cancelar
     await p.tapSel('.profile-editor .editor-foot .btn2');
-    await p.tapSel('[aria-label="Fechar"]');
     await p.waitFor(`!document.querySelector('.overlay')`, 2000);
     // Ação: 4 células vazias, cartões de sensor viram botões e um toque basta no Gira! e no Puxa!
     await p.tapSel(SEL.acao);
@@ -858,7 +932,7 @@ const CENARIOS = {
 // [cenário, tamanho da tela, sufixo do arquivo]
 const ROTEIRO = [
   ['menu', DEITADO, ''], ['menu', EM_PE, '-em-pe'], ['recordes', DEITADO, ''], ['config', DEITADO, ''], ['gravar', DEITADO, ''],
-  ['sensores', DEITADO, ''],
+  ['sensores', DEITADO, ''], ['adultos', DEITADO, ''],
   ['aprender', DEITADO, ''], ['aprender', EM_PE, '-em-pe'], ['aprenderPerfil', DEITADO, ''],
   ['desafio', DEITADO, ''], ['desafio', EM_PE, '-em-pe'], ['boasVindas', DEITADO, ''], ['boasVindas', EM_PE, '-em-pe'],
   ['som', DEITADO, ''], ['som', EM_PE, '-em-pe'],
@@ -1008,6 +1082,18 @@ async function abrirPagina() {
     },
   };
   return p;
+}
+
+/** Abre a Área dos adultos: nos Ajustes, segura a entrada por 3 s. */
+async function abrirAdultos(p) {
+  await p.tapSel(SEL.config);
+  await sleep(300);
+  const r = await p.rect(SEL.adultos);
+  await p.toque('touchStart', [[r.x + r.w / 2, r.y + r.h / 2]]);
+  await sleep(3300);
+  await p.toque('touchEnd', []);
+  await p.waitFor(`!!document.querySelector('.adult')`, 2000);
+  await sleep(500); // o HoldButton descarta cliques por 400 ms depois de soltar
 }
 
 /** Falha se algum dos elementos sai da tela (ou fica cortado nela). */

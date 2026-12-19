@@ -14,14 +14,13 @@ import { Emoji } from '../components/a11y';
 export function Menu({
   onPlay,
   onPass,
-  onSensors,
-  onRecord,
+  onAdult,
   onTutorial,
 }: {
   onPlay: (m: Mode) => void;
   onPass: () => void;
-  onSensors: () => void;
-  onRecord: () => void;
+  /** Área dos adultos (dos Ajustes, segurando 3 s). */
+  onAdult: () => void;
   onTutorial: () => void;
 }) {
   // diálogos (fecham com o Voltar do Android)
@@ -70,7 +69,7 @@ export function Menu({
         <span className="profile-chip-name">{me?.name ?? 'Quem joga?'}</span>
         <span aria-hidden="true">▾</span>
       </button>
-      <button className="tool-btn" onClick={() => settings.show(true)} aria-label="Configurações">
+      <button className="tool-btn" onClick={() => settings.show(true)} aria-label="Ajustes">
         🔧
       </button>
 
@@ -114,14 +113,22 @@ export function Menu({
       </button>
 
       {settings.value && (
-        <SettingsModal onClose={settings.hide} onRecord={leaveTo(onRecord)} onSensors={leaveTo(onSensors)} />
+        <SettingsModal
+          name={me?.name}
+          onClose={settings.hide}
+          onTune={() => {
+            // "Como <nome> joga": o editor do perfil ativo abre por cima, e os Ajustes fecham
+            if (me) editor.show({ profile: me, isNew: false });
+            settings.hide();
+          }}
+          onAdult={leaveTo(onAdult)}
+        />
       )}
       {picker.value && (
         <ProfilePicker
           profiles={profiles}
           activeId={activeId}
           onPick={pick}
-          onEdit={(profile) => editor.show({ profile, isNew: false })}
           onNew={() => editor.show({ profile: newProfile(profiles), isNew: true })}
           onClose={picker.hide}
         />

@@ -22,15 +22,18 @@ function swallowReleaseClick() {
 /**
  * Botão que só age depois de segurado por `ms`. Protege o que é de adulto (ou técnico)
  * de um toque acidental da criança, sem pedir conta nem senha. A barra enche enquanto
- * se segura; soltar antes cancela. No teclado, segurar Enter ou Espaço.
+ * se segura (com `ring`, também um anel ao lado do "segure"); soltar antes cancela. No
+ * teclado, segurar Enter ou Espaço.
  */
 export function HoldButton({
   ms = 2000,
+  ring = false,
   onDone,
   className = '',
   children,
 }: {
   ms?: number;
+  ring?: boolean;
   onDone: () => void;
   className?: string;
   children: ReactNode;
@@ -87,7 +90,15 @@ export function HoldButton({
       onContextMenu={(e) => e.preventDefault()}
     >
       {children}
-      <span className="hold-hint">segure {seconds} s</span>
+      <span className="hold-hint">
+        {ring && (
+          <svg className="hold-progress" viewBox="0 0 36 36" aria-hidden="true">
+            <circle className="hold-progress-track" cx="18" cy="18" r="14" pathLength={1} />
+            <circle className="hold-progress-fill" cx="18" cy="18" r="14" pathLength={1} />
+          </svg>
+        )}
+        segure {seconds} s
+      </span>
     </button>
   );
 }

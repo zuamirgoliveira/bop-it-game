@@ -694,6 +694,26 @@ select {
   color: var(--muted);
   white-space: nowrap;
 }
+/* anel do "segure" (Área dos adultos): enche junto com a barra */
+.hold-progress {
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-right: 0.4rem;
+  vertical-align: -0.45rem;
+  rotate: -90deg;
+}
+.hold-progress circle {
+  fill: none;
+  stroke-width: 4;
+}
+.hold-progress-track {
+  stroke: var(--line);
+}
+.hold-progress-fill {
+  stroke: var(--focus);
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--hold, 0));
+}
 /* no botão vermelho (Apagar perfil), o "segure" fica claro e ao lado do texto */
 .btn-danger.hold {
   display: inline-flex;
@@ -706,6 +726,61 @@ select {
 }
 .settings-tech {
   font-size: 1rem;
+  color: var(--muted);
+}
+/* Área dos adultos: cartões em 2 colunas deitado, 1 em pé; a tela rola se precisar */
+.adult {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+.hud-spacer {
+  width: 6rem;
+}
+.adult-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  padding: 0 1rem 1.5rem;
+  width: min(60rem, 100%);
+  margin: 0 auto;
+  align-items: start;
+}
+@media (orientation: landscape) and (min-width: 900px) {
+  .adult-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .adult-profiles {
+    grid-row: span 3;
+  }
+}
+.adult-card {
+  background: var(--bg2);
+  border-radius: 1.25rem;
+  padding: 1rem 1.25rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.adult-card h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.adult-empty {
+  margin: 0;
+  color: var(--muted);
+}
+.adult-profiles .profile-list {
+  padding: 0;
+}
+.profile-pencil {
+  flex: none;
+  font-size: 1.3rem;
   color: var(--muted);
 }
 .switch {
