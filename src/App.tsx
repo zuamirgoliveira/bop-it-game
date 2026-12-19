@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Menu } from './screens/Menu';
 import { GameScreen } from './screens/GameScreen';
 import { SensorsScreen } from './screens/SensorsScreen';
@@ -11,7 +11,12 @@ import { Mode, runner } from './engine/runner';
 import type { Action } from './engine/actions';
 import { groupById } from './engine/lessons';
 import { isFirstOpen, markWelcomed } from './engine/storage';
+import { markMicAsked, micNeedsIntro, watchMicIntro } from './engine/mic';
+import { activeProfile } from './engine/players';
+import { tuningOf } from './engine/tuning';
 import { BackResult, Layer, openLayer } from './back';
+import { useDialogLayer } from './components/Dialog';
+import { MicIntro } from './components/MicIntro';
 
 type Screen = 'welcome' | 'menu' | 'game' | 'sensors' | 'record' | 'tutorial' | 'passSetup' | 'adult';
 /** Telas que voltam para outra (e não para o menu): as da Área dos adultos. */
@@ -25,6 +30,17 @@ export function App() {
   const current = useRef<Screen>(screen);
   /** Camada do botão Voltar: existe enquanto a tela não é o menu. */
   const layer = useRef<Layer | null>(null);
+  /** O Android ainda vai perguntar sobre o microfone: antes, a explicação (pré-permissão). */
+  const [micIntro, setMicIntro] = useState(false);
+  useEffect(() => watchMicIntro(setMicIntro), []);
+  const checkMic = () => void micNeedsIntro().then(setMicIntro);
+  /** Explicação aberta: o que começar depois, com ou sem o microfone. */
+  const micAsk = useDialogLayer<{ begin: (mic: boolean) => void }>();
+  /** Começa algo que pede o microfone; se o Android ainda vai perguntar, explica antes. */
+  const withMic = (usesMic: boolean, begin: (mic: boolean) => void) => {
+    if (usesMic && micIntro) micAsk.show({ begin });
+    else begin(true);
+  };
 
   /**
    * Voltar do Android: na partida, pausa (ou continua, se já pausada); fora dela, volta ao
@@ -60,17 +76,20 @@ export function App() {
     if (next === 'menu') {
       layer.current?.close();
       layer.current = null;
+      checkMic(); // quem dispensou o pedido do Android vê a explicação de novo
     } else if (!layer.current) layer.current = openLayer(onBack);
     current.current = next;
     setScreen(next);
   };
 
-  const play = (mode: Mode) => {
-    // start() roda dentro do toque: libera o áudio no Android/Chrome
-    runner.start(mode);
-    runner.immersive();
-    go('game');
-  };
+  const play = (mode: Mode) =>
+    // no Ação, o microfone do Grita! (menos para quem joga sem mexer o tablet)
+    withMic(mode === 'acao' && !tuningOf(activeProfile()).touchOnly, (mic) => {
+      // start() roda dentro do toque: libera o áudio no Android/Chrome
+      runner.start(mode, { mic });
+      runner.immersive();
+      go('game');
+    });
 
   /** Saiu do minidesafio: de volta ao Aprender, na última lição do grupo. */
   const backToLessons = () => {
@@ -79,70 +98,99 @@ export function App() {
     go('tutorial');
   };
 
-  if (screen === 'welcome')
+  /** A tela da vez (a explicação do microfone vem por cima de qualquer uma). */
+  const view = () => {
+    if (screen === 'welcome')
+      return (
+        <WelcomeScreen
+          onDone={() => {
+            // depois de escolher quem joga, a primeira lição (o Voltar dela leva ao menu)
+            markWelcomed();
+            setLearn('bop');
+            go('tutorial');
+          }}
+        />
+      );
+    if (screen === 'game')
+      return (
+        <GameScreen
+          onExit={() => {
+            runner.stop();
+            if (runner.snap.drill) backToLessons();
+            else go('menu');
+          }}
+          onTrain={(a) => {
+            runner.stop();
+            setLearn(a);
+            go('tutorial');
+          }}
+          onPlay={play}
+        />
+      );
+    if (screen === 'passSetup')
+      return (
+        <PassSetupScreen
+          onExit={() => go('menu')}
+          onStart={(players, set) =>
+            withMic(set === 'acao', (mic) => {
+              runner.startPass(players, set, { mic }); // dentro do toque: libera o áudio
+              runner.immersive();
+              go('game');
+            })
+          }
+        />
+      );
+    if (screen === 'sensors') return <SensorsScreen onExit={() => go('adult')} />;
+    if (screen === 'record') return <RecordScreen onExit={() => go('adult')} />;
+    if (screen === 'adult')
+      return <AdultScreen onExit={() => go('menu')} onRecord={() => go('record')} onSensors={() => go('sensors')} />;
+    if (screen === 'tutorial')
+      return (
+        <TutorialScreen
+          initial={learn}
+          onExit={() => go('menu')}
+          onDrill={(group) =>
+            withMic(!!groupById(group)?.actions.includes('shout') && !tuningOf(activeProfile()).touchOnly, (mic) => {
+              // dentro do toque: libera o áudio
+              runner.startDrill(group, { mic });
+              runner.immersive();
+              go('game');
+            })
+          }
+        />
+      );
     return (
-      <WelcomeScreen
-        onDone={() => {
-          // depois de escolher quem joga, a primeira lição (o Voltar dela leva ao menu)
-          markWelcomed();
-          setLearn('bop');
-          go('tutorial');
-        }}
-      />
-    );
-  if (screen === 'game')
-    return (
-      <GameScreen
-        onExit={() => {
-          runner.stop();
-          if (runner.snap.drill) backToLessons();
-          else go('menu');
-        }}
-        onTrain={(a) => {
-          runner.stop();
-          setLearn(a);
-          go('tutorial');
-        }}
+      <Menu
         onPlay={play}
-      />
-    );
-  if (screen === 'passSetup')
-    return (
-      <PassSetupScreen
-        onExit={() => go('menu')}
-        onStart={(players, set) => {
-          runner.startPass(players, set); // dentro do toque: libera o áudio
-          runner.immersive();
-          go('game');
+        onPass={() => go('passSetup')}
+        onAdult={() => go('adult')}
+        onTutorial={() => {
+          setLearn(undefined);
+          go('tutorial');
         }}
       />
     );
-  if (screen === 'sensors') return <SensorsScreen onExit={() => go('adult')} />;
-  if (screen === 'record') return <RecordScreen onExit={() => go('adult')} />;
-  if (screen === 'adult')
-    return <AdultScreen onExit={() => go('menu')} onRecord={() => go('record')} onSensors={() => go('sensors')} />;
-  if (screen === 'tutorial')
-    return (
-      <TutorialScreen
-        initial={learn}
-        onExit={() => go('menu')}
-        onDrill={(group) => {
-          // dentro do toque: libera o áudio
-          runner.startDrill(group);
-          runner.immersive();
-          go('game');
-        }}
-      />
-    );
+  };
+
   return (
-    <Menu
-      onPlay={play}
-      onPass={() => go('passSetup')}
-      onAdult={() => go('adult')}
-      onTutorial={() => {
-        setLearn(undefined);
-        go('tutorial');
-      }}
-    />
+    <>
+      {view()}
+      {micAsk.value && (
+        <MicIntro
+          onGo={() => {
+            const { begin } = micAsk.value!;
+            markMicAsked();
+            setMicIntro(false);
+            begin(true); // dentro do toque: o pedido do Android vem logo depois
+            micAsk.hide();
+          }}
+          onSkip={() => {
+            const { begin } = micAsk.value!;
+            begin(false);
+            micAsk.hide();
+          }}
+        />
+      )}
+    </>
   );
 }

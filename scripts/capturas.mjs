@@ -515,6 +515,100 @@ const CENARIOS = {
     await sleep(500);
     await p.shot(foto('classico-fim'));
   },
+  // pré-permissão do microfone: com o Android ainda por perguntar, o Ação explica antes;
+  // o Voltar fecha a explicação, "Jogar sem microfone" nem pede o microfone e "Continuar"
+  // pede; permitido, a explicação some. No Aprender, a lição do Grita! espera o toque.
+  // A interface falsa do Chrome de teste diz sempre "permitido": a permissão é simulada na
+  // página, como no Android ("perguntar" até o primeiro pedido aceito).
+  async microfone(p, foto) {
+    const estado = `navigator.permissions.query({ name: 'microphone' }).then((s) => s.state)`;
+    const explicacao = `!!document.querySelector('.mic-intro')`;
+    const menu = `!!document.querySelector(${JSON.stringify(SEL.menu)})`;
+    const comando = `!!document.querySelector(${JSON.stringify(SEL.comando)})`;
+    const sair = async () => {
+      await p.tapSel(SEL.pausar);
+      await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.pausado)})`, 3000);
+      await p.tapSel(SEL.sair);
+      await p.waitFor(menu, 3000);
+      await sleep(300);
+    };
+    // a cada carregamento: permissão em "perguntar" e contagem dos pedidos (getUserMedia)
+    await p.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `window.__mic = 0; (() => {
+        const md = navigator.mediaDevices; if (!md) return;
+        let state = 'prompt';
+        const vistos = new Set();
+        const consultar = navigator.permissions.query.bind(navigator.permissions);
+        navigator.permissions.query = (d) => {
+          if (d?.name !== 'microphone') return consultar(d);
+          const st = new EventTarget();
+          Object.defineProperty(st, 'state', { get: () => state });
+          vistos.add(st);
+          return Promise.resolve(st);
+        };
+        const pedir = md.getUserMedia.bind(md);
+        md.getUserMedia = (c) => {
+          window.__mic++;
+          const r = pedir(c);
+          r.then(() => { state = 'granted'; vistos.forEach((st) => st.dispatchEvent(new Event('change'))); }, () => {});
+          return r;
+        };
+      })();`,
+    });
+    await p.ir(URL_APP);
+    await p.waitFor(menu);
+    const st = await p.eval(estado);
+    if (st !== 'prompt') throw new Error(`a permissão não ficou em "perguntar" (${st})`);
+    await sleep(300);
+    await p.tapSel(SEL.acao);
+    await p.waitFor(explicacao, 3000);
+    await sleep(300);
+    if (await p.eval(`!!document.querySelector('.board')`)) throw new Error('a partida começou antes da explicação');
+    await cabeNaTela(p, '.mic-intro button');
+    await p.shot(foto('microfone-explicacao'));
+    await p.eval('history.back()'); // o Voltar do Android fecha a explicação
+    await p.waitFor(`!(${explicacao})`, 2000);
+    if (!(await p.eval(menu))) throw new Error('o Voltar na explicação saiu do menu');
+    await sleep(300);
+    await p.tapSel(SEL.acao);
+    await p.waitFor(explicacao, 3000);
+    await sleep(200);
+    await p.tapSel('.mic-intro .btn2'); // Jogar sem microfone
+    await p.waitFor(comando, 10000);
+    await sleep(800);
+    if (await p.eval('window.__mic')) throw new Error('pediu o microfone depois de "Jogar sem microfone"');
+    await sair();
+    // o Android ainda não perguntou: a explicação volta; "Continuar" pede o microfone
+    await p.tapSel(SEL.acao);
+    await p.waitFor(explicacao, 3000);
+    await sleep(200);
+    await p.tapSel('.mic-intro .big');
+    await p.waitFor('window.__mic > 0', 5000);
+    await p.waitFor(comando, 10000);
+    // permitido no Android: de volta ao menu, o Ação começa direto
+    if ((await p.eval(estado)) !== 'granted') throw new Error('o pedido aceito não mudou a permissão');
+    await sair();
+    await p.tapSel(SEL.acao);
+    await p.waitFor(comando, 10000);
+    if (await p.eval(explicacao)) throw new Error('a explicação apareceu com o microfone já permitido');
+    await sair();
+    // Aprender (página nova: "perguntar" de novo): a lição do Grita! só pede o microfone
+    // no toque em "Usar o microfone"
+    await p.ir(URL_APP);
+    await p.waitFor(menu);
+    await sleep(300);
+    await p.tapSel(SEL.aprender);
+    await p.waitFor(`!!document.querySelector('.tut-groups')`, 3000);
+    await p.tapSel('.tut-chip.cmd-shout');
+    await p.waitFor(`!!document.querySelector('.tut-mic')`, 3000);
+    await sleep(800);
+    if (await p.eval('window.__mic')) throw new Error('a lição do Grita! pediu o microfone antes do toque');
+    await cabeNaTela(p, '.tut-mic button');
+    await p.shot(foto('microfone-aprender'));
+    await p.tapSel('texto=Usar o microfone');
+    await p.waitFor('window.__mic > 0', 5000);
+    await p.waitFor(`!document.querySelector('.tut-mic')`, 2000);
+  },
   async acao(p, foto) {
     await p.tapSel(SEL.acao);
     await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.comando)})`, 10000);
@@ -1079,7 +1173,8 @@ const ROTEIRO = [
   ['aprender', DEITADO, ''], ['aprender', EM_PE, '-em-pe'], ['aprenderPerfil', DEITADO, ''],
   ['desafio', DEITADO, ''], ['desafio', EM_PE, '-em-pe'], ['boasVindas', DEITADO, ''], ['boasVindas', EM_PE, '-em-pe'],
   ['som', DEITADO, ''], ['som', EM_PE, '-em-pe'],
-  ['classico', DEITADO, ''], ['erro', DEITADO, ''], ['pausa', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passa', EM_PE, '-em-pe'], ['passaJogo', DEITADO, ''],
+  ['classico', DEITADO, ''], ['erro', DEITADO, ''], ['pausa', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'],
+  ['microfone', DEITADO, ''], ['microfone', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passa', EM_PE, '-em-pe'], ['passaJogo', DEITADO, ''],
   ['passaPodio', DEITADO, ''], ['teclado', DEITADO, ''], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
   ['ajustes', DEITADO, ''], ['vidas', DEITADO, ''], ['pecas', DEITADO, ''], ['pecas', EM_PE, '-em-pe'],
   ['ritmo', DEITADO, ''], ['ritmo', EM_PE, '-em-pe'], ['maos', DEITADO, ''], ['maos', EM_PE, '-em-pe'],

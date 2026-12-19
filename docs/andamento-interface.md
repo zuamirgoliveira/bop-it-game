@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 2.9 feito (4 partes: Área dos adultos, acertar o ritmo por toque, gravação em sequência com nomes falados, relatório local). Próximo: item 2.10, pré-permissão do microfone (proposta, 7.12): na primeira vez no modo Ação, uma tela explica "O jogo vai pedir o microfone para o Grita!" antes do diálogo do Android.
+Fase 2 concluída (2.10, pré-permissão do microfone, feito). Próximo: item 3.1, tokens de design e cores das ações num só lugar (proposta, seção 8): as cores, os tamanhos e os raios viram variáveis em `:root`, e cada ação ganha a cor da paleta nova num lugar só, usado no comando, na peça e no Aprender.
 
 ## Itens
 
@@ -64,7 +64,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 2.7 | Aprender como trilha: grupos, estrelas, "Próxima", minidesafio, instrução falada | feito |
 | 2.8 | Volumes separados, som suave, velocidade da voz sintética | feito |
 | 2.9 | Área dos adultos, calibração do atraso por toque, gravação em sequência, nomes falados | feito (com o relatório local) |
-| 2.10 | Pré-permissão do microfone | pendente |
+| 2.10 | Pré-permissão do microfone | feito |
 
 ### Fase 3: identidade e encanto
 
@@ -222,6 +222,14 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Área dos adultos reorganizada** para caber deitada sem rolar, com 3 perfis: "Som e vozes" (volumes, acertar o ritmo, ajuste fino, gravar vozes) e "Técnico" de um lado; "Perfis", com o Relatório, do outro. Em pé, numa coluna só, com o Técnico por último.
   - **Efeito para quem joga:** nada muda na partida. O adulto vê onde cada pessoa tropeça (a peça que estoura o tempo, a que confunde com outra, a lição que deixa de lado) e ajusta o "Como <nome> joga" com dados, sem chutar. Os mesmos dados servem para calibrar limiares e predefinições.
   - Capturas: cenário `relatorio`, deitado e em pé: a partida da Ana (1 acerto, 1 erro) fica no perfil dela; as frases e a tabela de um registro semeado (Léo); "Zerar" apaga só o do Léo; o Voltar fecha o relatório. `aprender` confere a visita e a ⭐ da lição do Bate! no registro.
+- 2.10: pré-permissão do microfone (proposta, 7.12).
+  - **Quando aparece:** sempre que o Android ainda vai perguntar sobre o microfone (permissão em "perguntar"), antes de qualquer começo que o abre: Ação no menu, "Jogar Ação" no fim do minidesafio, Passa! com as peças do Ação (e o minidesafio de um grupo com o Grita!, se um dia houver). Quem joga sem mexer o tablet não vê, porque o microfone nem é pedido. Depois que a pessoa responde ao Android (permitir ou não permitir), a explicação não aparece mais; se ela fechar o pedido sem responder, a explicação volta na próxima vez.
+  - **O que diz:** "🎤 O jogo vai pedir o microfone. É para o Grita!: o jogo só escuta enquanto pede para gritar. Nada é gravado nem sai do tablet." e o que tocar no pedido do Android. Botões: "Continuar" (o principal: o pedido do Android vem logo depois) e "Jogar sem microfone" (a partida começa sem pedir; o Grita! vira um botão de tocar). "Jogar de novo" repete a escolha. O Voltar do Android fecha a explicação sem começar.
+  - **No Aprender:** a lição do Grita! não pede mais o microfone ao abrir. Com a permissão em "perguntar", ela mostra a explicação curta e "🎤 Usar o microfone"; o pedido do Android vem nesse toque.
+  - **Sem a API de permissões** (não é o caso do Chrome do Android), a explicação aparece uma vez só (`bopit.micAsked`). Sem HTTPS (rede local), não aparece: não há microfone.
+  - **Efeito para quem joga:** o pedido do Android deixa de pegar a pessoa de surpresa no meio do toque em "Ação". A criança (ou o adulto ao lado) sabe para que serve e o que tocar; quem não quer abrir o microfone tem um caminho claro, sem perder o modo Ação.
+  - **Validar no tablet:** se a explicação some depois de "Permitir" e de "Não permitir" no pedido do Chrome; se ela volta quando o pedido é fechado sem resposta (o Chrome bloqueia o pedido depois de algumas recusas, e aí a permissão conta como "não permitida").
+  - Capturas: cenário `microfone`, deitado e em pé. O Chrome de teste diz sempre "permitido" (interface falsa do microfone); por isso a permissão é simulada na página, em "perguntar" até o primeiro pedido aceito. Confere: a explicação antes da partida (que não começa), o Voltar fechando, "Jogar sem microfone" sem pedido de microfone, a explicação de volta e "Continuar" pedindo, o Ação direto depois de permitido, e a lição do Grita! esperando o toque em "Usar o microfone".
 
 ## Pendências que dependem do dono
 

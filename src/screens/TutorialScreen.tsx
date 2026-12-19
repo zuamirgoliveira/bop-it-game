@@ -5,6 +5,7 @@ import { activeProfile, addLearned, addStar, loadStars, upsertProfiles } from '.
 import { tuningOf } from '../engine/tuning';
 import { DRILL_HITS, LESSON_GROUPS, STAR_HITS, TRAIL, groupOf, hasDrill } from '../engine/lessons';
 import { recordLesson } from '../engine/stats';
+import { markMicAsked, micNeedsIntro } from '../engine/mic';
 import { BopButton, PullLever, TwistKnob } from '../components/Pieces';
 import {
   FlickPad, GolfClub, HammerNail, MotionCard, SelfieCamera, SingMic,
@@ -68,6 +69,10 @@ export function TutorialScreen({
   const current = useRef(action);
   const rearm = useRef<number>();
   const hitsRef = useRef(0);
+  // pré-permissão: no Grita!, o pedido do Android só vem depois do toque em "Usar o
+  // microfone", com a explicação (a ref lembra que a pessoa já tocou)
+  const [micAsk, setMicAsk] = useState(false);
+  const micGo = useRef(false);
 
   const success = useCallback(
     (a: Action) => {
@@ -97,12 +102,16 @@ export function TutorialScreen({
   );
 
   const arm = useCallback(
-    (a: Action) => {
+    async (a: Action) => {
       setProgress(0);
       if (!usesSensor(a)) return;
       // quem joga sem mexer o tablet: o cartão vira botão, como na partida
       if (touchOnly) {
         setSensor(false);
+        return;
+      }
+      if (a === 'shout' && !micGo.current && (await micNeedsIntro())) {
+        if (current.current === 'shout') setMicAsk(true);
         return;
       }
       runner.practice(a, setProgress, () => success(a)).then(() => {
@@ -120,11 +129,20 @@ export function TutorialScreen({
     setHits(0);
     setTried(false);
     setSensor(!touchOnly);
+    setMicAsk(false);
     clearTimeout(rearm.current);
     runner.stopPractice();
     const audio = await runner.ensureAudio();
     audio.voice(a, audio.now + 0.05);
     arm(a);
+  };
+
+  /** Explicação lida: o pedido do Android vem agora, dentro do toque. */
+  const allowMic = () => {
+    markMicAsked();
+    micGo.current = true;
+    setMicAsk(false);
+    void arm('shout');
   };
 
   /** "Não dá agora? Trocar por toque": muda o perfil (sem mexer o tablet), aqui e na partida. */
@@ -134,6 +152,7 @@ export function TutorialScreen({
     upsertProfiles([p]);
     setMe(p);
     setSwapped(true);
+    setMicAsk(false);
     clearTimeout(rearm.current);
     runner.stopPractice();
     setSensor(false);
@@ -265,12 +284,24 @@ export function TutorialScreen({
                     </button>
                   )}
                 </div>
-                {!sensor && (
-                  <p className="tut-warn">
-                    {action === 'shout'
-                      ? 'Microfone não permitido: no jogo este cartão vira um botão de toque.'
-                      : 'Sensor de movimento indisponível: no jogo este cartão vira um botão de toque.'}
-                  </p>
+                {micAsk && action === 'shout' ? (
+                  <div className="tut-mic">
+                    <p>
+                      O jogo vai pedir o microfone: ele só escuta enquanto pede para gritar. Quando o Android
+                      perguntar, toque em <strong>Permitir</strong>.
+                    </p>
+                    <button className="big" onClick={allowMic}>
+                      <Emoji>🎤</Emoji> Usar o microfone
+                    </button>
+                  </div>
+                ) : (
+                  !sensor && (
+                    <p className="tut-warn">
+                      {action === 'shout'
+                        ? 'Microfone não permitido: no jogo este cartão vira um botão de toque.'
+                        : 'Sensor de movimento indisponível: no jogo este cartão vira um botão de toque.'}
+                    </p>
+                  )
                 )}
               </>
             ))}

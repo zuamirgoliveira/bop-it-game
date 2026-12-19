@@ -2348,6 +2348,23 @@ select {
   color: #9be59f;
   font-weight: 700;
 }
+/* pré-permissão do microfone na lição do Grita! */
+.tut-mic {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  max-width: 34rem;
+  text-align: center;
+}
+.tut-mic p {
+  margin: 0;
+}
+.tut-mic .big {
+  font-size: 1.15rem;
+  padding: 0.7rem 1.3rem;
+}
 .tut-piece {
   min-height: 13rem;
   display: grid;

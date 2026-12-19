@@ -24,6 +24,74 @@ export class ShoutDetector {
   }
 }
 
+const MIC_ASKED = 'bopit.micAsked';
+
+const queryMic = () =>
+  // sem a API (ou sem o nome "microphone"), cai no catch de quem chama
+  Promise.resolve().then(() => navigator.permissions.query({ name: 'microphone' as PermissionName }));
+
+/** Sem microfone possível (sem HTTPS, como na rede local), não há o que explicar. */
+const micPossible = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
+
+/** Sem a API de permissões: a explicação aparece uma vez só. */
+function notAskedYet() {
+  try {
+    return !localStorage.getItem(MIC_ASKED);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Pré-permissão (proposta, 7.12): o Android ainda vai perguntar sobre o microfone? Então
+ * o jogo explica antes para que serve.
+ */
+export async function micNeedsIntro(): Promise<boolean> {
+  if (!micPossible()) return false;
+  try {
+    return (await queryMic()).state === 'prompt';
+  } catch {
+    return notAskedYet();
+  }
+}
+
+/**
+ * Acompanha `micNeedsIntro`: avisa agora e a cada resposta ao pedido do Android (na
+ * partida ou no Aprender). Devolve como parar.
+ */
+export function watchMicIntro(cb: (need: boolean) => void): () => void {
+  if (!micPossible()) {
+    cb(false);
+    return () => {};
+  }
+  let status: PermissionStatus | null = null;
+  let stopped = false;
+  const onChange = () => cb(status!.state === 'prompt');
+  queryMic()
+    .then((s) => {
+      if (stopped) return;
+      status = s;
+      s.addEventListener('change', onChange);
+      onChange();
+    })
+    .catch(() => {
+      if (!stopped) cb(notAskedYet());
+    });
+  return () => {
+    stopped = true;
+    status?.removeEventListener('change', onChange);
+  };
+}
+
+/** A explicação já foi vista e a pessoa seguiu: o pedido do Android vem agora. */
+export function markMicAsked() {
+  try {
+    localStorage.setItem(MIC_ASKED, '1');
+  } catch {
+    /* armazenamento indisponível */
+  }
+}
+
 const AUDIO: MediaStreamConstraints = {
   // cancelamento de eco evita que a própria música do jogo conte como grito
   audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false },

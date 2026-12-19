@@ -195,6 +195,8 @@ export class Runner {
   }
 
   private voicesLoaded = false;
+  /** O microfone foi aceito na pré-permissão (ou nem foi perguntado). "Jogar de novo" repete a escolha. */
+  private micWanted = true;
 
   /**
    * Som do jeito das configurações: mudo, volumes, som suave e velocidade da voz. Vale já
@@ -218,8 +220,12 @@ export class Runner {
     return this.audio;
   }
 
-  /** Chamar dentro do handler de clique do botão Jogar. */
-  async start(mode: Mode) {
+  /**
+   * Chamar dentro do handler de clique do botão Jogar. `mic: false`: a pessoa preferiu jogar
+   * sem o microfone (pré-permissão); o Grita! vira botão de tocar.
+   */
+  async start(mode: Mode, o: { mic?: boolean } = {}) {
+    this.micWanted = o.mic !== false;
     // "Como <nome> joga": velocidade, aceleração, erros e peças do perfil ativo (sem perfil, o Normal)
     const me = activeProfile();
     const tune = tuningOf(me);
@@ -230,7 +236,7 @@ export class Runner {
     await this.begin(me, new Game(applyTuning(base, tune)), {
       errors: tune.errors,
       order: mode === 'acao' ? order : null,
-      sensors: { motion: mode === 'acao', mic: mode === 'acao' },
+      sensors: { motion: mode === 'acao', mic: mode === 'acao' && this.micWanted },
       snap: {
         mode, pieceSet: mode === 'acao' ? 'acao' : 'vox', best: endless ? 0 : getBest(mode), endless,
         off: mode === 'acao' ? tune.off : [], drill: null,
@@ -242,15 +248,16 @@ export class Runner {
    * Minidesafio do Aprender: as peças de um grupo, a 60 BPM, até 5 acertos seguidos. Um
    * erro encerra ("Quase!"); não há recorde. Chamar dentro do toque (libera o áudio).
    */
-  async startDrill(groupId: string) {
+  async startDrill(groupId: string, o: { mic?: boolean } = {}) {
     const group = groupById(groupId);
     if (!group) return;
+    this.micWanted = o.mic !== false;
     const me = activeProfile();
     const cfg: GameConfig = { ...KIDS_CONFIG, startBpm: DRILL_BPM, maxBpm: DRILL_BPM, pool: group.actions, skipIntro: true };
     await this.begin(me, new Game(cfg), {
       errors: 'acaba',
       order: null,
-      sensors: { motion: group.actions.some(isMotion), mic: group.actions.includes('shout') },
+      sensors: { motion: group.actions.some(isMotion), mic: group.actions.includes('shout') && this.micWanted },
       snap: {
         mode: 'vox', pieceSet: 'vox', best: 0, endless: false, off: [],
         drill: { group: group.id, goal: DRILL_HITS, won: false },
@@ -309,7 +316,11 @@ export class Runner {
 
   /** Sensores que valem para quem joga agora (sem mexer o tablet = nenhum: os cartões viram botões). */
   private sensorFlags(): Pick<Snapshot, 'motionAvailable' | 'micAvailable'> {
-    return { motionAvailable: this.motion.available && !this.touchOnly, micAvailable: this.mic.available && !this.touchOnly };
+    return {
+      motionAvailable: this.motion.available && !this.touchOnly,
+      // quem preferiu jogar sem o microfone (pré-permissão): o Grita! é botão mesmo se ele já foi aceito
+      micAvailable: this.mic.available && !this.touchOnly && this.micWanted,
+    };
   }
 
   /**
@@ -344,9 +355,9 @@ export class Runner {
 
   /** "Jogar de novo": repete o último modo (no Passa!, com os mesmos jogadores). */
   restart() {
-    if (this.snap.drill) this.startDrill(this.snap.drill.group);
-    else if (this.snap.mode === 'passa' && this.lastPass) this.startPass(this.lastPass.players, this.lastPass.set);
-    else this.start(this.snap.mode);
+    if (this.snap.drill) this.startDrill(this.snap.drill.group, { mic: this.micWanted });
+    else if (this.snap.mode === 'passa' && this.lastPass) this.startPass(this.lastPass.players, this.lastPass.set, { mic: this.micWanted });
+    else this.start(this.snap.mode, { mic: this.micWanted });
   }
 
   // ---------- Passa! ----------
@@ -374,8 +385,9 @@ export class Runner {
     };
   }
 
-  /** Começa o Passa!. Chamar dentro do toque (libera o áudio). */
-  async startPass(players: Player[], set: PieceSet) {
+  /** Começa o Passa!. Chamar dentro do toque (libera o áudio). `mic: false` como em `start`. */
+  async startPass(players: Player[], set: PieceSet, o: { mic?: boolean } = {}) {
+    this.micWanted = o.mic !== false;
     const audio = await this.ensureAudio();
     Object.assign(audio.names, await loadNames(audio.ctx, players.map((p) => p.id)));
     this.requestWakeLock();
@@ -395,7 +407,7 @@ export class Runner {
     });
     const first = this.session.player;
     audio.callName(first.id, `Vez de ${first.name}`, audio.now + 0.3);
-    this.enableSensors(set === 'acao');
+    this.enableSensors(set === 'acao', set === 'acao' && this.micWanted);
     this.timer = window.setInterval(this.tick, TICK_MS);
   }
 

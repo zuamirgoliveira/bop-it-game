@@ -41,7 +41,7 @@ src/
     runner.ts              # ponte motor ↔ áudio ↔ sensores ↔ React (singleton `runner`)
     audio.ts               # AudioEngine: bateria, efeitos de cada peça, voz
     motion.ts              # detectores de gesto por acelerômetro + MotionTracker
-    mic.ts                 # Grita!: medidor de volume do microfone
+    mic.ts                 # Grita!: medidor de volume do microfone; pré-permissão (o Android ainda vai perguntar?)
     voices.ts              # gravações de voz (comandos, "Passa!", nomes dos perfis): processamento + IndexedDB
     storage.ts             # recordes e configurações no localStorage
     players.ts             # perfis (nome, cor, bicho, Tempo extra, recordes) e escalação do Passa!
@@ -59,6 +59,7 @@ src/
     SoundDialog.tsx        # volumes separados (música, voz, efeitos), som suave e velocidade da voz do Android
     CalibrateDialog.tsx    # acertar o ritmo: 4 cliques para escutar, 8 para tocar junto (Área dos adultos)
     ReportDialog.tsx       # relatório local: frases, tabela por peça, ajudas; exportar em JSON e zerar
+    MicIntro.tsx           # pré-permissão: para que serve o microfone, antes do pedido do Android
     Dialog.tsx             # diálogo acessível: role, foco no botão principal, Tab preso
     HoldButton.tsx         # botão "segure N s" (barra e, com `ring`, anel): protege o que é de adulto ou técnico
     ProfilePicker.tsx      # "Quem vai jogar?": escolher e criar perfil (editar fica na Área dos adultos)
@@ -135,7 +136,7 @@ O `Game` recebe um `rng` injetável: os testes usam um gerador determinístico.
 ### `Runner` ([runner.ts](src/engine/runner.ts))
 
 Singleton exportado como `runner`. Responsabilidades:
-- **`start(mode)`** — deve ser chamado **dentro do handler de toque** (política de autoplay). Desbloqueia o áudio, carrega as vozes gravadas, pede o *wake lock* e cria o `Game`. No modo Ação, liga o `MotionTracker`, pede a permissão do microfone e sorteia a ordem de liberação (`createUnlockOrder`).
+- **`start(mode)`** — deve ser chamado **dentro do handler de toque** (política de autoplay). Desbloqueia o áudio, carrega as vozes gravadas, pede o *wake lock* e cria o `Game`. No modo Ação, liga o `MotionTracker`, pede a permissão do microfone e sorteia a ordem de liberação (`createUnlockOrder`). Com `{ mic: false }` ("Jogar sem microfone" na pré-permissão), o microfone nem é pedido e o Grita! vira botão; `startPass` e `startDrill` aceitam o mesmo, e `restart` repete a escolha.
 - **Agendamento** (`tick` a cada 25 ms, com lookahead de 120 ms): repassa as batidas e os comandos ao `AudioEngine`. No modo **Beat**, o comando é o som da peça; nos outros, a voz.
 - **Fila visual:** o comando só aparece na tela quando seu som é ouvido. Nesse momento, se for ação de sensor, **arma o detector** daquela ação. Cada batida ouvida atualiza `snap.count` (contagem 4-3-2-1) e `snap.beat` (tempo do compasso, 0–3: os 4 pontos embaixo do comando).
 - **Barra de prazo:** `deadlineLeft()` diz quanto resta do prazo do comando na tela (1 → 0), pelo relógio do áudio. O GameScreen desenha a barra a cada quadro com `requestAnimationFrame`, direto no DOM: o snapshot nunca muda por quadro.
@@ -189,6 +190,7 @@ A gravação na tela [RecordScreen](src/screens/RecordScreen.tsx) captura **PCM 
 - `bopit.learned` e `bopit.stars`: peças que quem joga **sem perfil** já acertou e lições em que ganhou ⭐;
 - `bopit.best`: recordes de quem joga **sem perfil** (`vox`, `beat`, `acao`) e o recorde do grupo no Passa! (`passa`). `getBest`/`setBest` escolhem sozinhos entre o perfil ativo e esse registro;
 - `bopit.stats`: o relatório local ([stats.ts](src/engine/stats.ts)), por id de perfil ('' = sem perfil): por peça, acertos, reação e erros por motivo (antes da hora na peça tocada; peça errada e tempo na peça pedida); partidas e ajudas ligadas; visitas e ⭐ das lições. O runner registra acertos (`input`), erros (`handleFail`, de quem está com o tablet: `learnerId`) e partidas (`begin`, `startPass`); o Aprender, as lições;
+- `bopit.micAsked`: a explicação do microfone já foi vista. Só vale sem a API de permissões; no Chrome, a explicação aparece enquanto a permissão estiver em "perguntar" (`micNeedsIntro`, `watchMicIntro` em [mic.ts](src/engine/mic.ts));
 - `bopit.welcomed`: já passou pelas boas-vindas. A primeira abertura é quando não há **nenhuma** chave `bopit.*` (`isFirstOpen`, lido antes de o menu gravar a lista de perfis): quem já jogava não vê as boas-vindas;
 - `bopit.passRoster` (ids da última escalação do Passa!) e `bopit.passSet` (peças do Passa!);
 - `bopit.players`: jogadores do Passa! de antes dos perfis. Viram perfis na primeira leitura de `loadProfiles` e ficam intactos (voltar para uma versão antiga não perde nada).
@@ -259,8 +261,8 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
 
 ## Interface
 
-- **Fluxo das telas:** primeira abertura → WelcomeScreen ("Quem vai jogar?": criar um perfil ou jogar sem) → Aprender na primeira lição (Bate!); Menu → chip de perfil → "Quem vai jogar?" (escolher, criar); Menu → (Clássico | Ação; Beat oculto) → GameScreen; Menu → Passa! → PassSetupScreen → GameScreen (passagem e pódio são sobreposições); Menu → 🎓 Aprender → 🏁 Desafio (na última lição de cada grupo) → GameScreen (minidesafio; no fim, de volta ao Aprender ou a uma partida); Menu → 🔧 Ajustes → "Como <nome> joga" (editor do perfil de quem joga) | Área dos adultos (só segurando 3 s, `HoldButton`) → Volumes e voz, Acertar o ritmo, Ajuste fino do atraso, Gravar vozes (comandos e nomes), Perfis (editar, criar, apagar), Relatório, Sensores. O fim de jogo leva ao Aprender já na peça que falhou ("Treinar").
-- **Aprender** ([TutorialScreen.tsx](src/screens/TutorialScreen.tsx)): trilha de 15 lições em 5 grupos (`LESSON_GROUPS`: Clássico, Tocar, Arrastar, Mexer o tablet, Voz), todas na tela, sem rolagem. Cada lição tem a instrução escrita e falada (🔊), a mão animada até a primeira tentativa, 3 acertos = ⭐ (guardada no perfil) e "Próxima ▶"; na última lição de um grupo com 2 peças ou mais, "🏁 Desafio" (o minidesafio). Nas lições de sensor, uma dica de segurança e, com perfil, "Não dá agora? Trocar por toque", que liga o "sem mexer o tablet" do perfil.
+- **Fluxo das telas:** primeira abertura → WelcomeScreen ("Quem vai jogar?": criar um perfil ou jogar sem) → Aprender na primeira lição (Bate!); Menu → chip de perfil → "Quem vai jogar?" (escolher, criar); Menu → (Clássico | Ação; Beat oculto) → GameScreen (no Ação, se o Android ainda vai perguntar sobre o microfone, antes a explicação `MicIntro`, aberta pelo App: "Continuar" ou "Jogar sem microfone"; vale também para o Passa! com as peças do Ação e o "Jogar Ação" do fim do minidesafio); Menu → Passa! → PassSetupScreen → GameScreen (passagem e pódio são sobreposições); Menu → 🎓 Aprender → 🏁 Desafio (na última lição de cada grupo) → GameScreen (minidesafio; no fim, de volta ao Aprender ou a uma partida); Menu → 🔧 Ajustes → "Como <nome> joga" (editor do perfil de quem joga) | Área dos adultos (só segurando 3 s, `HoldButton`) → Volumes e voz, Acertar o ritmo, Ajuste fino do atraso, Gravar vozes (comandos e nomes), Perfis (editar, criar, apagar), Relatório, Sensores. O fim de jogo leva ao Aprender já na peça que falhou ("Treinar").
+- **Aprender** ([TutorialScreen.tsx](src/screens/TutorialScreen.tsx)): trilha de 15 lições em 5 grupos (`LESSON_GROUPS`: Clássico, Tocar, Arrastar, Mexer o tablet, Voz), todas na tela, sem rolagem. Cada lição tem a instrução escrita e falada (🔊), a mão animada até a primeira tentativa, 3 acertos = ⭐ (guardada no perfil) e "Próxima ▶"; na última lição de um grupo com 2 peças ou mais, "🏁 Desafio" (o minidesafio). Nas lições de sensor, uma dica de segurança e, com perfil, "Não dá agora? Trocar por toque", que liga o "sem mexer o tablet" do perfil. Na do Grita!, se o Android ainda vai perguntar, o microfone só é pedido no toque em "🎤 Usar o microfone".
 - **Voltar do Android** ([back.ts](src/back.ts)): cada tela fora do menu e cada diálogo abre uma camada (`openLayer`). Na partida, o Voltar pausa (e, pausada, continua); nas outras telas, volta ao menu (Gravar vozes e Sensores voltam à Área dos adultos: `PARENT` em App.tsx); num diálogo, fecha. Abra e feche camadas nos toques, nunca em efeitos (o StrictMode os repete).
 - A área de jogo usa `touch-action: none` e `user-select: none`, para arrastar uma peça não rolar a página.
 - **Leitor de tela e teclado:** cada peça é um botão com o nome do comando e o gesto como descrição; Enter e Espaço fazem o gesto inteiro. O comando é anunciado numa região `aria-live` (a área visual do comando fica `aria-hidden`), e o placar a cada 5 pontos. Sobreposições usam `<Dialog>`, com `data-autofocus` no botão principal. Emoji ao lado de texto vai em `<Emoji>` (o leitor de tela não lê). Foco visível: anel amarelo de 4 px (`--focus`).
