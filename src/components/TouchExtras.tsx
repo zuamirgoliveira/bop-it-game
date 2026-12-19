@@ -1,16 +1,109 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { ACTIONS } from '../engine/actions';
 import type { Action } from '../engine/actions';
 import { GestureDesc, pieceA11y } from './a11y';
 import { GestureHint } from './GestureHint';
 
+/** Moldura do tablet desenhado nos cartões de sensor; a tela tem a cor da peça. */
+function Tablet({ x, y, w, h, children }: { x: number; y: number; w: number; h: number; children: ReactNode }) {
+  const [ix, iy] = w > h ? [6, 5] : [5, 6];
+  return (
+    <g className="mv-tablet">
+      <rect className="tab-frame o" x={x} y={y} width={w} height={h} rx="8" />
+      <rect className="f-c" x={x + ix} y={y + iy} width={w - 2 * ix} height={h - 2 * iy} rx="4" />
+      {children}
+    </g>
+  );
+}
+
 /**
- * Cartão de ação por movimento: ícone e barra de progresso do gesto. A instrução
+ * Desenho de cada cartão de sensor: o tablet que faz o movimento (Grita!: o megafone).
+ * As setas (`mv-arrow`, `mv-lines`, `mv-track`) mostram o movimento e somem quando o cartão
+ * vira botão. O tablet animado não sai do quadro de 100 × 100 em nenhum ponto do movimento.
+ */
+const MOTION_ART: Partial<Record<Action, ReactNode>> = {
+  drink: (
+    <>
+      <Tablet x={24} y={22} w={44} h={66}>
+        <path className="tab-icon o-thin" d="M37 42 H55 L52 70 H40 Z" />
+        <path className="juice" d="M39.2 53 H52.8 L51.4 68.8 H40.6 Z" />
+        <path className="straw" d="M50 42 L54 32" />
+      </Tablet>
+      <g className="mv-arrow">
+        <path d="M85 58 A30 30 0 0 0 74 22" />
+        <path d="M82 22.5 L74 22 L76.5 29.5" />
+      </g>
+    </>
+  ),
+  cradle: (
+    <>
+      <g className="mv-arrow">
+        <path d="M24 22 Q50 6 76 22" />
+        <path d="M32 25 L24 22 L28 14.5 M68 25 L76 22 L72 14.5" />
+      </g>
+      <path className="cradle-arc" d="M14 80 Q50 102 86 80" />
+      <Tablet x={17} y={38} w={66} h={40}>
+        <path className="moon o-thin" d="M57 48 A10 10 0 1 0 61 66 A8 8 0 1 1 57 48 Z" />
+        <path className="moon" d="M38 50 L40 54 L44.4 54.6 L41.2 57.6 L42 62 L38 59.9 L34 62 L34.8 57.6 L31.6 54.6 L36 54 Z" />
+      </Tablet>
+    </>
+  ),
+  answer: (
+    <>
+      <circle className="mv-track" cx="50" cy="52" r="42" />
+      <g className="mv-arrow">
+        <path d="M74.1 17.6 A42 42 0 0 1 91.8 48.3" />
+        <path d="M95.7 41 L91.8 48.3 L86.8 41.8" />
+      </g>
+      <Tablet x={20} y={32} w={60} h={40}>
+        <path
+          className="tab-icon o-thin"
+          d="M41 45 C41 43 43 42 45 43 L48 46 C49 47 48.5 49 47 49.5 C48 52.5 50 54.5 53 55.5 C53.5 54 55.5 53.5 56.5 54.5 L59.5 57.5 C60.5 59.5 59 61 57 61 C48 61 41 54 41 45 Z"
+        />
+      </Tablet>
+    </>
+  ),
+  saw: (
+    <>
+      <path className="mv-lines" d="M5 40 H12 M3 50 H11 M88 40 H95 M89 50 H97" />
+      <Tablet x={20} y={28} w={60} h={40}>
+        <path className="tab-icon o-thin" d="M32 42 H61 L66 47 V52 H32 Z" />
+        <path className="saw-teeth" d="M32 52 L35 56 L38 52 L41 56 L44 52 L47 56 L50 52 L53 56 L56 52 L59 56 L62 52 L65 56" />
+      </Tablet>
+      <g className="mv-arrow">
+        <path d="M24 84 H76" />
+        <path d="M32 77 L23 84 L32 91 M68 77 L77 84 L68 91" />
+      </g>
+    </>
+  ),
+  shout: (
+    <>
+      <path className="f-shade o" d="M33 58 L36 76 H44 L42 62" />
+      <rect className="f-shade o" x="11" y="38" width="13" height="21" rx="3" />
+      <path className="f-c o" d="M23 40 L56 24 V73 L23 57 Z" />
+      <path className="gloss" d="M30 42 L49 33" />
+      <path className="wave w1" d="M65 38 Q71 48.5 65 59" />
+      <path className="wave w2" d="M73 30 Q83 48.5 73 67" />
+      <path className="wave w3" d="M81 22 Q95 48.5 81 75" />
+    </>
+  ),
+};
+
+/** Grita!: quantas ondas do megafone acendem com o volume (1 = o limiar do grito). */
+function shoutLevel(progress: number) {
+  return progress >= 1 ? 3 : progress >= 2 / 3 ? 2 : progress >= 1 / 3 ? 1 : 0;
+}
+
+/**
+ * Cartão de ação por sensor: o tablet desenhado faz o movimento (`moving`) quando a peça é
+ * pedida ou mostrada, e a barra aparece assim que o gesto começa. A instrução
  * (`ACTIONS[a].hint`) aparece embaixo do comando, na partida, onde cabe em letra grande.
- * Sem sensor (ex.: computador), o cartão vira um botão de toque e diz "Toque!".
- * `active` só acende a peça e anima o ícone; a barra mostra `progress` sempre (quem chama
- * passa 0 quando o cartão não é o pedido). Com `demo`, o ícone mostra o movimento mesmo
- * sem o brilho; sem sensor, a mão animada toca o cartão.
+ * No Grita!, `progress` é o volume (1 = alto o bastante): as ondas acendem com ele, como um
+ * medidor, e a plaquinha pede "mais alto!" enquanto não chega lá.
+ * Sem sensor (computador, ou o ajuste "sem mexer o tablet"), o cartão vira um botão de toque:
+ * as setas somem e a plaquinha diz "Toque!". `active` só acende a peça; quem chama passa
+ * `progress` 0 quando o cartão não é o pedido. Sem sensor, com `demo`, a mão toca o cartão.
  */
 export function MotionCard({
   action,
@@ -21,10 +114,19 @@ export function MotionCard({
   sensor,
 }: PieceProps & { action: Action; progress: number; sensor: boolean }) {
   const def = ACTIONS[action];
+  const shout = action === 'shout';
+  /** O gesto começou (no Grita!, já há som): a barra aparece. */
+  const started = sensor && progress > 0;
+  const cls = [
+    'motion-card',
+    sensor ? '' : 'tap',
+    sensor && (active || demo) ? 'moving' : '',
+    shout && started ? `heard lvl-${shoutLevel(progress)}` : '',
+  ];
   return (
     <div className={`piece motion motion-${action} ${active ? 'active' : ''}`}>
       <button
-        className={`motion-card ${sensor ? '' : 'tap'}`}
+        className={cls.filter(Boolean).join(' ')}
         onPointerDown={(e) => {
           if (sensor) return;
           e.preventDefault();
@@ -32,11 +134,16 @@ export function MotionCard({
         }}
         {...pieceA11y(action, sensor ? () => {} : onAct)}
       >
-        <span className={`motion-icon ${active || (demo && sensor) ? 'demo' : ''}`}>{def.icon}</span>
-        {!sensor && <span className="motion-hint">Toque!</span>}
-        <span className="motion-bar">
-          <span style={{ width: `${progress * 100}%` }} />
-        </span>
+        <svg className="toy" viewBox="0 0 100 100" aria-hidden="true">
+          {MOTION_ART[action]}
+        </svg>
+        {started && (
+          <span className="motion-bar">
+            <span style={{ width: `${Math.min(1, progress) * 100}%` }} />
+          </span>
+        )}
+        {!sensor && <span className="gesture-badge">Toque!</span>}
+        {shout && started && progress < 1 && <span className="gesture-badge">mais alto!</span>}
         <GestureHint action={action} show={demo && !sensor} tap />
       </button>
       <span className="label" aria-hidden="true">

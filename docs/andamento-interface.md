@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 3.3 em andamento, em 4 partes com um commit cada. **Parte 1 feita:** tabuleiro de encaixes e cabeçalho numa faixa (proposta, 7.7). **Parte 2 em andamento**, as peças redesenhadas em SVG (proposta, 8.1 e 8.5), em 3 commits: **2a feita** (Bate!, Gira!, Puxa! e a mão animada); **2b feita** (as sete peças de toque); **próximo: 2c**, os cartões de sensor (Bebe!, Nina!, Atende!, Serra!) com o tablet desenhado fazendo o movimento, sem nada saindo da borda, e o medidor de volume do Grita! ("mais alto!"), que precisa do nível do microfone vindo do runner (direto no DOM a cada quadro, como a barra de prazo). Os desenhos de referência estão no mockup (`Peca.dc.html`). Depois: parte 3, a miniatura de cada peça no lugar do emoji (comando, Aprender, gravação, escolha de peças); parte 4, no Desafio, as peças trocando de lugar a cada 20 pontos. Para ver as 15 peças juntas: `npm run capturas:galeria`.
+Item 3.3 em andamento, em 4 partes com um commit cada. **Parte 1 feita:** tabuleiro de encaixes e cabeçalho numa faixa (proposta, 7.7). **Parte 2 feita:** as 15 peças redesenhadas em SVG (proposta, 8.1 e 8.5), em 3 commits: 2a (Bate!, Gira!, Puxa! e a mão animada), 2b (as sete peças de toque) e 2c (os cartões de sensor e o medidor de volume do Grita!). **Próximo: parte 3**, a miniatura de cada peça no lugar do emoji da ação (`ACTIONS[a].icon`): no comando, nos chips do Aprender, na gravação de vozes e na escolha de peças. Os desenhos de referência estão no mockup (`Peca.dc.html`). Depois: parte 4, no Desafio, as peças trocando de lugar a cada 20 pontos. Para ver as 15 peças juntas: `npm run capturas:galeria`.
 
 ## Itens
 
@@ -72,7 +72,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 |---|---|---|
 | 3.1 | Tokens de design e cores das ações num só lugar (paleta nova) | feito |
 | 3.2 | Fontes empacotadas e ícones SVG | feito |
-| 3.3 | Peças redesenhadas em SVG e tabuleiro de encaixes | em andamento (partes 1, 2a e 2b feitas) |
+| 3.3 | Peças redesenhadas em SVG e tabuleiro de encaixes | em andamento (partes 1 e 2 feitas) |
 | 3.4 | Temas Alto contraste, Calmo e Claro; animações reduzidas | pendente |
 | 3.5 | Comemorações, figurinhas e personagem opcional | pendente |
 | 3.6 | Modos Revezamento, Cooperativo e Duelo | pendente |
@@ -255,6 +255,16 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Como:** um componente `Icon` com os desenhos do Lucide copiados (licença ISC; os que vêm do Feather, MIT), sem dependência nova no npm. `Glyph` mostra um ícone ou um emoji, para os dados que podem trazer o bicho de um perfil (as opções do relatório, por exemplo). As licenças dos ícones e das fontes vão com o app em `public/licencas.txt`.
   - **Efeito para quem joga:** os ícones ficam iguais em qualquer aparelho (os emojis mudam de desenho de um Android para outro) e combinam entre si. Nos cartões coloridos dos modos, o ícone fica na tinta escura, como o texto, com bom contraste.
   - Capturas: nenhuma mudança de cenário; telas revistas: menu, Ajustes, Área dos adultos, Aprender, gravação, editor de perfil, vidas, pódio.
+
+- 3.3, parte 2c: os cartões de sensor desenhados em SVG (proposta, 8.1 e 8.5), a partir do mockup aprovado. Os detectores não mudaram.
+  - **Bebe!, Nina!, Atende! e Serra!:** cada cartão é um tablet desenhado (moldura clara e a tela na cor da peça, com um desenho: copo com canudo, lua e estrela, telefone, serrote) e setas que mostram o movimento: no Bebe!, o arco de inclinar; no Nina!, o balanço para os dois lados, com o berço embaixo; no Atende!, a volta de volante; no Serra!, o vai e vem, com linhas de movimento. Quando a peça é pedida (e na lição), o tablet faz o movimento no lugar, sem sair do quadro em nenhum ponto. Antes: um cartão com borda e o emoji da ação, que balançava.
+  - **Barra do gesto:** só aparece quando o gesto começa (antes, ficava sempre, vazia). Ela mostra o que o detector já mediu: quanto da inclinação ou do giro de 40° (Bebe!, Atende!), quantos balanços (Nina!), quantas idas e vindas (Serra!).
+  - **Grita!:** um megafone com três ondas. Pedido, as ondas "chamam", acendendo uma depois da outra. Quando o microfone ouve, elas viram medidor: acendem conforme o volume (uma, duas, três), a barra mostra o nível e a plaquinha diz "mais alto!" até chegar ao grito. O volume já chegava à tela como o progresso do gesto (volume ÷ limiar, a cada 5% no jogo), então o runner não mudou (o "Próximo passo" previa mexer nele; não foi preciso).
+  - **Sem sensor** (computador, ajuste "sem mexer o tablet", aparelho sem acelerômetro ou sem microfone): as setas somem, o tablet fica parado e a plaquinha diz "Toque!"; com a mão animada, ela toca o cartão. Antes, o emoji balançava mesmo no modo de toque, o que sugeria mexer o tablet.
+  - **No tabuleiro do Ação:** o desenho ocupa uns 74% do encaixe, como as outras peças.
+  - **Efeito para quem joga:** os limiares não mudaram (40° no Bebe! e no Atende!, 2 balanços de 10° no Nina!, 4 trocas de sentido a 3,5 m/s² no Serra!, volume 0,1 por 150 ms no Grita!). Muda a leitura: o desenho mostra o próprio tablet fazendo o movimento, então dá para imitar o que se vê sem ler a instrução (crianças pequenas, quem ainda não lê). A barra que aparece quando o movimento começa confirma que o tablet "sentiu" e mostra quanto falta. No Grita!, as ondas acendendo com a voz mostram que o microfone está ouvindo; quem fala baixo (crianças tímidas, idosos) vê que precisa de mais volume, e "mais alto!" diz isso em duas palavras. Quem joga sem mexer o tablet vê "Toque!" e nenhuma seta de movimento que confunda.
+  - **Validar no tablet:** se o movimento desenhado é entendido sem a instrução (com crianças); se o medidor do Grita! acompanha a voz sem atraso que se perceba.
+  - **Capturas:** cenário novo `cartoes` (deitado e em pé). O Chrome de teste não tem acelerômetro, então a página recebe leituras simuladas: o cenário abre as lições de Bebe!, Nina!, Atende! e Serra!, confere o cartão no modo sensor, com as setas, e que o tablet fica dentro do cartão no começo e no fim do movimento; depois "inclina" o tablet 20° na lição do Bebe! e confere a barra pela metade. O Grita! foi conferido numa página de teste com o CSS do build, em cada estado (parado, chamando, as três faixas de volume, o grito e o modo toque). A suíte inteira, o `acaoLonga` e a galeria passaram.
 
 - 3.3, parte 2b: as sete peças de toque desenhadas em SVG (proposta, 8.1 e 8.5), no estilo da parte 2a e a partir do mockup aprovado. A lógica dos gestos não mudou.
   - **Selfie!:** uma câmera de brinquedo; ao toque, ela afunda e a lente pisca em branco (o flash continua só na peça).

@@ -1642,8 +1642,6 @@ select {
 .board.all > .slot {
   position: relative;
   --s: min((100cqw - 4 * var(--sp-2)) / 5, (100cqh - 2 * var(--sp-2)) / 3);
-  /* tamanho do desenho da peça dentro do encaixe (sobra lugar para o rótulo embaixo) */
-  --g: calc(var(--s) * 0.64);
   display: grid;
   place-items: center;
   width: var(--s);
@@ -1723,38 +1721,28 @@ select {
   --tw: calc(var(--s) * 0.34);
   --th: calc(var(--s) * 0.74);
 }
-/* os desenhos das peças de toque ocupam uns 74% do encaixe, como os das clássicas */
+/* os desenhos das outras peças ocupam uns 74% do encaixe, como os das clássicas */
 .board.all .camera,
 .board.all .nail-pad,
 .board.all .mic,
 .board.all .green,
 .board.all .flick-pad,
 .board.all .balloon-pad,
-.board.all .window {
+.board.all .window,
+.board.all .motion-card {
   width: calc(var(--s) * 0.74);
 }
-.board.all .motion-card {
-  width: calc(var(--s) * 0.86);
-  height: var(--g);
-  padding: 0.25rem;
-  gap: 0.15rem;
-}
-.board.all .motion-icon {
-  font-size: 2.2rem;
-}
-/* sem sensor o cartão diz "Toque!": o ícone encolhe para o texto caber */
-.board.all .motion-card.tap .motion-icon {
-  font-size: 1.6rem;
-}
-/* ---------- peças de toque: desenhos em SVG numa caixa quadrada ----------
-   Nas peças que são um botão (Selfie!, Martela!, Canta!, Estoura!), o botão é a caixa */
+/* ---------- peças de toque e de sensor: desenhos em SVG numa caixa quadrada ----------
+   Nas peças que são um botão (Selfie!, Martela!, Canta!, Estoura!, cartões de sensor), o
+   botão é a caixa */
 .camera,
 .nail-pad,
 .mic,
 .green,
 .flick-pad,
 .balloon-pad,
-.window {
+.window,
+.motion-card {
   position: relative;
   display: block;
   width: clamp(7rem, 24vmin, 10.5rem);
@@ -1972,58 +1960,145 @@ select {
   top: 77%;
 }
 
-/* ---------- ações de movimento ---------- */
+/* ---------- ações de sensor: o tablet desenhado faz o movimento ----------
+   (a caixa é a mesma das peças de toque; Grita!: o megafone, com as ondas como medidor) */
 .motion-card {
-  position: relative;
-  width: clamp(8rem, 24vmin, 11rem);
-  height: clamp(6.5rem, 19vmin, 9rem);
-  border-radius: 1.2rem;
-  border: 0.35rem solid currentColor;
-  background: var(--bg2);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.3rem;
-  padding: 0.5rem;
   color: inherit;
 }
-.motion-icon {
-  font-size: 2.6rem;
-  line-height: 1;
+.tab-frame {
+  fill: #e9e4ff;
 }
-.motion-hint {
-  font-size: 1rem;
-  font-weight: 700;
-  color: #fff;
-  text-align: center;
-  line-height: 1.1;
+/* contorno fino dos desenhos na tela do tablet */
+.piece .o-thin {
+  stroke: var(--outline);
+  stroke-width: calc(var(--ow) / 2);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
 }
+.tab-icon {
+  fill: #fff;
+}
+.juice {
+  fill: #ffd166;
+}
+.straw,
+.saw-teeth {
+  fill: none;
+  stroke: var(--outline);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.saw-teeth {
+  stroke-width: 2;
+}
+.moon {
+  fill: #fff6b0;
+}
+.cradle-arc {
+  fill: none;
+  stroke: #e9e4ff;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+/* setas do movimento: somem quando o cartão vira botão */
+.mv-arrow path,
+.mv-lines {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mv-lines {
+  stroke-width: 3;
+  opacity: 0.5;
+}
+.mv-track {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.14);
+  stroke-width: 4;
+}
+.motion-card.tap :is(.mv-arrow, .mv-lines, .mv-track) {
+  display: none;
+}
+/* o tablet parado já sugere o movimento; pedido (ou mostrado), ele o faz de verdade */
+.mv-tablet {
+  transform-box: view-box;
+}
+.motion-drink .mv-tablet {
+  transform-origin: 46px 58px;
+  transform: rotate(-24deg);
+}
+.motion-cradle .mv-tablet {
+  transform-origin: 50px 30px;
+  transform: rotate(-8deg);
+}
+.motion-answer .mv-tablet {
+  transform-origin: 50px 52px;
+  transform: rotate(22deg);
+}
+.motion-drink .moving .mv-tablet { animation: mv-drink 0.9s ease-in-out infinite alternate; }
+.motion-cradle .moving .mv-tablet { animation: mv-cradle 0.8s ease-in-out infinite alternate; }
+.motion-answer .moving .mv-tablet { animation: mv-answer 0.9s ease-in-out infinite alternate; }
+.motion-saw .moving .mv-tablet { animation: mv-saw 0.25s linear infinite alternate; }
+@keyframes mv-drink { from { transform: rotate(-4deg); } to { transform: rotate(-44deg); } }
+@keyframes mv-cradle { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+@keyframes mv-answer { from { transform: rotate(0deg); } to { transform: rotate(45deg); } }
+@keyframes mv-saw { from { transform: translateX(-5px); } to { transform: translateX(5px); } }
+/* Grita!: parado, as ondas mostram o som; pedido e ainda em silêncio, elas piscam em
+   sequência, chamando o grito; com som, acendem conforme o volume (o medidor) */
+.wave {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4;
+  stroke-linecap: round;
+  opacity: 0.85;
+  transition: opacity 0.1s;
+}
+.motion-shout .moving:not(.heard) .wave {
+  animation: wave-call 0.9s ease-in-out infinite;
+}
+.motion-shout .moving:not(.heard) .w2 {
+  animation-delay: 0.15s;
+}
+.motion-shout .moving:not(.heard) .w3 {
+  animation-delay: 0.3s;
+}
+@keyframes wave-call {
+  0%,
+  100% {
+    opacity: 0.22;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+.motion-card.heard .wave {
+  opacity: 0.22;
+}
+.motion-card.lvl-1 .w1,
+.motion-card.lvl-2 :is(.w1, .w2),
+.motion-card.lvl-3 .wave {
+  opacity: 1;
+}
+/* barra do gesto: aparece quando ele começa (no Grita!, quando há som) */
 .motion-bar {
-  width: 90%;
-  height: 0.5rem;
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 1%;
+  height: 0.45rem;
   border-radius: var(--r-pill);
-  background: rgb(255 255 255 / 0.15);
+  background: rgb(255 255 255 / 0.18);
   overflow: hidden;
 }
 .motion-bar span {
   display: block;
   height: 100%;
-  background: currentColor;
+  background: #fff;
   transition: width 0.08s linear;
 }
-/* demonstração animada do gesto enquanto o comando está ativo */
-.motion-drink .demo { animation: demo-drink 0.9s ease-in-out infinite alternate; }
-.motion-cradle .demo { animation: demo-cradle 0.8s ease-in-out infinite alternate; }
-.motion-answer .demo { animation: demo-answer 0.9s ease-in-out infinite alternate; }
-.motion-saw .demo { animation: demo-saw 0.25s linear infinite alternate; }
-@keyframes demo-drink { to { transform: rotate(-60deg); } }
-@keyframes demo-cradle { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
-@keyframes demo-answer { to { transform: rotate(70deg) translateX(0.5rem); } }
-@keyframes demo-saw { from { transform: translateX(-0.6rem); } to { transform: translateX(0.6rem); } }
-/* Grita */
-.motion-shout .demo { animation: demo-shout 0.3s ease-in-out infinite alternate; }
-@keyframes demo-shout { to { transform: scale(1.25); } }
 
 /* Peteleco!: a seta diz "para cima"; no acerto, a bola sai disparada (o rastro) e outra cai
    no lugar */
@@ -3340,7 +3415,8 @@ select {
    Fica no fim do arquivo de propósito: precisa vencer as regras de animação
    acima, que têm a mesma especificidade. Toda animação que se repete entra aqui. */
 @media (prefers-reduced-motion: reduce) {
-  .motion-card .demo,
+  .motion-card.moving .mv-tablet,
+  .motion-card.moving .wave,
   .window.wiggle .sponge,
   .rec-btn.on,
   .score.bump-0,

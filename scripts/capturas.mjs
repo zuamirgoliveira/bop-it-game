@@ -1188,6 +1188,45 @@ const CENARIOS = {
     if (!(await tem('.flick-trail'))) throw new Error('o Peteleco! não deixou rastro');
     await p.shot(foto('toques-peteleco'));
   },
+  // cartões de sensor com o sensor funcionando (leituras simuladas, no Aprender): as setas
+  // aparecem, o tablet animado fica dentro do cartão nos dois extremos do movimento, e a
+  // barra aparece quando o gesto começa
+  async cartoes(p, foto) {
+    await p.tapSel(SEL.aprender);
+    await p.waitFor(`!!document.querySelector('.tut-piece')`, 3000);
+    // o Chrome sem tela não tem acelerômetro: leituras de um tablet parado, a cada 16 ms
+    await p.eval(`window.__g = [0.3, 9.6, 1.2]; setInterval(() => { const [x, y, z] = window.__g;
+      window.dispatchEvent(new DeviceMotionEvent('devicemotion', { interval: 16,
+        accelerationIncludingGravity: { x, y, z }, acceleration: { x: 0, y: 0, z: 0 } })); }, 16)`);
+    const DUR = { drink: 0.9, cradle: 0.8, answer: 0.9, saw: 0.25 };
+    const nomes = { drink: 'bebe', cradle: 'nina', answer: 'atende', saw: 'serra' };
+    for (const id of Object.keys(DUR)) {
+      await p.tapSel(`.tut-chip.cmd-${id}`);
+      await sleep(900); // o Aprender decide se há sensor 600 ms depois de armar
+      if (!(await p.eval(`!!document.querySelector('.motion-card.moving:not(.tap) .mv-arrow, .motion-card.moving:not(.tap) .mv-lines')`)))
+        throw new Error(`o cartão do ${id} não mostra o movimento com o sensor funcionando`);
+      for (const atraso of [0, -DUR[id]]) {
+        const fora = await p.eval(`(() => {
+          const t = document.querySelector('.mv-tablet');
+          t.style.animationDelay = '${atraso}s';
+          t.style.animationPlayState = 'paused';
+          const c = document.querySelector('.motion-card').getBoundingClientRect();
+          const b = t.getBoundingClientRect();
+          return b.left < c.left - 1 || b.top < c.top - 1 || b.right > c.right + 1 || b.bottom > c.bottom + 1;
+        })()`);
+        if (fora) throw new Error(`o tablet do ${id} sai do cartão no movimento`);
+      }
+      await p.eval(`document.querySelector('.mv-tablet').removeAttribute('style')`);
+      await p.shot(foto(`cartoes-${nomes[id]}`));
+    }
+    // Bebe! inclinado 20° (metade dos 40°): a barra aparece pela metade
+    await p.tapSel('.tut-chip.cmd-drink');
+    await sleep(900);
+    await p.eval(`window.__g = [0.3, 8.61, 4.41]`);
+    await p.waitFor(`!!document.querySelector('.motion-card .motion-bar')`, 2000);
+    await sleep(400);
+    await p.shot(foto('cartoes-bebe-metade'));
+  },
   // leitor de tela e teclado: papel, nome e gesto das peças, região viva do comando,
   // Enter faz o gesto inteiro, foco preso nos diálogos
   async teclado(p, foto) {
@@ -1255,7 +1294,7 @@ const ROTEIRO = [
   ['passaPodio', DEITADO, ''], ['teclado', DEITADO, ''], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
   ['ajustes', DEITADO, ''], ['vidas', DEITADO, ''], ['pecas', DEITADO, ''], ['pecas', EM_PE, '-em-pe'],
   ['ritmo', DEITADO, ''], ['ritmo', EM_PE, '-em-pe'], ['maos', DEITADO, ''], ['maos', EM_PE, '-em-pe'],
-  ['toques', DEITADO, ''], ['toques', EM_PE, '-em-pe'],
+  ['toques', DEITADO, ''], ['toques', EM_PE, '-em-pe'], ['cartoes', DEITADO, ''], ['cartoes', EM_PE, '-em-pe'],
 ];
 
 // Cenários lentos: só rodam quando pedidos pelo nome (ex.: node scripts/capturas.mjs acaoLonga).
