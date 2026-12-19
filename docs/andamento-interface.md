@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 2.1 feito. Próximo: item 2.2 (ajudas por perfil e predefinições Começando, Normal e Desafio, seção 7.4 da proposta).
+Item 2.2 feito. Próximo: item 2.3 (vidas e modo Tranquilo, seção 7.4 da proposta), que também entra na predefinição Começando (3 vidas).
 
 ## Itens
 
@@ -56,7 +56,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | Item | O que é | Status |
 |---|---|---|
 | 2.1 | Perfis de jogador em todos os modos, com recordes próprios | feito |
-| 2.2 | Ajudas por perfil e predefinições Começando, Normal e Desafio | pendente |
+| 2.2 | Ajudas por perfil e predefinições Começando, Normal e Desafio | feito |
 | 2.3 | Vidas e modo Tranquilo | pendente |
 | 2.4 | Escolher peças, modo um toque, sensores por toque, ordem fixa | pendente |
 | 2.5 | Batida visível contínua e barra de prazo opcional | pendente |
@@ -111,6 +111,16 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Ficou para depois:** o "Quem vai jogar?" na primeira abertura vai com a primeira lição (2.7). Editar e apagar perfis saem do seletor e vão para a Área dos adultos no 2.9.
   - `HoldButton` passou a engolir o clique de soltar o dedo depois de completar. Antes, esse clique caía no que surgia por baixo: no seletor, fechava o diálogo; no Sensores, apertaria um botão da tela nova. `useDialogLayer` (Dialog.tsx) virou o jeito padrão de abrir um diálogo com camada do Voltar.
 - Capturas: cenários `perfis` (criar, jogar com o chip no placar, editar, um toque não apaga, segurar apaga) e `passaPerfis` (Passa! com perfis salvos).
+- 2.2: os ajustes ficam em `Player.tune` (`src/engine/tuning.ts`; sem `tune` = Normal, e `tuningOf` corrige dado estragado): velocidade no começo (60–120), velocidade máxima (100–160), aceleração (não, devagar, normal), tocar antes da hora (é erro ou não conta) e brilho na peça pedida (sempre, só nas novas, nunca). O Tempo extra (`help`) faz parte da predefinição.
+  - **Predefinições:** 🌱 Começando (70 → 110, acelera pela metade, Tempo extra Bastante, tocar antes não conta), 🙂 Normal (o jogo de sempre) e 🔥 Desafio (100 → 160, a peça pedida não brilha). Os ícones da proposta (🐢🐇⚡) mudaram: 🐢🐇 já são do Tempo extra e ⚡ é do modo Ação.
+  - **Editor do perfil:** "Como Ana joga" com os três cartões e um quarto, "Ajustes finos", que vira "Personalizado" (escolhido) quando os valores não batem com nenhuma predefinição, com um resumo a partir da mais parecida ("Começando, mas começa em 75 · brilho só nas novas"). O Tempo extra saiu do editor e foi para os ajustes finos. Deitado, o editor tem duas colunas (quem é · como joga) e o Apagar divide a última linha com Cancelar e Pronto. A lista "Quem vai jogar?" mostra a predefinição de cada perfil.
+  - **Ajustes finos** (`TuneDialog`): − e + grandes em vez de controle deslizante (melhor para tremor), e a velocidade traduzida em segundos: "Para responder: 4,3 s no começo · 2,7 s no máximo". O Voltar fecha só esse diálogo, sem gravar.
+  - **Efeito para quem joga:** no Começando, o 1º comando dá cerca de 4,3 s (no Normal, 2,1 s), a velocidade sobe a cada 10 acertos (no Ação, 20) e para em 110, e tocar antes de ouvir o comando não encerra a partida: serve à criança pequena, a quem tem tremor e ao idoso. No Desafio, o 1º comando dá 1,8 s e o prazo chega a 1,1 s no teto (no Clássico, a janela ainda encolhe até cerca de 0,9 s); sem o brilho, a pessoa acha a peça pelo nome e pelo ícone: serve a adolescentes e adultos. Normal e "sem perfil" não mudam.
+  - "Só nas novas" acende a peça nos 3 primeiros pedidos dela na partida. A janela que encolhe depois do teto (Clássico) só vale com aceleração normal.
+  - **Passa!:** a velocidade é a do grupo, porque a música é uma só; de cada perfil valem, na vez da pessoa, o Tempo extra, o tocar antes da hora e o brilho. O recorde continua por perfil e modo, qualquer que seja o ajuste.
+  - `active` das peças virou só o brilho: a barra do cartão de sensor segue o progresso mesmo com o brilho desligado.
+  - **Ficam para os próximos itens:** vidas (2.3) e peças escolhidas ou trocando de lugar (2.4); entram nas predefinições quando existirem.
+- Capturas: cenário `ajustes` (predefinição, ajustes finos, Voltar, "Personalizado", editor sem rolar deitado e em pé; na partida, brilho nos primeiros pedidos, toque antes da hora que não conta e Desafio sem brilho). O `perfis` passou a escolher o Começando no lugar do Tempo extra.
 
 ## Pendências que dependem do dono
 

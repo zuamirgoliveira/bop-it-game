@@ -5,7 +5,10 @@ import { MotionTracker } from './motion';
 import { MicMeter } from './mic';
 import { loadVoices } from './voices';
 import { AudioEngine } from './audio';
-import { ACTION_CONFIG, CLASSIC_CONFIG, FailReason, Game, GameConfig, GameEvent, KIDS_CONFIG } from './game';
+import {
+  ACTION_CONFIG, CLASSIC_CONFIG, FailReason, Game, GameConfig, GameEvent, KIDS_CONFIG, NEW_ACTION_REQUESTS,
+} from './game';
+import { Glow, applyTuning, tuningOf } from './tuning';
 import { getBest, setBest, getSettings } from './storage';
 
 export type Mode = 'vox' | 'beat' | 'acao' | 'passa';
@@ -70,6 +73,8 @@ export interface Snapshot {
   unlockId: number;
   /** Incrementa a cada novo comando (para reiniciar animações). */
   commandId: number;
+  /** A peça do comando atual brilha? (ajuste "Peça pedida brilha" de quem joga) */
+  glow: boolean;
   lastHit: Action | null;
   hitId: number;
   fail: { reason: FailReason; expected?: Action; got?: Action } | null;
@@ -101,7 +106,7 @@ export class Runner {
   snap: Snapshot = {
     status: 'idle', mode: 'vox', pieceSet: 'vox', pass: null, score: 0, bpm: KIDS_CONFIG.startBpm,
     count: 0, level: 1, speedupId: 0, command: null, pool: CLASSIC_POOL, nextPiece: null, unlocked: null, unlockId: 0,
-    commandId: 0,
+    commandId: 0, glow: true,
     lastHit: null, hitId: 0, fail: null, best: 0, newRecord: false,
     motionProgress: 0, motionAvailable: false, micAvailable: false,
   };
@@ -113,6 +118,10 @@ export class Runner {
   private pausedFrom: 'play' | 'passing' = 'play';
   private motion = new MotionTracker();
   private mic = new MicMeter();
+  /** Brilho na peça pedida, de quem joga (ou da vez, no Passa!). */
+  private glowMode: Glow = 'sempre';
+  /** Quantas vezes cada ação já foi pedida na partida (brilho "só nas novas"). */
+  private asked = new Map<Action, number>();
 
   constructor() {
     if (typeof document === 'undefined') return;
@@ -160,12 +169,12 @@ export class Runner {
     // modo Ação: ordem de liberação nova a cada partida (fáceis primeiro)
     const order = createUnlockOrder();
     this.order = mode === 'acao' ? order : null;
-    this.game = new Game(
-      mode === 'acao' ? { ...ACTION_CONFIG, pool: (score) => actionModePool(score, order) } : CLASSIC_CONFIG,
-    );
-    // o "Tempo extra" do perfil ativo vale também nos modos solo
+    // "Como <nome> joga": velocidade e aceleração do perfil ativo (sem perfil, o Normal)
     const me = activeProfile();
-    if (me) this.game.setTurnExtraBeats(HELP[me.help].extraBeats);
+    const base = mode === 'acao' ? { ...ACTION_CONFIG, pool: (score: number) => actionModePool(score, order) } : CLASSIC_CONFIG;
+    this.game = new Game(applyTuning(base, tuningOf(me)));
+    this.applyTurn(me);
+    this.asked.clear();
     this.game.start(this.audio!.now + 0.15);
     this.visual = [];
     this.session = null;
@@ -184,6 +193,17 @@ export class Runner {
       // pede o microfone já no início, para o aviso não aparecer no meio da partida
       this.mic.requestPermission().then(() => this.set({ micAvailable: this.mic.available }));
     } else this.motion.disable();
+  }
+
+  /**
+   * Ajudas de quem está jogando: Tempo extra, toque antes da hora e brilho. No Passa!,
+   * valem na vez de cada um; a velocidade é a do grupo.
+   */
+  private applyTurn(p: Player | null) {
+    const t = tuningOf(p);
+    this.game!.setTurnExtraBeats(HELP[p?.help ?? 'nenhuma'].extraBeats);
+    this.game!.setIgnoreEarly(t.earlyOk);
+    this.glowMode = t.glow;
   }
 
   /** Peças em jogo e, no Ação, a próxima a liberar. */
@@ -211,6 +231,7 @@ export class Runner {
   private newPassGame(set: PieceSet) {
     this.game = new Game(this.passConfig(set));
     this.game.handoff();
+    this.asked.clear();
     this.visual = [];
   }
 
@@ -248,7 +269,7 @@ export class Runner {
     if (!g || !ses || !this.audio || this.snap.status !== 'passing') return;
     if (performance.now() < (this.snap.pass?.readyAt ?? 0)) return;
     this.audio.unlock();
-    g.setTurnExtraBeats(HELP[ses.player.help].extraBeats);
+    this.applyTurn(ses.player);
     g.resume(this.audio.now + 0.15);
     this.visual = [];
     this.set({
@@ -352,8 +373,11 @@ export class Runner {
         // contagem 4-3-2-1 na tela, no instante em que cada batida é ouvida
         if (e.count !== this.snap.count) this.set({ count: e.count });
       } else if (e.type === 'command') {
+        const n = (this.asked.get(e.action) ?? 0) + 1;
+        this.asked.set(e.action, n);
+        const glow = this.glowMode === 'sempre' || (this.glowMode === 'novas' && n <= NEW_ACTION_REQUESTS);
         this.set({
-          status: 'playing', command: e.action, commandId: this.snap.commandId + 1,
+          status: 'playing', command: e.action, commandId: this.snap.commandId + 1, glow,
           motionProgress: 0, motionAvailable: this.motion.available,
         });
         if (isMotion(e.action)) this.armMotion(e.action);

@@ -1,7 +1,18 @@
 import type { Profile } from '../engine/players';
+import { PRESETS, presetOf } from '../engine/tuning';
 import { Dialog } from './Dialog';
 import { Check } from './TempoExtra';
 import { Emoji } from './a11y';
+
+/** Predefinição do perfil, para o adulto ver de longe como cada um joga. */
+function PresetTag({ p }: { p: Profile }) {
+  const id = presetOf(p);
+  return (
+    <span className="profile-preset">
+      <Emoji>{id ? PRESETS[id].icon : '⚙️'}</Emoji> {id ? PRESETS[id].label : 'Personalizado'}
+    </span>
+  );
+}
 
 /** "Quem vai jogar?": escolhe o perfil dos modos solo, cria um novo ou edita (✎). */
 export function ProfilePicker({
@@ -37,6 +48,7 @@ export function ProfilePicker({
                 {p.avatar}
               </span>
               <span className="profile-name">{p.name}</span>
+              <PresetTag p={p} />
             </button>
             <button className="chip profile-edit" aria-label={`Editar ${p.name}`} onClick={() => onEdit(p)}>
               ✎

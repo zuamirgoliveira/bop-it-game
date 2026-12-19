@@ -109,6 +109,8 @@ export class Game {
   private passTarget = Infinity;
   /** Prazo extra do jogador da vez (ajuda/handicap), em batidas. */
   private turnExtra = 0;
+  /** Toque antes de ouvir o comando: ignorado (ajuda do perfil) em vez de erro. */
+  private ignoreEarly = false;
 
   constructor(
     private cfg: GameConfig = KIDS_CONFIG,
@@ -169,6 +171,11 @@ export class Game {
   /** Prazo extra (batidas) em todos os comandos do jogador da vez. */
   setTurnExtraBeats(beats: number) {
     this.turnExtra = beats;
+  }
+
+  /** Toque antes de ouvir o comando: com `true`, não conta (nem acerto, nem erro). */
+  setIgnoreEarly(on: boolean) {
+    this.ignoreEarly = on;
   }
 
   /** Agenda batidas/comandos até `horizon` e verifica estouro de tempo em `now`. */
@@ -263,6 +270,7 @@ export class Game {
     // peça ainda não liberada (modo Ação): toque ignorado, não é erro
     if (!this.pool.includes(action)) return [];
     if (!p || t < p.time) {
+      if (this.ignoreEarly) return [];
       this.status = 'over';
       return [{ type: 'fail', time: t, reason: 'early', expected: p?.action, got: action }];
     }

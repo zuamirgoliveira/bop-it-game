@@ -41,11 +41,11 @@ describe('perfis', () => {
     expect(newProfile([]).id).not.toBe(newProfile([]).id);
   });
 
-  it('editar um perfil mantém os recordes', () => {
+  it('editar um perfil mantém os recordes e grava os ajustes', () => {
     const kv = memory({ 'bopit.profiles': [{ ...ana, best: { vox: 12 } }] });
-    upsertProfiles([{ ...ana, avatar: '🐼' }, bia], kv);
+    upsertProfiles([{ ...ana, avatar: '🐼', tune: { startBpm: 70, earlyOk: true } }, bia], kv);
     const list = loadProfiles(kv);
-    expect(list[0]).toMatchObject({ avatar: '🐼', best: { vox: 12 } });
+    expect(list[0]).toMatchObject({ avatar: '🐼', best: { vox: 12 }, tune: { startBpm: 70, earlyOk: true } });
     expect(list[1]).toMatchObject({ name: 'Bia', best: {} });
   });
 

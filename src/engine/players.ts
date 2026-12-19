@@ -4,6 +4,8 @@
  * Tudo fica no localStorage, sempre dentro de try/catch.
  */
 
+import type { Tuning } from './tuning';
+
 /** Tempo extra (no código, "ajuda"; no documento, handicap): prazo a mais em todos os comandos da vez do jogador. */
 export type Help = 'nenhuma' | 'pouca' | 'muita';
 
@@ -15,6 +17,8 @@ export interface Player {
   /** Emoji. */
   avatar: string;
   help: Help;
+  /** "Como <nome> joga" (tuning.ts). Ausente = Normal; leia sempre com `tuningOf`. */
+  tune?: Partial<Tuning>;
 }
 
 /** Perfil salvo: um jogador com recordes próprios. */
@@ -130,10 +134,10 @@ export function newProfile(taken: Player[]): Profile {
 /** Salva jogadores como perfis: atualiza os que existem (mantendo os recordes) e cria os novos. */
 export function upsertProfiles(players: Player[], kv = ls()): Profile[] {
   const list = loadProfiles(kv);
-  for (const { id, name, avatar, color, help } of players) {
+  for (const { id, name, avatar, color, help, tune } of players) {
     const i = list.findIndex((x) => x.id === id);
-    if (i >= 0) list[i] = { ...list[i], name, avatar, color, help };
-    else list.push({ id, name, avatar, color, help, best: {} });
+    if (i >= 0) list[i] = { ...list[i], name, avatar, color, help, tune };
+    else list.push({ id, name, avatar, color, help, tune, best: {} });
   }
   saveProfiles(list, kv);
   return list;

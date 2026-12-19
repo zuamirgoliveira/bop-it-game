@@ -278,7 +278,7 @@ const CENARIOS = {
     await p.eval(`document.querySelector('.editor-name input').select()`);
     await p.send('Input.insertText', { text: 'Ana' });
     await p.tapSel('.avatar-grid button:nth-child(3)');
-    await p.tapSel('texto=Bastante');
+    await p.tapSel('.editor-how button:nth-of-type(1)'); // Começando
     await sleep(200);
     await p.shot(foto('perfis-novo'));
     await p.tapSel('texto=Pronto');
@@ -328,6 +328,100 @@ const CENARIOS = {
     await p.tapSel('.pass-more-chip');
     await sleep(300);
     await p.shot(foto('passa-perfis-incluido'));
+  },
+  // "Como Ana joga": predefinição, ajustes finos, Voltar e o efeito na partida
+  async ajustes(p, foto) {
+    const semRolar = (sel) => p.eval(`(() => { const c = document.querySelector('${sel}'); return c.scrollHeight <= c.clientHeight + 1; })()`);
+    const preset = (n) => `.editor-how button:nth-of-type(${n})`; // 1 Começando, 2 Normal, 3 Desafio, 4 ajustes finos
+    const maisRapido = '[aria-labelledby="tune-start"] [aria-label="Mais rápido"]';
+    await p.eval(`localStorage.setItem('bopit.profiles', JSON.stringify([
+      { id: 'ana', name: 'Ana', avatar: '🐼', color: '#e71d36', help: 'nenhuma', best: {} },
+      { id: 'leo', name: 'Léo', avatar: '🦊', color: '#3a86ff', help: 'nenhuma', best: {},
+        tune: { startBpm: 100, maxBpm: 160, accel: 'normal', earlyOk: false, glow: 'nunca' } }]));
+      localStorage.setItem('bopit.profile', 'ana')`);
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`);
+    await p.tapSel(SEL.perfil);
+    await p.waitFor(`!!document.querySelector('.profiles-card')`, 2000);
+    await sleep(200);
+    await p.shot(foto('ajustes-escolher'));
+    await p.tapSel('[aria-label="Editar Ana"]');
+    await p.waitFor(`!!document.querySelector('.profile-editor')`, 2000);
+    await p.tapSel(preset(1));
+    await sleep(200);
+    await p.shot(foto('ajustes-editor'));
+    if (!(await semRolar('.profile-editor'))) throw new Error('o editor de perfil precisa rolar');
+    await p.tapSel(preset(4));
+    await p.waitFor(`!!document.querySelector('.tune-card')`, 2000);
+    await sleep(200);
+    await p.shot(foto('ajustes-finos'));
+    if (!(await semRolar('.tune-card'))) throw new Error('os ajustes finos precisam rolar');
+    // o Voltar fecha só os ajustes finos, sem gravar
+    await p.tapSel(maisRapido);
+    if ((await p.eval(`document.querySelector('[aria-labelledby="tune-start"] output').textContent`)) !== '75')
+      throw new Error('o + da velocidade não mudou o valor');
+    await p.eval('history.back()');
+    await p.waitFor(`!document.querySelector('.tune-card') && !!document.querySelector('.profile-editor')`, 2000);
+    if (!(await p.eval(`document.querySelector('.preset.on').textContent.includes('Começando')`)))
+      throw new Error('o Voltar dos ajustes finos mudou o perfil');
+    // de novo, com Pronto: começa em 75 e o brilho só nas peças novas
+    await p.tapSel(preset(4));
+    await p.waitFor(`!!document.querySelector('.tune-card')`, 2000);
+    await p.tapSel(maisRapido);
+    await p.tapSel('texto=Só nas novas');
+    await p.tapSel('.tune-card .big');
+    await p.waitFor(`!document.querySelector('.tune-card')`, 2000);
+    await sleep(200);
+    if (!(await p.eval(`document.querySelector('.preset.on').textContent.includes('Personalizado')`)))
+      throw new Error('o ajuste fino não virou "Personalizado"');
+    await p.shot(foto('ajustes-personalizado'));
+    if (!(await semRolar('.profile-editor'))) throw new Error('com "Personalizado", o editor de perfil precisa rolar');
+    await p.tapSel('.profile-editor .editor-foot .big');
+    await p.waitFor(`!document.querySelector('.profile-editor')`, 2000);
+    const ana = await p.eval(`JSON.parse(localStorage.getItem('bopit.profiles')).find((x) => x.id === 'ana')`);
+    if (ana.help !== 'muita' || ana.tune?.startBpm !== 75 || ana.tune?.glow !== 'novas' || ana.tune?.earlyOk !== true)
+      throw new Error(`perfil gravado errado: ${JSON.stringify(ana)}`);
+    await sleep(200);
+    await p.shot(foto('ajustes-lista'));
+    await p.tapSel('[aria-label="Fechar"]');
+    await p.waitFor(`!document.querySelector('.profiles-card')`, 2000);
+    // na partida: a peça pedida brilha nos primeiros pedidos, e tocar antes da hora não conta
+    await p.tapSel(SEL.classico);
+    await proximoComando(p);
+    if (!(await p.eval(`!!document.querySelector('.piece.active')`))) throw new Error('a peça pedida não brilhou');
+    await jogar(p);
+    await p.tapSel(PECA.bop); // antes do próximo comando
+    await proximoComando(p); // falha se a partida acabou
+    await p.shot(foto('ajustes-partida'));
+    await p.tapSel(SEL.pausar);
+    await p.tapSel(SEL.sair);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`, 3000);
+    // Desafio (Léo): a peça pedida não brilha
+    await p.eval(`localStorage.setItem('bopit.profile', 'leo')`);
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`);
+    await p.tapSel(SEL.classico);
+    await proximoComando(p);
+    await sleep(150);
+    if (await p.eval(`!!document.querySelector('.piece.active')`)) throw new Error('no Desafio, a peça pedida brilhou');
+    await p.shot(foto('ajustes-desafio'));
+    await p.tapSel(SEL.pausar);
+    await p.tapSel(SEL.sair);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`, 3000);
+    // em pé: o editor e os ajustes finos numa coluna
+    await p.tela(EM_PE);
+    await sleep(300);
+    await p.tapSel(SEL.perfil);
+    await p.waitFor(`!!document.querySelector('.profiles-card')`, 2000);
+    await p.tapSel('[aria-label="Editar Léo"]');
+    await p.waitFor(`!!document.querySelector('.profile-editor')`, 2000);
+    await sleep(200);
+    await p.shot(foto('ajustes-editor-em-pe'));
+    if (!(await semRolar('.profile-editor'))) throw new Error('em pé, o editor de perfil precisa rolar');
+    await p.tapSel(preset(4));
+    await p.waitFor(`!!document.querySelector('.tune-card')`, 2000);
+    await sleep(200);
+    await p.shot(foto('ajustes-finos-em-pe'));
   },
   // leitor de tela e teclado: papel, nome e gesto das peças, região viva do comando,
   // Enter faz o gesto inteiro, foco preso nos diálogos
@@ -390,6 +484,7 @@ const ROTEIRO = [
   ['aprender', DEITADO, ''],
   ['classico', DEITADO, ''], ['erro', DEITADO, ''], ['pausa', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passa', EM_PE, '-em-pe'], ['passaJogo', DEITADO, ''],
   ['passaPodio', DEITADO, ''], ['teclado', DEITADO, ''], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
+  ['ajustes', DEITADO, ''],
 ];
 
 // Cenários lentos: só rodam quando pedidos pelo nome (ex.: node scripts/capturas.mjs acaoLonga).
@@ -464,8 +559,9 @@ async function abrirPagina() {
       });
       await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
       // sensores simulados: tablet parado, levemente inclinado (os cartões de movimento aparecem)
+      // (numa segunda chamada, para trocar a orientação, os sensores já estão simulados)
       for (const type of ['accelerometer', 'linear-acceleration', 'gyroscope', 'gravity'])
-        await send('Emulation.setSensorOverrideEnabled', { enabled: true, type });
+        await send('Emulation.setSensorOverrideEnabled', { enabled: true, type }).catch(() => {});
       const g = { xyz: { x: 0.3, y: 9.6, z: 1.2 } };
       await send('Emulation.setSensorOverrideReadings', { type: 'accelerometer', reading: g });
       await send('Emulation.setSensorOverrideReadings', { type: 'gravity', reading: g });

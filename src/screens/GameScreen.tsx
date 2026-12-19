@@ -188,7 +188,9 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
                 <LockedSocket next={a === s.nextPiece} left={left} />
               </div>
             );
-          const p = { onAct: () => input(a), active: s.command === a };
+          // `active` é o brilho da peça pedida, que o perfil pode limitar ou desligar
+          const p = { onAct: () => input(a), active: s.command === a && s.glow };
+          const progress = s.command === a ? s.motionProgress : 0;
           const piece = (() => {
           switch (a) {
             case 'twist':
@@ -216,10 +218,10 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
             case 'answer':
             case 'saw':
               return (
-                <MotionCard key={a} action={a} {...p} progress={s.motionProgress} sensor={s.motionAvailable} />
+                <MotionCard key={a} action={a} {...p} progress={progress} sensor={s.motionAvailable} />
               );
             case 'shout':
-              return <MotionCard key={a} action={a} {...p} progress={s.motionProgress} sensor={s.micAvailable} />;
+              return <MotionCard key={a} action={a} {...p} progress={progress} sensor={s.micAvailable} />;
           }
           })();
           return (

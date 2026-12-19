@@ -45,6 +45,7 @@ src/
     voices.ts              # gravações de voz: processamento + IndexedDB
     storage.ts             # recordes e configurações no localStorage
     players.ts             # perfis (nome, cor, bicho, Tempo extra, recordes) e escalação do Passa!
+    tuning.ts              # "Como <nome> joga": ajustes do perfil e predefinições Começando/Normal/Desafio
     session.ts             # PassSession: vez, eliminação, melhor de 5 (2 jogadores)
     *.test.ts              # testes do motor
   components/
@@ -55,7 +56,8 @@ src/
     Dialog.tsx             # diálogo acessível: role, foco no botão principal, Tab preso
     HoldButton.tsx         # botão "segure 2 s": protege o que é de adulto ou técnico
     ProfilePicker.tsx      # "Quem vai jogar?": escolher, criar e editar perfil
-    ProfileEditor.tsx      # editor de perfil: nome, bicho, cor, Tempo extra; apagar segurando
+    ProfileEditor.tsx      # editor de perfil: nome, bicho, cor, como joga (predefinição); apagar segurando
+    TuneDialog.tsx         # ajustes finos: velocidade, aceleração, Tempo extra, toque antes da hora, brilho
     TempoExtra.tsx         # escolha do Tempo extra (🐢 Bastante · 🐇 Um pouco · Nenhum) e selo ✓
     a11y.tsx               # semântica das peças (pieceA11y, GESTURE) e Emoji decorativo
   screens/
@@ -101,7 +103,7 @@ Máquina de estados `countin → playing → over`, sem dependência de navegado
 
 - `advance(now, horizon)`: agenda as batidas até `horizon`. Na batida certa, emite o próximo comando e o prazo `deadline = tempo + (windowBeats + extraBeats[ação]) × segundos por batida`. Se `now > deadline`, a partida acaba por **timeout**.
 - `input(action, t)`:
-  - antes do comando ser ouvido → **early** (erro);
+  - antes do comando ser ouvido → **early** (erro); com `setIgnoreEarly(true)` (ajuda do perfil), o toque é ignorado;
   - ação diferente da pedida → **wrong** (erro);
   - certa → acerto, `score++`; a cada `hitsPerStep` acertos, o BPM sobe.
 - Toques durante a contagem inicial são ignorados.
@@ -127,6 +129,7 @@ Singleton exportado como `runner`. Responsabilidades:
 - **Pausa** (`pause` / `continuePlay`): status `paused`, por cima da partida ou da passagem do Passa!. Reaproveita `handoff`/`resume`: a música para na hora, o comando em aberto é descartado e a volta tem contagem de 4 no mesmo BPM. Pausa sozinha quando o app vai para segundo plano (`visibilitychange`) ou sai da tela cheia.
 - **Tela cheia e orientação** (`immersive`, `lockOrientation`): a partida trava a tela na orientação em que o tablet estava; no fim ou ao sair, ela volta a girar.
 - **Treino** (`practice` / `stopPractice` / `endPractice`): usa os mesmos detectores na tela Aprender, sem `Game`.
+- **Ajustes de quem joga** ([tuning.ts](src/engine/tuning.ts)): nos modos solo, `start` monta o `Game` com `applyTuning(config do modo, tuningOf(perfil ativo))` (velocidade no começo e máxima; aceleração "devagar" dobra `hitsPerStep`, "não acelera" põe o teto no começo; a janela do Clássico só encolhe com aceleração normal). `applyTurn` aplica as ajudas de quem está com o tablet: Tempo extra, toque antes da hora e brilho (`snap.glow`: a peça pedida acende sempre, só nos `NEW_ACTION_REQUESTS` primeiros pedidos dela, ou nunca). No Passa!, a velocidade é a do grupo; as ajudas mudam a cada vez.
 
 ### Áudio ([audio.ts](src/engine/audio.ts))
 
@@ -162,7 +165,7 @@ A gravação na tela [RecordScreen](src/screens/RecordScreen.tsx) captura **PCM 
 
 `localStorage`, com todo acesso em `try/catch`:
 - `bopit.settings` (`muted`, `latencyMs`);
-- `bopit.profiles` (perfis, cada um com `best` por modo solo) e `bopit.profile` (id do perfil ativo; vazio = sem perfil), em [players.ts](src/engine/players.ts);
+- `bopit.profiles` (perfis, cada um com `best` por modo solo e `tune`, os ajustes; sem `tune` = Normal) e `bopit.profile` (id do perfil ativo; vazio = sem perfil), em [players.ts](src/engine/players.ts);
 - `bopit.best`: recordes de quem joga **sem perfil** (`vox`, `beat`, `acao`) e o recorde do grupo no Passa! (`passa`). `getBest`/`setBest` escolhem sozinhos entre o perfil ativo e esse registro;
 - `bopit.passRoster` (ids da última escalação do Passa!) e `bopit.passSet` (peças do Passa!);
 - `bopit.players`: jogadores do Passa! de antes dos perfis. Viram perfis na primeira leitura de `loadProfiles` e ficam intactos (voltar para uma versão antiga não perde nada).
@@ -219,7 +222,7 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
 
 1. **[actions.ts](src/engine/actions.ts):** acrescentar o id ao tipo `Action` e a entrada em `ACTIONS`, com `word`, `icon`, `key` de teste no teclado e `hint` se for de sensor. Depois colocar o id num nível de `EXTRA_TIERS`. A grade da tela tem 15 posições; se passar disso, ajuste o layout `.board.all`.
 2. **[audio.ts](src/engine/audio.ts):** criar um `case` em `actionSfx` com o som da peça.
-3. **Componente da peça** em `components/`, com as props `{ onAct, active }`:
+3. **Componente da peça** em `components/`, com as props `{ onAct, active }` (`active` é só o brilho da peça pedida, que o perfil pode desligar: não ligue lógica do gesto a ele):
    - use Pointer Events com `setPointerCapture` (o multitoque funciona sozinho);
    - dispare `onAct()` **uma vez** por gesto completo;
    - dê retorno visual a cada etapa do gesto;

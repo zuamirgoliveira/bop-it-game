@@ -1,0 +1,136 @@
+/**
+ * "Como <nome> joga": ajustes de cada perfil (velocidade, aceleração, toque antes da hora,
+ * brilho na peça pedida) e as predefinições Começando, Normal e Desafio. O Tempo extra
+ * (`Player.help`) faz parte da predefinição. Os valores são um ponto de partida, a validar
+ * com quem joga (proposta de interface, seção 7.4).
+ */
+import { KIDS_CONFIG, type GameConfig } from './game';
+import { HELP, type Help, type Player } from './players';
+
+/** Aceleração: não acelera, devagar (metade do ritmo do modo) ou normal. */
+export type Accel = 'nao' | 'devagar' | 'normal';
+/** Brilho na peça pedida: sempre, só nos primeiros pedidos de cada peça na partida, ou nunca. */
+export type Glow = 'sempre' | 'novas' | 'nunca';
+
+export interface Tuning {
+  /** Velocidade no começo da partida (BPM). */
+  startBpm: number;
+  /** Velocidade máxima (BPM). Sem aceleração, não conta. */
+  maxBpm: number;
+  accel: Accel;
+  /** Toque antes de ouvir o comando: não conta (true) ou é erro (false). */
+  earlyOk: boolean;
+  glow: Glow;
+}
+
+export const START_BPM_RANGE: [number, number] = [60, 120];
+export const MAX_BPM_RANGE: [number, number] = [100, 160];
+export const BPM_STEP = 5;
+const ACCELS: Accel[] = ['nao', 'devagar', 'normal'];
+const GLOWS: Glow[] = ['sempre', 'novas', 'nunca'];
+
+/** O jogo como sempre foi. */
+export const NORMAL_TUNING: Tuning = { startBpm: 85, maxBpm: 140, accel: 'normal', earlyOk: false, glow: 'sempre' };
+
+export type PresetId = 'comecando' | 'normal' | 'desafio';
+export const PRESET_ORDER: PresetId[] = ['comecando', 'normal', 'desafio'];
+
+/**
+ * Predefinições. Ícones sem 🐢🐇 (são do Tempo extra) e sem ⚡ (é do modo Ação).
+ * Vidas e escolha de peças entram nelas nos itens 2.3 e 2.4.
+ */
+export const PRESETS: Record<PresetId, { label: string; icon: string; desc: string; help: Help; tune: Tuning }> = {
+  comecando: {
+    label: 'Começando',
+    icon: '🌱',
+    desc: 'Mais devagar e com mais tempo. Tocar antes da hora não conta.',
+    help: 'muita',
+    tune: { startBpm: 70, maxBpm: 110, accel: 'devagar', earlyOk: true, glow: 'sempre' },
+  },
+  normal: { label: 'Normal', icon: '🙂', desc: 'O jogo de sempre.', help: 'nenhuma', tune: NORMAL_TUNING },
+  desafio: {
+    label: 'Desafio',
+    icon: '🔥',
+    desc: 'Começa rápido, vai mais longe e a peça pedida não brilha.',
+    help: 'nenhuma',
+    tune: { startBpm: 100, maxBpm: 160, accel: 'normal', earlyOk: false, glow: 'nunca' },
+  },
+};
+
+const num = (v: unknown, [lo, hi]: [number, number], def: number) =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def;
+const oneOf = <T extends string>(v: unknown, opts: T[], def: T): T => (opts.includes(v as T) ? (v as T) : def);
+
+/** Ajustes completos de um jogador: o que faltar (ou vier estragado do armazenamento) vem do Normal. */
+export function tuningOf(p?: Pick<Player, 'tune'> | null): Tuning {
+  const s: Partial<Tuning> = p?.tune && typeof p.tune === 'object' ? p.tune : {};
+  const n = NORMAL_TUNING;
+  return {
+    startBpm: num(s.startBpm, START_BPM_RANGE, n.startBpm),
+    maxBpm: num(s.maxBpm, MAX_BPM_RANGE, n.maxBpm),
+    accel: oneOf(s.accel, ACCELS, n.accel),
+    earlyOk: typeof s.earlyOk === 'boolean' ? s.earlyOk : n.earlyOk,
+    glow: oneOf(s.glow, GLOWS, n.glow),
+  };
+}
+
+/** A predefinição igual aos ajustes e ao Tempo extra do jogador, ou null (personalizado). */
+export function presetOf(p: Pick<Player, 'help' | 'tune'>): PresetId | null {
+  const t = tuningOf(p);
+  const same = (id: PresetId) => {
+    const pr = PRESETS[id];
+    return pr.help === p.help && (Object.keys(pr.tune) as (keyof Tuning)[]).every((k) => pr.tune[k] === t[k]);
+  };
+  return PRESET_ORDER.find(same) ?? null;
+}
+
+/** Tempo extra e ajustes de uma predefinição, para gravar no perfil. */
+export const presetValues = (id: PresetId): { help: Help; tune: Tuning } => ({
+  help: PRESETS[id].help,
+  tune: { ...PRESETS[id].tune },
+});
+
+/**
+ * Configuração do jogo com os ajustes da pessoa (modos solo). "Devagar" dobra os acertos
+ * entre uma aceleração e outra; "não acelera" põe o teto na velocidade do começo. A janela
+ * que encolhe depois do teto (Clássico) só vale com a aceleração normal.
+ */
+export function applyTuning(cfg: GameConfig, t: Tuning): GameConfig {
+  const { minWindowBeats, windowStep, ...rest } = cfg;
+  return {
+    ...rest,
+    startBpm: t.startBpm,
+    maxBpm: t.accel === 'nao' ? t.startBpm : Math.max(t.startBpm, t.maxBpm),
+    hitsPerStep: t.accel === 'devagar' ? cfg.hitsPerStep * 2 : cfg.hitsPerStep,
+    ...(t.accel === 'normal' && minWindowBeats !== undefined ? { minWindowBeats, windowStep } : {}),
+  };
+}
+
+/** Segundos para responder a um comando de toque nesta velocidade (para mostrar ao adulto). */
+export const responseSeconds = (bpm: number, help: Help) =>
+  ((KIDS_CONFIG.windowBeats + HELP[help].extraBeats) * 60) / bpm;
+
+const ACCEL_TEXT: Record<Accel, string> = { nao: 'não acelera', devagar: 'acelera devagar', normal: 'acelera normal' };
+const GLOW_TEXT: Record<Glow, string> = { sempre: 'brilho sempre', novas: 'brilho só nas novas', nunca: 'sem brilho' };
+
+/**
+ * Resumo do "Personalizado": a predefinição mais parecida e o que muda nela, por exemplo
+ * "Começando, mas começa em 75 · brilho só nas novas".
+ */
+export function tuningSummary(p: Pick<Player, 'help' | 'tune'>): string {
+  const t = tuningOf(p);
+  const extra = HELP[p.help].extraBeats;
+  const diffs = (id: PresetId) => {
+    const { tune: b, help } = PRESETS[id];
+    return [
+      t.startBpm !== b.startBpm && `começa em ${t.startBpm}`,
+      t.accel !== b.accel && ACCEL_TEXT[t.accel],
+      t.accel !== 'nao' && t.maxBpm !== b.maxBpm && `máximo ${t.maxBpm}`,
+      p.help !== help && (extra ? `+${extra} ${extra === 1 ? 'batida' : 'batidas'}` : 'sem tempo extra'),
+      t.earlyOk !== b.earlyOk && (t.earlyOk ? 'tocar antes não conta' : 'tocar antes é erro'),
+      t.glow !== b.glow && GLOW_TEXT[t.glow],
+    ].filter((x): x is string => !!x);
+  };
+  const near = PRESET_ORDER.map((id) => ({ id, d: diffs(id) })).reduce((a, b) => (b.d.length < a.d.length ? b : a));
+  return near.d.length ? `${PRESETS[near.id].label}, mas ${near.d.join(' · ')}` : PRESETS[near.id].label;
+}

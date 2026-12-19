@@ -7,6 +7,8 @@ import { GestureDesc, pieceA11y } from './a11y';
  * Cartão de ação por movimento: ícone e barra de progresso do gesto. A instrução
  * (`ACTIONS[a].hint`) aparece embaixo do comando, na partida, onde cabe em letra grande.
  * Sem sensor (ex.: computador), o cartão vira um botão de toque e diz "Toque!".
+ * `active` só acende a peça e anima o ícone; a barra mostra `progress` sempre (quem chama
+ * passa 0 quando o cartão não é o pedido).
  */
 export function MotionCard({
   action,
@@ -30,7 +32,7 @@ export function MotionCard({
         <span className={`motion-icon ${active ? 'demo' : ''}`}>{def.icon}</span>
         {!sensor && <span className="motion-hint">Toque!</span>}
         <span className="motion-bar">
-          <span style={{ width: `${active ? progress * 100 : 0}%` }} />
+          <span style={{ width: `${progress * 100}%` }} />
         </span>
       </button>
       <span className="label" aria-hidden="true">
