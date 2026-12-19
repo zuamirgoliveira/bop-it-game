@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Game, KIDS_CONFIG, GameEvent } from './game';
 import {
-  ALL_ACTIONS, Action, CommandBag, EXTRA_TIERS, UNLOCK_EVERY, actionModePool, createUnlockOrder, touchIgnored,
+  ALL_ACTIONS, Action, CLASSIC_POOL, CommandBag, EXTRA_TIERS, UNLOCK_EVERY, actionModePool, createUnlockOrder, shuffleBoard,
+  touchIgnored,
 } from './actions';
-import { ACTION_CONFIG, BOOST_COMMANDS, CLASSIC_CONFIG, NEW_ACTION_EXTRA_BEATS } from './game';
+import { ACTION_CONFIG, BOOST_COMMANDS, CLASSIC_CONFIG, NEW_ACTION_EXTRA_BEATS, SHUFFLE_EXTRA_BEATS } from './game';
 
 /** Avança o jogo em passos de 25 ms, como o runner real. */
 function run(g: Game, from: number, to: number) {
@@ -147,6 +148,22 @@ describe('modo Ação', () => {
       g.input(c.action, t);
     }
     expect(c.action).toBe('bop');
+    expect(c.deadline - c.time).toBeCloseTo(3 * g.spb);
+  });
+
+  it('as peças trocaram de lugar: só o comando seguinte ganha o prazo extra', () => {
+    type Cmd = Extract<GameEvent, { type: 'command' }>;
+    const g = new Game(KIDS_CONFIG, () => 0);
+    g.start(0);
+    let c = run(g, 0, 4).find((e) => e.type === 'command') as Cmd;
+    let t = c.time + 0.2;
+    g.input(c.action, t);
+    g.extendNext(SHUFFLE_EXTRA_BEATS);
+    c = run(g, t, t + 4).find((e) => e.type === 'command') as Cmd;
+    expect(c.deadline - c.time).toBeCloseTo((3 + SHUFFLE_EXTRA_BEATS) * g.spb);
+    t = c.time + 0.2;
+    g.input(c.action, t);
+    c = run(g, t, t + 4).find((e) => e.type === 'command') as Cmd;
     expect(c.deadline - c.time).toBeCloseTo(3 * g.spb);
   });
 
@@ -421,5 +438,30 @@ describe('touchIgnored', () => {
     expect(touchIgnored('bop', both)).toBe(false);
     expect(touchIgnored('scrub', both)).toBe(false);
     expect(touchIgnored(null, both)).toBe(false);
+  });
+});
+
+describe('peças trocando de lugar (Desafio)', () => {
+  it('todas as peças saem do lugar, e o Bate! fixo fica', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const out = shuffleBoard(ALL_ACTIONS, ['bop'], seeded(seed));
+      expect([...out].sort()).toEqual([...ALL_ACTIONS].sort());
+      expect(out.indexOf('bop')).toBe(ALL_ACTIONS.indexOf('bop'));
+      out.forEach((a, i) => {
+        if (a !== 'bop') expect(a).not.toBe(ALL_ACTIONS[i]);
+      });
+    }
+  });
+
+  it('no Clássico, as 3 trocam entre si; com uma peça só, nada muda', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const out = shuffleBoard(CLASSIC_POOL, [], seeded(seed));
+      expect(out.every((a, i) => a !== CLASSIC_POOL[i])).toBe(true);
+    }
+    expect(shuffleBoard(['bop', 'twist'], ['bop'])).toEqual(['bop', 'twist']);
+  });
+
+  it('com um sorteio que sempre devolve a mesma ordem, as peças andam uma casa', () => {
+    expect(shuffleBoard(CLASSIC_POOL, [], () => 0.999)).toEqual(['twist', 'pull', 'bop']);
   });
 });

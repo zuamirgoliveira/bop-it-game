@@ -90,6 +90,30 @@ export function actionModePool(score: number, order: Action[] = EXTRAS): Action[
   return [...CLASSIC_POOL, ...order.slice(0, n)];
 }
 
+/** Predefinição Desafio: a cada quantos pontos as peças trocam de lugar no tabuleiro. */
+export const SHUFFLE_EVERY = 20;
+
+/**
+ * Peças trocando de lugar (Desafio): uma ordem nova do tabuleiro em que nenhuma peça fica onde
+ * estava, para a troca ser vista. As de `fixed` não saem do lugar (no Ação, o Bate! no centro).
+ * As células vazias e os encaixes com cadeado também trocam: são lugares do tabuleiro.
+ */
+export function shuffleBoard(board: readonly Action[], fixed: readonly Action[] = [], rng: () => number = Math.random): Action[] {
+  const places = board.flatMap((a, i) => (fixed.includes(a) ? [] : [i]));
+  const moving = places.map((i) => board[i]);
+  const out = [...board];
+  if (moving.length < 2) return out;
+  let order: Action[] | null = null;
+  for (let tries = 0; tries < 20 && !order; tries++) {
+    const o = shuffle(moving, rng);
+    if (o.every((a, k) => a !== moving[k])) order = o;
+  }
+  // sem sorte nas tentativas: andar uma casa também tira todas do lugar
+  const final = order ?? [...moving.slice(1), moving[0]];
+  places.forEach((i, k) => (out[i] = final[k]));
+  return out;
+}
+
 /**
  * "Saco embaralhado": todas as ações em jogo saem uma vez (em ordem aleatória)
  * antes de qualquer uma repetir, e nunca a mesma duas vezes seguidas.

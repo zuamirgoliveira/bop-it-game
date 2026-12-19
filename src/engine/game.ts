@@ -6,6 +6,8 @@ export const BOOST_CHANCE = 0.3;
 /** Ação recém-liberada: os primeiros N pedidos dela ganham prazo extra (aprender sem pressa). */
 export const NEW_ACTION_REQUESTS = 3;
 export const NEW_ACTION_EXTRA_BEATS = 2;
+/** Predefinição Desafio: prazo extra do 1º comando depois que as peças trocam de lugar (dá para achar a peça no lugar novo). */
+export const SHUFFLE_EXTRA_BEATS = 1;
 
 /**
  * Máquina de estados rítmica, sem dependência de navegador.
@@ -119,6 +121,8 @@ export class Game {
   private ignoreEarly = false;
   /** Peças que o jogador da vez ainda não acertou nenhuma vez: ganham o prazo de peça nova. */
   private learning = new Set<Action>();
+  /** Prazo extra (batidas) só do próximo comando. */
+  private nextExtra = 0;
 
   constructor(
     private cfg: GameConfig = KIDS_CONFIG,
@@ -187,6 +191,11 @@ export class Game {
     this.learning = new Set(actions);
   }
 
+  /** O próximo comando, só ele, ganha `beats` de prazo a mais (as peças acabaram de trocar de lugar). */
+  extendNext(beats: number) {
+    this.nextExtra = beats;
+  }
+
   /**
    * Dificuldade elástica: depois de um erro que não encerra a partida (vidas, sem fim),
    * a velocidade volta um degrau, sem ficar abaixo da do começo. Diz se baixou.
@@ -246,6 +255,8 @@ export class Game {
         const left = this.newcomer.get(action) ?? 0;
         if (left > 0) this.newcomer.set(action, left - 1);
         if (left > 0 || this.learning.has(action)) beats += NEW_ACTION_EXTRA_BEATS;
+        beats += this.nextExtra;
+        this.nextExtra = 0;
         this.pending = { action, time, deadline: time + beats * this.spb };
         this.status = 'playing';
         out.push({ type: 'command', time, action, deadline: this.pending.deadline });

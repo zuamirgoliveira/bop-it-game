@@ -200,3 +200,28 @@ describe('barra de prazo', () => {
     expect(applyPreset(comBarra, 'comecando').tune.timeBar).toBe(false);
   });
 });
+
+describe('peças trocando de lugar', () => {
+  it('só no Desafio; quem não tem perfil joga com as peças paradas', () => {
+    expect(PRESETS.comecando.tune.shuffle).toBe(false);
+    expect(PRESETS.normal.tune.shuffle).toBe(false);
+    expect(PRESETS.desafio.tune.shuffle).toBe(true);
+    expect(tuningOf(null).shuffle).toBe(false);
+    expect(applyPreset({}, 'desafio').tune.shuffle).toBe(true);
+    expect(applyPreset(presetValues('desafio'), 'normal').tune.shuffle).toBe(false);
+  });
+
+  it('perfil gravado no Desafio antes do ajuste existir continua no Desafio', () => {
+    const { shuffle: _, ...antigo } = PRESETS.desafio.tune;
+    const p = { help: PRESETS.desafio.help, tune: antigo };
+    expect(tuningOf(p).shuffle).toBe(true);
+    expect(presetOf(p)).toBe('desafio');
+    // quem gravou "não trocar" depois continua sem a troca (e é personalizado)
+    const sem = { help: 'nenhuma' as const, tune: { ...PRESETS.desafio.tune, shuffle: false } };
+    expect(tuningOf(sem).shuffle).toBe(false);
+    expect(tuningSummary(sem)).toBe('Desafio, mas peças não trocam de lugar');
+    // um perfil antigo de outra predefinição não ganha a troca
+    const { shuffle: __, ...normal } = PRESETS.normal.tune;
+    expect(tuningOf({ tune: normal }).shuffle).toBe(false);
+  });
+});

@@ -1,10 +1,10 @@
 /**
  * "Como <nome> joga": ajustes de cada perfil (velocidade, aceleração, toque antes da hora,
- * brilho na peça pedida) e as predefinições Começando, Normal e Desafio. O Tempo extra
+ * brilho na peça pedida, peças trocando de lugar) e as predefinições Começando, Normal e Desafio. O Tempo extra
  * (`Player.help`) faz parte da predefinição. Os valores são um ponto de partida, a validar
  * com quem joga (proposta de interface, seção 7.4).
  */
-import { EXTRAS, type Action } from './actions';
+import { EXTRAS, SHUFFLE_EVERY, type Action } from './actions';
 import { KIDS_CONFIG, type GameConfig } from './game';
 import { HELP, type Help, type Player } from './players';
 
@@ -30,6 +30,8 @@ export interface Tuning {
   errors: Errors;
   /** Barra embaixo do comando que esvazia até o prazo. Desligada no Começando: ver o relógio aflige algumas crianças. */
   timeBar: boolean;
+  /** Modos solo: as peças trocam de lugar no tabuleiro a cada `SHUFFLE_EVERY` pontos (Desafio). */
+  shuffle: boolean;
   /** Gestos: toda peça funciona com um toque, como o Bate! (motor fino, idosos). */
   oneTap: boolean;
   /** Sem mexer o tablet: Bebe!, Nina!, Atende!, Serra! e Grita! viram cartões de tocar. */
@@ -41,7 +43,7 @@ export interface Tuning {
 }
 
 /** Campos de dificuldade: as predefinições definem estes. Os de adaptação (peças, gestos, sensores, ordem) não mudam com elas. */
-type PresetTune = Pick<Tuning, 'startBpm' | 'maxBpm' | 'accel' | 'earlyOk' | 'glow' | 'errors' | 'timeBar'>;
+type PresetTune = Pick<Tuning, 'startBpm' | 'maxBpm' | 'accel' | 'earlyOk' | 'glow' | 'errors' | 'timeBar' | 'shuffle'>;
 
 export const START_BPM_RANGE: [number, number] = [60, 120];
 export const MAX_BPM_RANGE: [number, number] = [100, 160];
@@ -58,6 +60,7 @@ const NORMAL_PRESET: PresetTune = {
   glow: 'sempre',
   errors: 'acaba',
   timeBar: true,
+  shuffle: false,
 };
 
 /** O jogo como sempre foi. */
@@ -76,15 +79,15 @@ export const PRESETS: Record<PresetId, { label: string; icon: string; desc: stri
     icon: 'broto',
     desc: 'Mais devagar, com mais tempo e 3 vidas. Tocar antes da hora não conta.',
     help: 'muita',
-    tune: { startBpm: 70, maxBpm: 110, accel: 'devagar', earlyOk: true, glow: 'sempre', errors: 'vidas', timeBar: false },
+    tune: { startBpm: 70, maxBpm: 110, accel: 'devagar', earlyOk: true, glow: 'sempre', errors: 'vidas', timeBar: false, shuffle: false },
   },
   normal: { label: 'Normal', icon: 'sorriso', desc: 'O jogo de sempre.', help: 'nenhuma', tune: NORMAL_PRESET },
   desafio: {
     label: 'Desafio',
     icon: 'chama',
-    desc: 'Começa rápido, vai mais longe e a peça pedida não brilha.',
+    desc: `Começa rápido, vai mais longe, a peça pedida não brilha e as peças trocam de lugar a cada ${SHUFFLE_EVERY} pontos.`,
     help: 'nenhuma',
-    tune: { startBpm: 100, maxBpm: 160, accel: 'normal', earlyOk: false, glow: 'nunca', errors: 'acaba', timeBar: true },
+    tune: { startBpm: 100, maxBpm: 160, accel: 'normal', earlyOk: false, glow: 'nunca', errors: 'acaba', timeBar: true, shuffle: true },
   },
 };
 
@@ -96,7 +99,7 @@ const oneOf = <T extends string>(v: unknown, opts: T[], def: T): T => (opts.incl
 export function tuningOf(p?: Pick<Player, 'tune'> | null): Tuning {
   const s: Partial<Tuning> = p?.tune && typeof p.tune === 'object' ? p.tune : {};
   const n = NORMAL_TUNING;
-  return {
+  const t = {
     startBpm: num(s.startBpm, START_BPM_RANGE, n.startBpm),
     maxBpm: num(s.maxBpm, MAX_BPM_RANGE, n.maxBpm),
     accel: oneOf(s.accel, ACCELS, n.accel),
@@ -109,6 +112,10 @@ export function tuningOf(p?: Pick<Player, 'tune'> | null): Tuning {
     off: Array.isArray(s.off) ? EXTRAS.filter((a) => s.off!.includes(a)) : n.off,
     fixedOrder: typeof s.fixedOrder === 'boolean' ? s.fixedOrder : n.fixedOrder,
   };
+  // perfil gravado antes deste ajuste existir: quem estava no Desafio continua nele
+  const d = PRESETS.desafio.tune;
+  const wasDesafio = (Object.keys(d) as (keyof PresetTune)[]).every((k) => k === 'shuffle' || t[k] === d[k]);
+  return { ...t, shuffle: typeof s.shuffle === 'boolean' ? s.shuffle : wasDesafio };
 }
 
 /** A predefinição igual aos ajustes e ao Tempo extra do jogador, ou null (personalizado). */
@@ -174,6 +181,7 @@ export function tuningSummary(p: Pick<Player, 'help' | 'tune'>): string {
       t.glow !== b.glow && GLOW_TEXT[t.glow],
       t.errors !== b.errors && ERRORS_TEXT[t.errors],
       t.timeBar !== b.timeBar && (t.timeBar ? 'com barra de tempo' : 'sem barra de tempo'),
+      t.shuffle !== b.shuffle && (t.shuffle ? 'peças trocam de lugar' : 'peças não trocam de lugar'),
     ].filter((x): x is string => !!x);
   };
   const near = PRESET_ORDER.map((id) => ({ id, d: diffs(id) })).reduce((a, b) => (b.d.length < a.d.length ? b : a));

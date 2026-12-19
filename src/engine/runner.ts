@@ -1,5 +1,6 @@
 import {
-  ALL_ACTIONS, Action, CLASSIC_POOL, VOICE_KEYS, actionModePool, createUnlockOrder, isMotion, touchIgnored,
+  ALL_ACTIONS, Action, CLASSIC_POOL, SHUFFLE_EVERY, VOICE_KEYS, actionModePool, createUnlockOrder, isMotion, shuffleBoard,
+  touchIgnored,
 } from './actions';
 import { HELP, Player, Profile, activeProfile, addLearned, loadLearned } from './players';
 import { DRILL_BPM, DRILL_HITS, groupById } from './lessons';
@@ -11,6 +12,7 @@ import { helpsOf, recordFail, recordGame, recordHit } from './stats';
 import { AudioEngine, soundMix } from './audio';
 import {
   ACTION_CONFIG, BEATS_PER_BAR, CLASSIC_CONFIG, FailReason, Game, GameConfig, GameEvent, KIDS_CONFIG, NEW_ACTION_REQUESTS,
+  SHUFFLE_EXTRA_BEATS,
 } from './game';
 import { Errors, Glow, LIVES, applyTuning, tuningOf, unlockOrderFor } from './tuning';
 import { getBest, setBest, getSettings } from './storage';
@@ -109,6 +111,12 @@ export interface Snapshot {
   oneTap: boolean;
   /** Ação: peças extras desligadas no perfil (não aparecem). */
   off: Action[];
+  /**
+   * Ordem das peças no tabuleiro depois que elas trocaram de lugar (predefinição Desafio, a
+   * cada `SHUFFLE_EVERY` pontos); null = a ordem de sempre. `layoutId` muda a cada troca.
+   */
+  layout: Action[] | null;
+  layoutId: number;
   lastHit: Action | null;
   hitId: number;
   fail: { reason: FailReason; expected?: Action; got?: Action } | null;
@@ -142,13 +150,15 @@ export class Runner {
   snap: Snapshot = {
     status: 'idle', mode: 'vox', pieceSet: 'vox', pass: null, score: 0, bpm: KIDS_CONFIG.startBpm,
     count: 0, beat: -1, timeBar: true, demo: false, level: 1, speedupId: 0, command: null, pool: CLASSIC_POOL, nextPiece: null, unlocked: null, unlockId: 0,
-    commandId: 0, glow: true, lives: null, endless: false, oneTap: false, off: [],
+    commandId: 0, glow: true, lives: null, endless: false, oneTap: false, off: [], layout: null, layoutId: 0,
     lastHit: null, hitId: 0, fail: null, best: 0, newRecord: false,
     motionProgress: 0, motionAvailable: false, micAvailable: false, drill: null,
   };
   private session: PassSession | null = null;
   /** Ordem de liberação das peças da partida (só no Ação). */
   private order: Action[] | null = null;
+  /** As peças trocam de lugar a cada `SHUFFLE_EVERY` pontos (predefinição Desafio, modos solo). */
+  private shuffle = false;
   private lastPass: { players: Player[]; set: PieceSet } | null = null;
   /** De onde veio a pausa: a partida volta com contagem; a passagem volta como estava. */
   private pausedFrom: 'play' | 'passing' = 'play';
@@ -235,6 +245,7 @@ export class Runner {
     const endless = tune.errors === 'sem-fim';
     await this.begin(me, new Game(applyTuning(base, tune)), {
       errors: tune.errors,
+      shuffle: tune.shuffle,
       order: mode === 'acao' ? order : null,
       sensors: { motion: mode === 'acao', mic: mode === 'acao' && this.micWanted },
       snap: {
@@ -256,6 +267,7 @@ export class Runner {
     const cfg: GameConfig = { ...KIDS_CONFIG, startBpm: DRILL_BPM, maxBpm: DRILL_BPM, pool: group.actions, skipIntro: true };
     await this.begin(me, new Game(cfg), {
       errors: 'acaba',
+      shuffle: false,
       order: null,
       sensors: { motion: group.actions.some(isMotion), mic: group.actions.includes('shout') && this.micWanted },
       snap: {
@@ -271,6 +283,8 @@ export class Runner {
     game: Game,
     o: {
       errors: Errors;
+      /** As peças trocam de lugar a cada `SHUFFLE_EVERY` pontos (ajuste do perfil; nunca no minidesafio). */
+      shuffle: boolean;
       /** Ordem de liberação (só no Ação). */
       order: Action[] | null;
       /** Sensores e microfone que as peças em jogo usam. */
@@ -285,6 +299,7 @@ export class Runner {
     this.stopTimer();
     this.clearOops();
     this.order = o.order;
+    this.shuffle = o.shuffle;
     this.game = game;
     this.applyTurn(me);
     this.asked.clear();
@@ -297,7 +312,7 @@ export class Runner {
     this.session = null;
     this.set({
       status: 'countin', pass: null, score: 0, bpm: game.bpm,
-      count: 0, beat: -1, level: 1, command: null, ...this.pieces(),
+      count: 0, beat: -1, level: 1, command: null, ...this.pieces(), layout: null,
       lastHit: null, fail: null, newRecord: false,
       lives: this.livesLeft ? { left: this.livesLeft, max: LIVES } : null,
       ...o.snap,
@@ -345,6 +360,15 @@ export class Runner {
     this.learned.add(action);
     addLearned(this.learnerId, action);
     this.game?.setLearning(ALL_ACTIONS.filter((a) => !this.learned.has(a)));
+  }
+
+  /**
+   * Desafio: uma ordem nova para o tabuleiro, com todas as peças em outro lugar. No Ação, as 15
+   * (as bloqueadas e as células vazias também), com o Bate! fixo no centro; no Clássico, as 3.
+   */
+  private newLayout(): Action[] {
+    const acao = this.snap.pieceSet === 'acao';
+    return shuffleBoard(this.snap.layout ?? (acao ? ALL_ACTIONS : this.game!.pool), acao ? ['bop'] : []);
   }
 
   /** Peças em jogo e, no Ação, a próxima a liberar. */
@@ -395,6 +419,7 @@ export class Runner {
     this.stopTimer();
     this.clearOops();
     this.errors = 'acaba'; // no Passa!, quem erra sai (ou perde a rodada)
+    this.shuffle = false; // nem trocam de lugar: o tablet passa de mão em mão
     this.lastPass = { players, set };
     this.session = new PassSession(players);
     for (const p of players) recordGame(p.id, helpsOf(p, 'acaba'));
@@ -402,7 +427,7 @@ export class Runner {
     this.set({
       status: 'passing', mode: 'passa', pieceSet: set, score: 0, bpm: this.game!.bpm, count: 0, level: 1, command: null,
       ...this.pieces(), lastHit: null, fail: null, best: getBest('passa'), newRecord: false, lives: null, endless: false,
-      off: [], oneTap: false, drill: null,
+      off: [], oneTap: false, drill: null, layout: null,
       pass: this.passView({ reason: 'start', readyAt: 0 }),
     });
     const first = this.session.player;
@@ -662,9 +687,13 @@ export class Runner {
         this.learn(action);
         // Ação: o acerto que fecha 10 pontos libera uma peça (a última do pool)
         const grew = this.game.pool.length > this.snap.pool.length;
+        // Desafio: a cada 20 pontos as peças trocam de lugar, e o comando seguinte dá tempo de achá-las
+        const moved = this.shuffle && this.game.score % SHUFFLE_EVERY === 0;
+        if (moved) this.game.extendNext(SHUFFLE_EXTRA_BEATS);
         this.set({
           score: this.game.score, command: null, ...this.pieces(),
           ...(grew ? { unlocked: this.game.pool[this.game.pool.length - 1], unlockId: this.snap.unlockId + 1 } : {}),
+          ...(moved ? { layout: this.newLayout(), layoutId: this.snap.layoutId + 1 } : {}),
           lastHit: action, hitId: this.snap.hitId + 1,
           ...(this.session ? { pass: this.passView({ reason: null }) } : {}),
         });

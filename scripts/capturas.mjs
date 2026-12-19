@@ -697,6 +697,42 @@ const CENARIOS = {
     await p.waitFor(`window.__falas.includes(${JSON.stringify(`Vez de ${segundo}`)})`, 3000);
   },
   // joga o Ação sozinho até liberar peças e aparecer um comando de sensor (lento: ~1 min)
+  // Desafio (3.3, parte 4): aos 20 pontos as peças trocam de lugar, todas, e a faixa avisa
+  async desafioTroca(p, foto) {
+    const desafio = { startBpm: 100, maxBpm: 160, accel: 'normal', earlyOk: false, glow: 'nunca', errors: 'acaba', timeBar: true, shuffle: true };
+    await p.eval(`localStorage.setItem('bopit.profiles', JSON.stringify([{ id: 'leo', name: 'Léo', avatar: '🦊', color: '#2a6ff5',
+      help: 'nenhuma', best: {}, tune: ${JSON.stringify(desafio)}, learned: ['bop', 'twist', 'pull'] }]));
+      localStorage.setItem('bopit.profile', 'leo')`);
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`);
+    await sleep(300);
+    await p.tapSel(SEL.classico);
+    // onde está cada peça (o canto da peça, não do encaixe)
+    const lugares = `JSON.stringify(Object.fromEntries([...document.querySelectorAll('.board > .slot[data-piece]')].map((s) => {
+      const r = s.firstElementChild.getBoundingClientRect(); return [s.dataset.piece, [Math.round(r.x), Math.round(r.y)]]; })))`;
+    let antes = null;
+    for (let i = 0; i < 20; i++) {
+      await proximoComando(p);
+      await sleep(120);
+      if (i === 19) antes = JSON.parse(await p.eval(lugares));
+      // o 20º acerto chega com o dedo ainda na peça: nada troca de lugar até ele sair da tela
+      if (!(await jogar(p, i < 19))) throw new Error('comando sem peça na tela');
+    }
+    await sleep(500);
+    const pontos = await p.eval(`document.querySelector('.score')?.textContent ?? ''`);
+    if (!pontos.includes('20')) throw new Error(`o 20º acerto não contou (placar: ${pontos})`);
+    const segurando = JSON.parse(await p.eval(lugares));
+    if (Object.keys(antes).some((a) => antes[a].join() !== segurando[a].join()) || (await p.eval(`!!document.querySelector('.speedup.moved')`)))
+      throw new Error('as peças trocaram de lugar com o dedo na tela');
+    await p.toque('touchEnd', []);
+    await p.waitFor(`!!document.querySelector('.speedup.moved')`, 3000);
+    await sleep(600); // cada peça desliza até o lugar novo (450 ms)
+    const depois = JSON.parse(await p.eval(lugares));
+    const paradas = Object.keys(antes).filter((a) => antes[a].join() === depois[a].join());
+    if (paradas.length) throw new Error(`não trocaram de lugar: ${paradas.join(', ')}`);
+    await cabeNaTela(p, '.piece, .callout');
+    await p.shot(foto('desafio-troca'));
+  },
   async acaoLonga(p, foto) {
     await p.tapSel(SEL.acao);
     let liberou = false;
@@ -907,6 +943,7 @@ const CENARIOS = {
     await p.waitFor(`!!document.querySelector('.tune-card')`, 2000);
     await sleep(200);
     await p.shot(foto('ajustes-finos-em-pe'));
+    if (!(await semRolar('.tune-card'))) throw new Error('em pé, os ajustes finos precisam rolar');
   },
   // 3 vidas: o erro mostra a peça certa e a partida segue com contagem; sem fim: pausa se ninguém joga
   async vidas(p, foto) {
@@ -1304,6 +1341,7 @@ const ROTEIRO = [
   ['ajustes', DEITADO, ''], ['vidas', DEITADO, ''], ['pecas', DEITADO, ''], ['pecas', EM_PE, '-em-pe'],
   ['ritmo', DEITADO, ''], ['ritmo', EM_PE, '-em-pe'], ['maos', DEITADO, ''], ['maos', EM_PE, '-em-pe'],
   ['toques', DEITADO, ''], ['toques', EM_PE, '-em-pe'], ['cartoes', DEITADO, ''], ['cartoes', EM_PE, '-em-pe'],
+  ['desafioTroca', DEITADO, ''], ['desafioTroca', EM_PE, '-em-pe'],
 ];
 
 // Cenários lentos: só rodam quando pedidos pelo nome (ex.: node scripts/capturas.mjs acaoLonga).
@@ -1426,23 +1464,24 @@ async function abrirPagina() {
     },
     toque: (type, pts) =>
       send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i + 1, radiusX: 4, radiusY: 4, force: 1 })) }),
-    async tap(x, y, segura = 40) {
+    // `soltar: false` deixa o dedo na tela (o cenário solta depois, com touchEnd)
+    async tap(x, y, segura = 40, soltar = true) {
       await p.toque('touchStart', [[x, y]]);
       await sleep(segura);
-      await p.toque('touchEnd', []);
+      if (soltar) await p.toque('touchEnd', []);
     },
     async tapSel(sel, segura) {
       const r = await p.rect(sel);
       await p.tap(r.x + r.w / 2, r.y + r.h / 2, segura);
     },
-    async arrastar(pts, ms = 250) {
+    async arrastar(pts, ms = 250, soltar = true) {
       await p.toque('touchStart', [pts[0]]);
       for (const pt of pts.slice(1)) {
         await sleep(ms / (pts.length - 1));
         await p.toque('touchMove', [pt]);
       }
       await sleep(20);
-      await p.toque('touchEnd', []);
+      if (soltar) await p.toque('touchEnd', []);
     },
   };
   return p;
@@ -1518,7 +1557,8 @@ async function errar(p) {
 }
 
 /** Faz o gesto certo para o comando que está na tela. */
-async function jogar(p) {
+/** Faz o gesto da peça pedida; com `soltar = false`, o dedo fica na tela no fim do gesto. */
+async function jogar(p, soltar = true) {
   const acao = await p.eval(`(() => { const c = document.querySelector(${JSON.stringify(SEL.comando)});
     const k = c && [...c.classList].find((x) => x.startsWith('cmd-')); return k ? k.slice(4) : null; })()`);
   if (!acao || !PECA[acao]) return null;
@@ -1528,21 +1568,22 @@ async function jogar(p) {
     const raio = Math.min(r.w, r.h) * 0.35;
     const pts = [];
     for (let a = -90; a <= -10; a += 8) pts.push([cx + raio * Math.cos((a * Math.PI) / 180), cy + raio * Math.sin((a * Math.PI) / 180)]);
-    await p.arrastar(pts, 200);
-  } else if (acao === 'pull') await p.arrastar([[cx, cy], [cx, cy + 25], [cx, cy + 50], [cx, cy + 80]], 160);
+    await p.arrastar(pts, 200, soltar);
+  } else if (acao === 'pull') await p.arrastar([[cx, cy], [cx, cy + 25], [cx, cy + 50], [cx, cy + 80]], 160, soltar);
   else if (acao === 'golf') await p.arrastar([[cx + 30, cy], [cx, cy], [cx - 30, cy], [cx - 60, cy]], 200);
   else if (acao === 'flick') await p.arrastar([[cx, cy + 25], [cx, cy], [cx, cy - 30]], 60);
   else if (acao === 'hammer' || acao === 'pop') {
-    for (let i = 0; i < (acao === 'pop' ? 3 : 2); i++) {
-      await p.tap(cx, cy);
+    const n = acao === 'pop' ? 3 : 2;
+    for (let i = 0; i < n; i++) {
+      await p.tap(cx, cy, 40, soltar || i < n - 1);
       await sleep(110);
     }
-  } else if (acao === 'sing') await p.tap(cx, cy, 450);
+  } else if (acao === 'sing') await p.tap(cx, cy, 450, soltar);
   else if (acao === 'scrub') {
     const pts = [];
     for (let i = 0; i < 7; i++) pts.push([r.x + 4, r.y + (r.h * (i + 0.5)) / 7], [r.x + r.w - 4, r.y + (r.h * (i + 0.5)) / 7]);
-    await p.arrastar(pts, 500);
-  } else await p.tap(cx, cy);
+    await p.arrastar(pts, 500, soltar);
+  } else await p.tap(cx, cy, 40, soltar);
   return acao;
 }
 

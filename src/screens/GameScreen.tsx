@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { RefObject, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ACTIONS, ALL_ACTIONS, Action, CLASSIC_POOL, UNLOCK_EVERY } from '../engine/actions';
 import { FAIL_REVEAL_MS, Mode, PassView, Snapshot, runner } from '../engine/runner';
 import { afterGroup, groupById } from '../engine/lessons';
@@ -93,6 +93,11 @@ export function GameScreen({
   // Ação: peça recém-liberada ("Peça nova!"), que também "acorda" na grade
   const fresh = useRecent(s.unlockId, compasso);
   const newId = fresh ? s.unlocked : null;
+  // Desafio: as peças trocam de lugar quando os dedos saem da tela e deslizam até o lugar novo
+  const shown = useShownLayout(s.layout, s.layoutId);
+  const moved = useRecent(shown.id, compasso);
+  const boardRef = useRef<HTMLElement>(null);
+  useSlide(boardRef, shown.id, s.commandId);
   // pontos que faltam para liberar a próxima peça
   const left = UNLOCK_EVERY * (s.pool.length - CLASSIC_POOL.length + 1) - s.score;
   // retorno de acerto: a classe alterna a cada acerto para a animação recomeçar
@@ -174,6 +179,12 @@ export function GameScreen({
             // no Ação, a peça nova e a aceleração chegam no mesmo acerto: uma faixa só
             <span className="speedup unlock" key={`u${s.unlockId}`}>
               <Icon name="novidade" /> Peça nova: <PieceIcon action={newId} /> {ACTIONS[newId].word}
+              {moved && <small>· trocaram de lugar</small>}
+              {fast && <small>· mais rápido</small>}
+            </span>
+          ) : moved ? (
+            <span className="speedup moved" key={`m${shown.id}`}>
+              <Icon name="trocar" /> As peças trocaram de lugar!
               {fast && <small>· mais rápido</small>}
             </span>
           ) : fast ? (
@@ -235,23 +246,24 @@ export function GameScreen({
       <div className="sr-only" aria-live="polite">
         {s.status === 'playing' && s.score > 0 && s.score % 5 === 0 && <span key={s.score}>{s.score} pontos. </span>}
         {newId && <span key={`u${s.unlockId}`}>Peça nova: {ACTIONS[newId].word} </span>}
+        {moved && <span key={`m${shown.id}`}>As peças trocaram de lugar! </span>}
         {fast && <span key={s.speedupId}>Mais rápido!</span>}
       </div>
 
       <OneTap.Provider value={s.oneTap}>
-        <section className={`board ${all ? 'all' : ''} ${drill && drill.group !== 'classico' ? 'drill' : ''}`}>
-          {(all ? ALL_ACTIONS : s.pool).map((a) => {
+        <section ref={boardRef} className={`board ${all ? 'all' : ''} ${drill && drill.group !== 'classico' ? 'drill' : ''}`}>
+          {(shown.layout ?? (all ? ALL_ACTIONS : s.pool)).map((a) => {
             // peça desligada no perfil: a célula fica vazia (as outras não mudam de lugar)
             if (all && s.off.includes(a))
               return (
-                <div key={a} className="slot off">
+                <div key={a} className="slot off" data-piece={a}>
                   <div className="piece-off" aria-hidden="true" />
                 </div>
               );
             // modo Ação: peça ainda não liberada é um encaixe vazio com cadeado
             if (all && !s.pool.includes(a))
               return (
-                <div key={a} className="slot locked">
+                <div key={a} className="slot locked" data-piece={a}>
                   <LockedSocket next={a === s.nextPiece} left={left} />
                 </div>
               );
@@ -295,6 +307,7 @@ export function GameScreen({
               <div
                 key={a}
                 className={`slot slot-${a} ${fresh && s.unlocked === a ? 'woke' : ''} ${hitOn && s.lastHit === a ? hitCls : ''} ${failCls(a)}`}
+                data-piece={a}
                 onPointerDownCapture={(e) => {
                   setTried(s.commandId);
                   // modo um toque: encostar na peça já é o gesto inteiro (o gesto de verdade nem começa)
@@ -703,6 +716,72 @@ function useRecent(id: number, ms: number) {
     return () => clearTimeout(t);
   }, [id, ms]);
   return on;
+}
+
+/**
+ * Desafio: a ordem do tabuleiro que está na tela. A troca de lugar só aparece quando nenhum dedo
+ * está na tela: o acerto chega no meio do gesto, e a peça não pode fugir de baixo do dedo (mudar
+ * a peça de lugar na página também cortaria o gesto, que só termina quando o dedo sai).
+ */
+function useShownLayout(layout: Action[] | null, id: number) {
+  const [shown, setShown] = useState({ layout, id });
+  const latest = useRef({ layout, id });
+  const fingers = useRef(new Set<number>());
+  useEffect(() => {
+    const show = () => setShown((x) => (x.layout === latest.current.layout && x.id === latest.current.id ? x : latest.current));
+    // o primeiro dedo de um toque novo zera a conta (um "soltar" perdido não trava a troca)
+    const press = (e: PointerEvent) => {
+      if (e.isPrimary) fingers.current.clear();
+      fingers.current.add(e.pointerId);
+    };
+    const lift = (e: PointerEvent) => {
+      fingers.current.delete(e.pointerId);
+      if (!fingers.current.size) show();
+    };
+    window.addEventListener('pointerdown', press, true);
+    window.addEventListener('pointerup', lift, true);
+    window.addEventListener('pointercancel', lift, true);
+    return () => {
+      window.removeEventListener('pointerdown', press, true);
+      window.removeEventListener('pointerup', lift, true);
+      window.removeEventListener('pointercancel', lift, true);
+    };
+  }, []);
+  useEffect(() => {
+    latest.current = { layout, id };
+    if (!fingers.current.size) setShown(latest.current);
+  }, [layout, id]);
+  return shown;
+}
+
+/**
+ * Desafio: quando as peças trocam de lugar (`layoutId` muda), cada uma desliza do lugar antigo
+ * para o novo, e quem joga vê para onde ela foi; no Ação, as peças trocam de encaixe. As
+ * posições são medidas a cada comando (entre um e outro o tabuleiro não muda). Com animações
+ * reduzidas, a troca é na hora.
+ */
+function useSlide(board: RefObject<HTMLElement>, layoutId: number, commandId: number) {
+  const seen = useRef({ id: layoutId, at: new Map<string, DOMRect>() });
+  useLayoutEffect(() => {
+    const el = board.current;
+    if (!el) return;
+    const moved = seen.current.id !== layoutId;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const at = new Map<string, DOMRect>();
+    for (const slot of el.querySelectorAll<HTMLElement>(':scope > .slot[data-piece]')) {
+      const piece = slot.firstElementChild as HTMLElement | null;
+      if (!piece) continue;
+      const r = piece.getBoundingClientRect();
+      const was = seen.current.at.get(slot.dataset.piece!);
+      if (moved && was && !still && (was.left !== r.left || was.top !== r.top))
+        piece.animate([{ translate: `${was.left - r.left}px ${was.top - r.top}px` }, { translate: '0 0' }], {
+          duration: 450,
+          easing: 'cubic-bezier(0.3, 0.7, 0.3, 1)',
+        });
+      at.set(slot.dataset.piece!, r);
+    }
+    seen.current = { id: layoutId, at };
+  }, [board, layoutId, commandId]);
 }
 
 /** Verdadeiro depois de `ms` desde que `key` apareceu (a revelação do erro terminou). */

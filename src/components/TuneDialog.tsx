@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SHUFFLE_EVERY } from '../engine/actions';
 import { HELP, HELP_ORDER, Help } from '../engine/players';
 import { Accel, Errors, Glow, LIVES, MAX_BPM_RANGE, START_BPM_RANGE, Tuning, responseSeconds } from '../engine/tuning';
 import { Dialog } from './Dialog';
@@ -29,6 +30,11 @@ const ERRORS_OPTS: Opt<Errors>[] = [
 const BAR_OPTS: Opt<'sim' | 'nao'>[] = [
   { value: 'sim', label: 'Mostra' },
   { value: 'nao', label: 'Não mostra' },
+];
+/** Desafio: as peças mudam de lugar no tabuleiro de tempos em tempos. */
+const SHUFFLE_OPTS: Opt<'sim' | 'nao'>[] = [
+  { value: 'nao', label: 'Não' },
+  { value: 'sim', label: `A cada ${SHUFFLE_EVERY} pontos` },
 ];
 
 const secs = (s: number) => s.toFixed(1).replace('.', ',');
@@ -64,7 +70,7 @@ export function TuneDialog({
 
       <div className="tune-cols">
         <section className="tune-col" aria-labelledby="tune-speed">
-          <h3 id="tune-speed">Velocidade</h3>
+          <h3 id="tune-speed">Velocidade e tempo</h3>
           <Stepper
             id="tune-start"
             label="Velocidade no começo"
@@ -83,6 +89,8 @@ export function TuneDialog({
               onChange={(v) => set({ maxBpm: v })}
             />
           )}
+          {/* o Tempo extra logo acima do tempo para responder, que depende dele */}
+          <Choice id="tune-help" label="Tempo extra" value={h} options={HELP_OPTS} onChange={setH} />
           {/* uma linha só: do tempo no começo ao tempo na velocidade máxima */}
           <p className="tune-time" aria-live="polite">
             Para responder: {!fixed && 'de '}
@@ -104,7 +112,6 @@ export function TuneDialog({
 
         <section className="tune-col" aria-labelledby="tune-helps">
           <h3 id="tune-helps">Ajudas</h3>
-          <Choice id="tune-help" label="Tempo extra" value={h} options={HELP_OPTS} onChange={setH} />
           <Choice
             id="tune-early"
             label="Tocar antes da hora"
@@ -113,6 +120,13 @@ export function TuneDialog({
             onChange={(v) => set({ earlyOk: v === 'ignora' })}
           />
           <Choice id="tune-glow" label="Peça pedida brilha" value={t.glow} options={GLOW_OPTS} onChange={(glow) => set({ glow })} />
+          <Choice
+            id="tune-shuffle"
+            label="Peças trocam de lugar"
+            value={t.shuffle ? 'sim' : 'nao'}
+            options={SHUFFLE_OPTS}
+            onChange={(v) => set({ shuffle: v === 'sim' })}
+          />
           <Choice id="tune-errors" label="Quando errar" value={t.errors} options={ERRORS_OPTS} onChange={(errors) => set({ errors })} />
         </section>
       </div>
