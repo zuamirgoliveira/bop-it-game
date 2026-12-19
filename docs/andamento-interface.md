@@ -15,11 +15,11 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 2. Ler a seção [Próximo passo](#próximo-passo) e a tabela de itens abaixo.
 3. Conferir se o último commit está saudável: `npx tsc -b && npm test && npm run build`.
 4. Para achar o commit de um item: `git log --oneline --grep="(1.5)"`.
-5. Capturas de tela para comparar antes e depois: `npm run capturas` (ou `node scripts/capturas.mjs menu acao` depois de um build). Saem em `capturas/<data-hora>/`, fora do git. As de referência, antes da reforma, foram tiradas do commit `fca4144`.
+5. Capturas de tela para comparar antes e depois: `npm run capturas` (ou `node scripts/capturas.mjs menu acao` depois de um build). Saem em `capturas/<data-hora>/`, fora do git. As de referência, antes da reforma, foram tiradas do commit `fca4144`. `npm run capturas:galeria` mostra o Ação com as 15 peças liberadas (um build de teste em `dist-galeria/`).
 
 ## Próximo passo
 
-Item 3.2 feito (fontes empacotadas e ícones SVG). Próximo: item 3.3, peças redesenhadas em SVG e tabuleiro de encaixes que usa o espaço (proposta, 8.1, 8.4 e 8.5): brinquedo de plástico macio encaixado num painel, a miniatura de cada peça no lugar do emoji (comando, Aprender, gravação, escolha de peças), o tablet desenhado nos cartões de sensor e, no Desafio, as peças trocando de lugar a cada 20 pontos.
+Item 3.3 em andamento, em 4 partes com um commit cada. **Parte 1 feita:** tabuleiro de encaixes e cabeçalho numa faixa (proposta, 7.7). **Próximo: parte 2**, as peças redesenhadas em SVG (proposta, 8.1 e 8.5): brinquedo de plástico macio encaixado no painel, o balão do Estoura! em SVG, o rastro do Peteleco!, o "Solte!" da Tacada!, a mão que esfrega no Limpa!, o tablet desenhado nos cartões de sensor, o medidor de volume do Grita!, a onda de luz do Bate! no acerto e área de toque de pelo menos 64 px (96 px nas peças de arrastar). Depois: parte 3, a miniatura de cada peça no lugar do emoji (comando, Aprender, gravação, escolha de peças); parte 4, no Desafio, as peças trocando de lugar a cada 20 pontos. Para ver as 15 peças juntas: `npm run capturas:galeria`.
 
 ## Itens
 
@@ -72,7 +72,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 |---|---|---|
 | 3.1 | Tokens de design e cores das ações num só lugar (paleta nova) | feito |
 | 3.2 | Fontes empacotadas e ícones SVG | feito |
-| 3.3 | Peças redesenhadas em SVG e tabuleiro de encaixes | pendente |
+| 3.3 | Peças redesenhadas em SVG e tabuleiro de encaixes | em andamento (parte 1 de 4 feita) |
 | 3.4 | Temas Alto contraste, Calmo e Claro; animações reduzidas | pendente |
 | 3.5 | Comemorações, figurinhas e personagem opcional | pendente |
 | 3.6 | Modos Revezamento, Cooperativo e Duelo | pendente |
@@ -255,6 +255,14 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Como:** um componente `Icon` com os desenhos do Lucide copiados (licença ISC; os que vêm do Feather, MIT), sem dependência nova no npm. `Glyph` mostra um ícone ou um emoji, para os dados que podem trazer o bicho de um perfil (as opções do relatório, por exemplo). As licenças dos ícones e das fontes vão com o app em `public/licencas.txt`.
   - **Efeito para quem joga:** os ícones ficam iguais em qualquer aparelho (os emojis mudam de desenho de um Android para outro) e combinam entre si. Nos cartões coloridos dos modos, o ícone fica na tinta escura, como o texto, com bom contraste.
   - Capturas: nenhuma mudança de cenário; telas revistas: menu, Ajustes, Área dos adultos, Aprender, gravação, editor de perfil, vidas, pódio.
+
+- 3.3, parte 1: tabuleiro de encaixes e cabeçalho numa faixa (proposta, 7.7).
+  - **O que mudou:** no Ação, cada posição da grade é um encaixe (quadrado arredondado, mais escuro que o fundo), todos do mesmo tamanho: o maior que cabe no espaço que sobra (`min(largura / 5, altura / 3)`, ou o contrário em pé). A peça e o rótulo ficam dentro do encaixe; o Bate! continua na célula central. Deitado, Pausar, o comando e o placar dividem uma faixa só no alto; em pé, Pausar e o placar ficam em cima e o comando logo abaixo. A peça desligada no perfil deixa a célula vazia, sem encaixe.
+  - **Tamanhos no 1005 × 600 (hipótese de DPR do Tab A9):** os encaixes passam de 84 a 113 px para cerca de 140 px deitado e 150 px em pé. As laterais ficam com 2rem livres, onde começa o gesto de voltar do Android.
+  - **Efeito para quem joga:** alvos maiores e todos iguais, com mais espaço entre eles: menos toque na peça vizinha, o que ajuda principalmente idosos, crianças pequenas e quem tem pouca coordenação fina. A grade fica mais organizada (cada peça "mora" num lugar), e o encaixe vazio com cadeado mostra onde a próxima peça vai chegar.
+  - **Detalhes:** o "+1" do acerto saía da tela quando ainda não havia recorde (o placar agora fica no canto); o lugar do recorde passou a existir sempre. Nas peças com base que afunda (Selfie!, Martela!, Canta!), o rótulo desceu para não encostar nela.
+  - **Peças:** os desenhos ainda são os de antes, só redimensionados para o encaixe. O redesenho em SVG é a parte 2.
+  - **Capturas:** o cenário `acao` confere que os 15 encaixes cabem na tela, são do mesmo tamanho (pelo menos 96 px), ficam abaixo do cabeçalho e contêm as peças (`tabuleiroOk`); o `acaoLonga` confere o mesmo com peças liberadas. `DIST=<pasta>` captura outro build, e `npm run capturas:galeria` usa isso para mostrar as 15 peças liberadas ([scripts/galeria.config.ts](../scripts/galeria.config.ts)). A suíte inteira passou.
 
 ## Pendências que dependem do dono
 

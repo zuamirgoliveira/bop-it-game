@@ -87,6 +87,8 @@ docs/modo-jogo.md          # especificação dos 4 modos multijogador (ainda nã
 docs/proposta-interface.md # estudo de UX, UI e acessibilidade e roteiro da reforma da interface
 docs/andamento-interface.md # andamento da reforma: status de cada item e como retomar
 scripts/make-icons.mjs     # gera os PNGs do ícone (desenho procedural, sem dependências)
+scripts/capturas.mjs       # capturas de tela de todas as telas pelo Chrome headless (npm run capturas)
+scripts/galeria.config.ts  # build de teste com as 15 peças do Ação liberadas (npm run capturas:galeria)
 icon.config.json           # versão do ícone, usada no nome dos arquivos (ver "Trocar o ícone")
 public/icon-v2.svg         # ícone vetorial (mesmo desenho dos PNGs)
 Dockerfile, nginx.conf     # imagem de produção (build Node → Nginx estático)
@@ -260,7 +262,7 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
    - no elemento do gesto, espalhe `{...pieceA11y(id, onAct)}` e ponha `<GestureDesc action={id} />`; escreva o gesto em `GESTURE` ([a11y.tsx](src/components/a11y.tsx)). Enter e Espaço fazem o gesto inteiro.
 4. **Ligar a peça** no `switch` de [GameScreen.tsx](src/screens/GameScreen.tsx) **e** no de [TutorialScreen.tsx](src/screens/TutorialScreen.tsx). Na tela Aprender, escrever a instrução em `HOWTO` e, se for de sensor, a dica de segurança em `SAFETY`; pôr a ação num grupo de `LESSON_GROUPS` em [lessons.ts](src/engine/lessons.ts) (a grade do Aprender cabe na tela com até 4 lições por grupo).
 5. **Se for de sensor:** criar o detector em `motion.ts` (ou `mic.ts`), registrá-lo em `createDetector` / `isMotion` e dar prazo extra em `KIDS_CONFIG.extraBeats`.
-6. **Estilos** em `styles.css`: a cor em `:root` (`--c-<id>`, com pelo menos 3:1 contra o encaixe `--bg2`), uma linha no bloco "cor de cada ação" (`.cmd-<id>, .<classe da peça> { --c: var(--c-<id>); color: var(--c); }`) e o tamanho da peça dentro de `.board.all`. Dentro da peça, use `var(--c)` e os tons tirados dela (`--c-shade` na borda, `--c-deep` na base que afunda, `--c-light` no brilho), nunca a cor escrita à mão.
+6. **Estilos** em `styles.css`: a cor em `:root` (`--c-<id>`, com pelo menos 3:1 contra o encaixe `--bg2`), uma linha no bloco "cor de cada ação" (`.cmd-<id>, .<classe da peça> { --c: var(--c-<id>); color: var(--c); }`) e o tamanho da peça dentro de `.board.all`, pelo encaixe (`--s`) ou pelo desenho (`--g`, 64% do encaixe, para sobrar lugar para o rótulo); confira as 15 juntas com `npm run capturas:galeria`. Dentro da peça, use `var(--c)` e os tons tirados dela (`--c-shade` na borda, `--c-deep` na base que afunda, `--c-light` no brilho), nunca a cor escrita à mão.
 7. **Testes:** detectores ganham casos com movimentos simulados em `motion.test.ts`. Se mudar a ordem dos níveis, atualize as expectativas de `actionModePool` em `game.test.ts`.
 
 ## Interface
@@ -270,7 +272,7 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
 - **Voltar do Android** ([back.ts](src/back.ts)): cada tela fora do menu e cada diálogo abre uma camada (`openLayer`). Na partida, o Voltar pausa (e, pausada, continua); nas outras telas, volta ao menu (Gravar vozes e Sensores voltam à Área dos adultos: `PARENT` em App.tsx); num diálogo, fecha. Abra e feche camadas nos toques, nunca em efeitos (o StrictMode os repete).
 - A área de jogo usa `touch-action: none` e `user-select: none`, para arrastar uma peça não rolar a página.
 - **Leitor de tela e teclado:** cada peça é um botão com o nome do comando e o gesto como descrição; Enter e Espaço fazem o gesto inteiro. O comando é anunciado numa região `aria-live` (a área visual do comando fica `aria-hidden`), e o placar a cada 5 pontos. Sobreposições usam `<Dialog>`, com `data-autofocus` no botão principal. Ícones da interface são SVG (`<Icon name="…" />` em [Icon.tsx](src/components/Icon.tsx), na cor do texto e escondidos do leitor de tela); emoji só nos bichos dos perfis e, até o redesenho das peças, nos ícones das ações, sempre em `<Emoji>` (o leitor de tela não lê). Dados que trazem um ou outro (opções de `Choice`, Tempo extra, predefinições) passam por `<Glyph>`. Foco visível: anel amarelo de 4 px (`--focus`).
-- **Layout:** com 3 peças, linha deitada ou grade 2×2 em pé. No modo Ação, grade **5×3 deitado / 3×5 em pé**, com o Bate! fixo na célula central (`.board.all`).
+- **Layout:** o cabeçalho da partida (`.top`) é, deitado, uma faixa só: Pausar e quem joga | comando | vidas e placar; em pé, os lados em cima e o comando embaixo. Com 3 peças, linha deitada ou grade 2×2 em pé. No modo Ação, cada peça fica num **encaixe** (quadrado arredondado, todos do mesmo tamanho, o maior que cabe: `--s`, por *container query*), em grade **5×3 deitado / 3×5 em pé**, com o Bate! fixo na célula central (`.slot-bop`); as laterais ficam livres (2rem), onde começa o gesto de voltar do Android. Peça desligada no perfil = célula vazia, sem encaixe (`.slot.off`).
 - **Cores:** cada ação tem uma cor própria (`--c-<id>` em `:root`, a paleta aprovada na proposta, seção 8.2), usada no comando, na peça, no Aprender e nas listas pela classe `.cmd-<id>`. A cor nunca é a única pista: a palavra, o desenho e o lugar no tabuleiro identificam a peça.
 - **Animações:** respeitam `prefers-reduced-motion` onde se repetem. O flash do Selfie! é só na peça, nunca na tela inteira.
 
@@ -290,7 +292,7 @@ Os PNGs são gerados no build e **não vão para o git** (`public/icon-*.png` es
   - **`Game`:** é avançado em passos de 25 ms por um auxiliar `run()` que **para no primeiro comando ou erro**. Sem isso, o auxiliar "engole" os comandos seguintes.
   - **Sorteio:** testado com o RNG determinístico `seeded()`.
 - **Detectores:** recebem sequências de vetores de gravidade sintéticos (`pitch(d)`, `roll(d)`).
-- **Testar a interface sem o tablet:** dá para tirar prints com o Chrome headless via CDP. Rode `vite preview`, abra o Chrome com `--remote-debugging-port` e use `Input.dispatchMouseEvent` para simular gestos. Use um `--user-data-dir` **novo** a cada rodada, porque o service worker de um perfil reaproveitado serve a versão antiga do app. Com o armazenamento vazio, o app abre nas boas-vindas; para cair direto no menu, grave `bopit.welcomed` antes de carregar. O script [scripts/capturas.mjs](scripts/capturas.mjs) já faz tudo isso (`npm run capturas`).
+- **Testar a interface sem o tablet:** dá para tirar prints com o Chrome headless via CDP. Rode `vite preview`, abra o Chrome com `--remote-debugging-port` e use `Input.dispatchMouseEvent` para simular gestos. Use um `--user-data-dir` **novo** a cada rodada, porque o service worker de um perfil reaproveitado serve a versão antiga do app. Com o armazenamento vazio, o app abre nas boas-vindas; para cair direto no menu, grave `bopit.welcomed` antes de carregar. O script [scripts/capturas.mjs](scripts/capturas.mjs) já faz tudo isso (`npm run capturas`) e confere que nada sai da tela (`cabeNaTela`) e que os 15 encaixes do Ação são iguais e contêm as peças (`tabuleiroOk`). `DIST=<pasta>` captura outro build; `npm run capturas:galeria` captura o Ação com todas as peças liberadas.
 
 ## Deploy
 

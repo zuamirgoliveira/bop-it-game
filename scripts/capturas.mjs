@@ -2,6 +2,7 @@
 //
 // Uso:  npm run capturas                     → faz o build e captura todos os cenários
 //       node scripts/capturas.mjs menu acao  → só alguns cenários (precisa de dist/ pronto)
+//       DIST=/outro/build node scripts/capturas.mjs acao → captura outro build no lugar de dist/
 // Saída: capturas/<data-hora>/*.png (fora do git).
 //
 // Sobe `vite preview` e um Chrome headless com perfil novo (o service worker de um perfil
@@ -13,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const PORTA_APP = 4179;
+const DIST = process.env.DIST ?? 'dist';
 const PORTA_CDP = 9339;
 const URL_APP = `http://127.0.0.1:${PORTA_APP}/`;
 // Galaxy Tab A9: 1340 × 800 px físicos; hipótese de DPR 4/3 (confirmar no aparelho).
@@ -613,6 +615,7 @@ const CENARIOS = {
     await p.tapSel(SEL.acao);
     await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.comando)})`, 10000);
     await sleep(150);
+    await tabuleiroOk(p);
     await p.shot(foto('acao-comando'));
   },
   // peça errada no 1º comando (Bate!): revelação, cartão que explica e "Treinar"
@@ -696,6 +699,7 @@ const CENARIOS = {
         await p.shot(foto('acao-10-pontos'));
       }
       if (await p.eval(`!!document.querySelector('.cmd-hint')`)) {
+        await tabuleiroOk(p);
         await p.shot(foto('acao-sensor'));
         return;
       }
@@ -1343,6 +1347,29 @@ async function cabeNaTela(p, sel) {
   if (fora.length) throw new Error(`fora da tela: ${fora.join(' | ')}`);
 }
 
+/** Ação: os 15 encaixes cabem na tela, têm o mesmo tamanho (pelo menos 96 px, o mínimo das
+    peças de arrastar), ficam abaixo do cabeçalho e cada peça fica dentro do seu encaixe. */
+async function tabuleiroOk(p) {
+  await cabeNaTela(p, '.board.all > .slot');
+  const erro = await p.eval(`(() => {
+    const slots = [...document.querySelectorAll('.board.all > .slot')];
+    if (slots.length !== 15) return 'o tabuleiro tem ' + slots.length + ' encaixes';
+    const topo = document.querySelector('.top').getBoundingClientRect().bottom;
+    const r0 = slots[0].getBoundingClientRect();
+    if (r0.width < 96) return 'encaixe pequeno: ' + Math.round(r0.width) + ' px';
+    for (const s of slots) {
+      const r = s.getBoundingClientRect();
+      if (Math.abs(r.width - r0.width) > 1 || Math.abs(r.height - r0.height) > 1) return 'encaixes de tamanhos diferentes: ' + s.className;
+      if (r.top < topo - 1) return 'encaixe embaixo do cabeçalho: ' + s.className;
+      const q = s.querySelector('.piece')?.getBoundingClientRect();
+      if (q && (q.left < r.left - 1 || q.right > r.right + 1 || q.top < r.top - 1 || q.bottom > r.bottom + 1))
+        return 'peça para fora do encaixe: ' + s.className;
+    }
+    return '';
+  })()`);
+  if (erro) throw new Error(erro);
+}
+
 /** Espera um comando que ainda não foi visto (cada comando novo é um elemento novo). */
 async function proximoComando(p) {
   const c = `document.querySelector(${JSON.stringify(SEL.comando)})`;
@@ -1397,7 +1424,7 @@ if (!roteiro.length) {
   console.error(`Cenários: ${Object.keys(CENARIOS).join(', ')}`);
   process.exit(1);
 }
-if (!existsSync('dist/index.html')) {
+if (!existsSync(join(DIST, 'index.html'))) {
   console.error('Faça o build antes (npm run build) ou use npm run capturas.');
   process.exit(1);
 }
@@ -1406,7 +1433,7 @@ const pasta = join('capturas', carimbo);
 mkdirSync(pasta, { recursive: true });
 const perfil = mkdtempSync(join(tmpdir(), 'bate-capturas-'));
 
-subir('npx', ['vite', 'preview', '--port', String(PORTA_APP), '--strictPort', '--host', '127.0.0.1']);
+subir('npx', ['vite', 'preview', '--outDir', DIST, '--port', String(PORTA_APP), '--strictPort', '--host', '127.0.0.1']);
 const chrome = subir(process.env.CHROME ?? 'google-chrome', [
   '--headless=new', `--remote-debugging-port=${PORTA_CDP}`, `--user-data-dir=${perfil}`, '--mute-audio',
   '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',

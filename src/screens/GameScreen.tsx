@@ -124,49 +124,98 @@ export function GameScreen({
 
   return (
     <main className="game">
-      <header className="hud">
-        <button className="btn2 pause-btn" onClick={() => runner.pause()}>
-          <Icon name="pausar" /> Pausar
-        </button>
-        {chip ? (
-          <div className="turn" style={{ background: chip.color }}>
-            <span className="sr-only">{turn ? 'Vez de ' : 'Jogando: '}</span>
-            <Emoji>{chip.avatar}</Emoji> {chip.name}
-          </div>
-        ) : null}
-        {s.lives && <Lives {...s.lives} />}
-        {drill ? (
-          // minidesafio: um ponto por acerto, até a meta (sem pontuação nem recorde)
-          <div className="drill-dots">
-            <span className="sr-only">
-              Desafio: {s.score} de {drill.goal}
+      {/* cabeçalho da partida: deitado, uma faixa só (Pausar e quem joga | comando | vidas e
+          placar), para sobrar altura para as peças; em pé, os lados em cima e o comando embaixo */}
+      <header className="top">
+        <div className="hud-side left">
+          <button className="btn2 pause-btn" onClick={() => runner.pause()}>
+            <Icon name="pausar" /> Pausar
+          </button>
+          {chip ? (
+            <div className="turn" style={{ background: chip.color }}>
+              <span className="sr-only">{turn ? 'Vez de ' : 'Jogando: '}</span>
+              <Emoji>{chip.avatar}</Emoji> {chip.name}
+            </div>
+          ) : null}
+        </div>
+        <div className="callout" aria-hidden="true">
+          {/* contagem de entrada: um número por batida, no instante em que ela é ouvida */}
+          {/* errou sem encerrar: o que aconteceu e quantas vidas restam, até a contagem */}
+          {oops && (
+            <span className="oops" key={`o${s.commandId}`}>
+              <span className="oops-line">
+                Ops! <FailLine fail={oops} />
+              </span>
+              <span className="oops-more">{s.lives ? <Hearts {...s.lives} /> : 'Vamos de novo!'}</span>
             </span>
-            {Array.from({ length: drill.goal }, (_, i) => (
-              <span key={i} className={i < s.score ? 'on' : ''} aria-hidden="true" />
+          )}
+          {s.status === 'countin' &&
+            (s.count > 0 ? (
+              <span className="count" key={`n${s.count}`}>
+                {s.count}
+              </span>
+            ) : (
+              <span className="ready">Prepare-se…</span>
             ))}
-          </div>
-        ) : (
-          <>
-            <div className={`score ${hitOn ? `bump-${s.hitId % 2}` : ''}`}>
-              <span className="sr-only">Pontos: </span>
-              {s.score}
-              {hitOn && (
-                <span className={`plus-one cmd-${s.lastHit}`} key={s.hitId} aria-hidden="true">
-                  +1
-                </span>
-              )}
+          {cmd && (
+            <span className={`cmd cmd-${s.command}`} key={s.commandId}>
+              <span className="cmd-icon">{cmd.icon}</span>
+              {cmd.word}
+            </span>
+          )}
+          {/* a batida (enquanto a música toca) e o prazo do comando, logo abaixo dele */}
+          {(s.status === 'countin' || s.status === 'playing') && (
+            <Rhythm beat={s.beat} command={s.command} commandId={s.commandId} bar={s.timeBar} />
+          )}
+          {cmd?.hint ? (
+            <span className="cmd-hint">{sensorOk ? cmd.hint : 'Toque no cartão!'}</span>
+          ) : newPiece ? (
+            // no Ação, a peça nova e a aceleração chegam no mesmo acerto: uma faixa só
+            <span className="speedup unlock" key={`u${s.unlockId}`}>
+              <Icon name="novidade" /> Peça nova: {newPiece.icon} {newPiece.word}
+              {fast && <small>· mais rápido</small>}
+            </span>
+          ) : fast ? (
+            <span className="speedup" key={`s${s.speedupId}`}>
+              <Icon name="rapido" /> Mais rápido! <small>Velocidade {s.level}</small>
+            </span>
+          ) : null}
+        </div>
+        <div className="hud-side right">
+          {s.lives && <Lives {...s.lives} />}
+          {drill ? (
+            // minidesafio: um ponto por acerto, até a meta (sem pontuação nem recorde)
+            <div className="drill-dots">
+              <span className="sr-only">
+                Desafio: {s.score} de {drill.goal}
+              </span>
+              {Array.from({ length: drill.goal }, (_, i) => (
+                <span key={i} className={i < s.score ? 'on' : ''} aria-hidden="true" />
+              ))}
             </div>
-            {/* o lugar fica, para o placar não mudar de posição; "🏆 0" não aparece */}
-            <div className="best">
-              {s.best > 0 && (
-                <>
-                  <Icon name="trofeu" />
-                  <span className="sr-only">Recorde:</span> {s.best}
-                </>
-              )}
-            </div>
-          </>
-        )}
+          ) : (
+            <>
+              <div className={`score ${hitOn ? `bump-${s.hitId % 2}` : ''}`}>
+                <span className="sr-only">Pontos: </span>
+                {s.score}
+                {hitOn && (
+                  <span className={`plus-one cmd-${s.lastHit}`} key={s.hitId} aria-hidden="true">
+                    +1
+                  </span>
+                )}
+              </div>
+              {/* o lugar fica, para o placar não mudar de posição; "🏆 0" não aparece */}
+              <div className="best">
+                {s.best > 0 && (
+                  <>
+                    <Icon name="trofeu" />
+                    <span className="sr-only">Recorde:</span> {s.best}
+                  </>
+                )}
+              </div>
+            </>
+          )}
+        </div>
       </header>
 
       {/* leitor de tela: o comando na hora em que aparece; o placar a cada 5 pontos */}
@@ -188,57 +237,13 @@ export function GameScreen({
         {fast && <span key={s.speedupId}>Mais rápido!</span>}
       </div>
 
-      <div className="callout" aria-hidden="true">
-        {/* contagem de entrada: um número por batida, no instante em que ela é ouvida */}
-        {/* errou sem encerrar: o que aconteceu e quantas vidas restam, até a contagem */}
-        {oops && (
-          <span className="oops" key={`o${s.commandId}`}>
-            <span className="oops-line">
-              Ops! <FailLine fail={oops} />
-            </span>
-            <span className="oops-more">{s.lives ? <Hearts {...s.lives} /> : 'Vamos de novo!'}</span>
-          </span>
-        )}
-        {s.status === 'countin' &&
-          (s.count > 0 ? (
-            <span className="count" key={`n${s.count}`}>
-              {s.count}
-            </span>
-          ) : (
-            <span className="ready">Prepare-se…</span>
-          ))}
-        {cmd && (
-          <span className={`cmd cmd-${s.command}`} key={s.commandId}>
-            <span className="cmd-icon">{cmd.icon}</span>
-            {cmd.word}
-          </span>
-        )}
-        {/* a batida (enquanto a música toca) e o prazo do comando, logo abaixo dele */}
-        {(s.status === 'countin' || s.status === 'playing') && (
-          <Rhythm beat={s.beat} command={s.command} commandId={s.commandId} bar={s.timeBar} />
-        )}
-        {cmd?.hint ? (
-          <span className="cmd-hint">{sensorOk ? cmd.hint : 'Toque no cartão!'}</span>
-        ) : newPiece ? (
-          // no Ação, a peça nova e a aceleração chegam no mesmo acerto: uma faixa só
-          <span className="speedup unlock" key={`u${s.unlockId}`}>
-            <Icon name="novidade" /> Peça nova: {newPiece.icon} {newPiece.word}
-            {fast && <small>· mais rápido</small>}
-          </span>
-        ) : fast ? (
-          <span className="speedup" key={`s${s.speedupId}`}>
-            <Icon name="rapido" /> Mais rápido! <small>Velocidade {s.level}</small>
-          </span>
-        ) : null}
-      </div>
-
       <OneTap.Provider value={s.oneTap}>
         <section className={`board ${all ? 'all' : ''} ${drill && drill.group !== 'classico' ? 'drill' : ''}`}>
           {(all ? ALL_ACTIONS : s.pool).map((a) => {
             // peça desligada no perfil: a célula fica vazia (as outras não mudam de lugar)
             if (all && s.off.includes(a))
               return (
-                <div key={a} className="slot">
+                <div key={a} className="slot off">
                   <div className="piece-off" aria-hidden="true" />
                 </div>
               );
@@ -288,7 +293,7 @@ export function GameScreen({
             return (
               <div
                 key={a}
-                className={`slot ${fresh && s.unlocked === a ? 'woke' : ''} ${hitOn && s.lastHit === a ? hitCls : ''} ${failCls(a)}`}
+                className={`slot slot-${a} ${fresh && s.unlocked === a ? 'woke' : ''} ${hitOn && s.lastHit === a ? hitCls : ''} ${failCls(a)}`}
                 onPointerDownCapture={(e) => {
                   setTried(s.commandId);
                   // modo um toque: encostar na peça já é o gesto inteiro (o gesto de verdade nem começa)

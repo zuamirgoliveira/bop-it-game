@@ -1079,6 +1079,43 @@ select {
   margin: 0;
   font-size: 1.2rem;
 }
+/* cabeçalho da partida (proposta, 7.7): deitado, uma faixa só, com o comando no meio, para
+   sobrar altura para as peças; em pé, Pausar e o placar em cima e o comando embaixo */
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) minmax(0, 1fr);
+  grid-template-areas: 'left callout right';
+  align-items: start;
+  gap: var(--sp-3);
+  padding: 0.75rem 1rem 0;
+}
+.hud-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  min-width: 0;
+}
+.hud-side.left {
+  grid-area: left;
+}
+.hud-side.right {
+  grid-area: right;
+  justify-content: flex-end;
+}
+.top > .callout {
+  grid-area: callout;
+}
+.hud-side .turn {
+  max-width: 100%;
+}
+@media (orientation: portrait) {
+  .top {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas: 'left right' 'callout callout';
+    row-gap: 0;
+  }
+}
 .score {
   font-family: var(--font-display);
   font-size: var(--fs-score);
@@ -1107,6 +1144,8 @@ select {
 .best {
   color: var(--muted);
   font-size: 1.2rem;
+  /* o lugar do recorde existe mesmo sem recorde: o "+1" sobe ali, sem sair da tela */
+  min-width: 2.5rem;
 }
 /* Área do comando: a 1ª linha (comando, contagem) fica sempre no mesmo lugar; logo
    abaixo, a linha do ritmo; a última (dica de sensor ou "Mais rápido!") aparece
@@ -1191,6 +1230,7 @@ select {
 .oops-line {
   font-size: clamp(1.4rem, 4vmin, 2rem);
   font-weight: 800;
+  text-align: center;
 }
 .oops-more {
   font-size: 1.5rem;
@@ -1503,35 +1543,59 @@ select {
   }
 }
 
-/* Modo Ação: as 13 peças sempre na tela, em grade.
-   Deitado 5×3, em pé 3×5; o Bate! fica na célula central. */
+/* Modo Ação (proposta, 7.7): as 15 peças sempre na tela, cada uma num encaixe. Deitado 5×3,
+   em pé 3×5; o Bate! fica na célula central. Os encaixes são todos do mesmo tamanho, o
+   maior que cabe no espaço (--s); as laterais ficam livres (≥ 32 px), onde começa o gesto
+   de voltar do Android */
 .board.all {
-  --s: clamp(4.5rem, 14vmin, 8rem);
+  container-type: size;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   grid-template-rows: repeat(3, 1fr);
   grid-auto-flow: dense;
   place-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem 0.5rem 0.75rem;
+  gap: var(--sp-2);
+  padding: var(--sp-2) 2rem var(--sp-3);
+}
+.board.all > .slot {
+  --s: min((100cqw - 4 * var(--sp-2)) / 5, (100cqh - 2 * var(--sp-2)) / 3);
+  /* tamanho do desenho da peça dentro do encaixe (sobra lugar para o rótulo embaixo) */
+  --g: calc(var(--s) * 0.64);
+  display: grid;
+  place-items: center;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 22%;
+  background: color-mix(in srgb, var(--bg2) 72%, #000);
+  box-shadow: inset 0 4px 0 rgb(0 0 0 / 0.3), inset 0 -2px 0 rgb(255 255 255 / 0.05);
+}
+/* peça desligada no perfil: a célula fica vazia, sem encaixe */
+.board.all > .slot.off {
+  background: none;
+  box-shadow: none;
+}
+.board.all > .slot-bop {
+  grid-column: 3;
+  grid-row: 2;
 }
 .board.all .piece {
   grid-area: auto;
-  gap: 0.3rem;
+  gap: 0.2rem;
 }
 .board.all .bop {
-  grid-column: 3;
-  grid-row: 2;
-  width: calc(var(--s) * 1.35);
-  border-width: 0.45rem;
-  box-shadow: 0 8px 0 var(--c-deep);
+  width: calc(var(--s) * 0.9);
+  border-width: 0.4rem;
+  box-shadow: 0 6px 0 var(--c-deep);
 }
 @media (orientation: portrait) {
   .board.all {
     grid-template-columns: repeat(3, 1fr);
     grid-template-rows: repeat(5, 1fr);
   }
-  .board.all .bop {
+  .board.all > .slot {
+    --s: min((100cqw - 2 * var(--sp-2)) / 3, (100cqh - 4 * var(--sp-2)) / 5);
+  }
+  .board.all > .slot-bop {
     grid-column: 2;
     grid-row: 3;
   }
@@ -1543,10 +1607,10 @@ select {
   font-size: 1.3rem;
 }
 .board.all .knob {
-  width: var(--s);
+  width: var(--g);
 }
 .board.all .knob-wrap {
-  --orbit: calc(var(--s) * 0.3);
+  --orbit: calc(var(--g) * 0.3);
 }
 .board.all .gesture-badge {
   font-size: 1rem;
@@ -1558,15 +1622,21 @@ select {
   font-size: 1.9rem;
 }
 .board.all .track {
-  width: calc(var(--s) * 0.45);
-  height: calc(var(--s) * 1.1);
+  width: calc(var(--g) * 0.42);
+  height: var(--g);
 }
 .board.all .camera {
-  width: var(--s);
+  width: calc(var(--s) * 0.78);
 }
 .board.all .nail-pad,
 .board.all .mic {
-  width: calc(var(--s) * 0.85);
+  width: var(--g);
+}
+/* a base que afunda (sombra de 8 px) não ocupa lugar: o rótulo fica abaixo dela */
+.board.all .camera,
+.board.all .nail-pad,
+.board.all .mic {
+  margin-bottom: 0.4rem;
 }
 .board.all .mic {
   font-size: 2rem;
@@ -1576,8 +1646,8 @@ select {
 .board.all .balloon-pad,
 .board.all .window,
 .board.all .motion-card {
-  width: calc(var(--s) * 1.15);
-  height: calc(var(--s) * 0.95);
+  width: calc(var(--s) * 0.86);
+  height: var(--g);
 }
 .board.all .motion-card {
   padding: 0.25rem;
@@ -2522,14 +2592,14 @@ select {
 }
 /* Ação: peça desligada no perfil ocupa a célula, vazia */
 .piece-off {
-  width: var(--s);
-  aspect-ratio: 1;
+  width: 100%;
+  height: 100%;
 }
 /* Ação: peça bloqueada = encaixe vazio com cadeado; só a próxima diz quanto falta */
 .socket {
-  width: var(--s);
-  aspect-ratio: 1;
-  border-radius: 24%;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
   border: 3px solid #4a3a73;
   background: #1d1236;
   color: #6f61a3;

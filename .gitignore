@@ -1,5 +1,6 @@
 node_modules
 dist
+dist-galeria
 public/icon-*.png
 *.log
 *.tsbuildinfo
