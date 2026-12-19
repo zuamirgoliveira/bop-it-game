@@ -96,6 +96,9 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
   // modos solo: o perfil de quem joga (o recorde do alto é dele); não muda durante a partida
   const [me] = useState(activeProfile);
   const chip = turn ?? (s.pass ? null : me);
+  // mão animada na peça pedida que quem joga ainda não sabe, até a pessoa tentar (tocar numa peça)
+  const [tried, setTried] = useState(-1);
+  const showHand = s.demo && tried !== s.commandId;
   const failCls = (a: Action) =>
     !failing
       ? ''
@@ -218,16 +221,16 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
                 </div>
               );
             // `active` é o brilho da peça pedida, que o perfil pode limitar ou desligar
-            const p = { onAct: () => input(a), active: s.command === a && s.glow };
+            const p = { onAct: () => input(a), active: s.command === a && s.glow, demo: s.command === a && showHand };
             const progress = s.command === a ? s.motionProgress : 0;
             const piece = (() => {
             switch (a) {
               case 'twist':
-                return <TwistKnob key={a} onTwist={p.onAct} active={p.active} />;
+                return <TwistKnob key={a} onTwist={p.onAct} active={p.active} demo={p.demo} />;
               case 'bop':
-                return <BopButton key={a} onBop={p.onAct} active={p.active} />;
+                return <BopButton key={a} onBop={p.onAct} active={p.active} demo={p.demo} />;
               case 'pull':
-                return <PullLever key={a} onPull={p.onAct} active={p.active} />;
+                return <PullLever key={a} onPull={p.onAct} active={p.active} demo={p.demo} />;
               case 'selfie':
                 return <SelfieCamera key={a} {...p} />;
               case 'hammer':
@@ -257,16 +260,14 @@ export function GameScreen({ onExit, onTrain }: { onExit: () => void; onTrain: (
               <div
                 key={a}
                 className={`slot ${fresh && s.unlocked === a ? 'woke' : ''} ${hitOn && s.lastHit === a ? hitCls : ''} ${failCls(a)}`}
-                // modo um toque: encostar na peça já é o gesto inteiro (o gesto de verdade nem começa)
-                onPointerDownCapture={
-                  s.oneTap
-                    ? (e) => {
-                        e.stopPropagation();
-                        e.preventDefault();
-                        p.onAct();
-                      }
-                    : undefined
-                }
+                onPointerDownCapture={(e) => {
+                  setTried(s.commandId);
+                  // modo um toque: encostar na peça já é o gesto inteiro (o gesto de verdade nem começa)
+                  if (!s.oneTap) return;
+                  e.stopPropagation();
+                  e.preventDefault();
+                  p.onAct();
+                }}
               >
                 {piece}
               </div>

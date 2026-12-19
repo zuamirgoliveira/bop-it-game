@@ -1,5 +1,7 @@
-import { Action, CLASSIC_POOL, VOICE_KEYS, actionModePool, createUnlockOrder, isMotion, touchIgnored } from './actions';
-import { HELP, Player, activeProfile } from './players';
+import {
+  ALL_ACTIONS, Action, CLASSIC_POOL, VOICE_KEYS, actionModePool, createUnlockOrder, isMotion, touchIgnored,
+} from './actions';
+import { HELP, Player, activeProfile, addLearned, loadLearned } from './players';
 import { PassSession } from './session';
 import { MotionTracker } from './motion';
 import { MicMeter } from './mic';
@@ -70,6 +72,8 @@ export interface Snapshot {
   beat: number;
   /** Barra de prazo embaixo do comando (ajuste de quem joga); o quanto falta vem de `deadlineLeft()`. */
   timeBar: boolean;
+  /** Quem joga ainda não sabe a peça do comando (nunca a acertou): a mão animada mostra o gesto nela. */
+  demo: boolean;
   /** Nível de velocidade: 1 no início, +1 a cada aceleração. */
   level: number;
   /** Incrementa a cada aceleração (para mostrar o "Mais rápido!"). */
@@ -124,7 +128,7 @@ export class Runner {
   private wakeLock: WakeLockSentinel | null = null;
   snap: Snapshot = {
     status: 'idle', mode: 'vox', pieceSet: 'vox', pass: null, score: 0, bpm: KIDS_CONFIG.startBpm,
-    count: 0, beat: -1, timeBar: true, level: 1, speedupId: 0, command: null, pool: CLASSIC_POOL, nextPiece: null, unlocked: null, unlockId: 0,
+    count: 0, beat: -1, timeBar: true, demo: false, level: 1, speedupId: 0, command: null, pool: CLASSIC_POOL, nextPiece: null, unlocked: null, unlockId: 0,
     commandId: 0, glow: true, lives: null, endless: false, oneTap: false, off: [],
     lastHit: null, hitId: 0, fail: null, best: 0, newRecord: false,
     motionProgress: 0, motionAvailable: false, micAvailable: false,
@@ -151,6 +155,9 @@ export class Runner {
   private touchOnly = false;
   /** Comando na tela: quando soou e até quando vale (tempo de áudio), para a barra de prazo. */
   private cmdWindow: { start: number; end: number } | null = null;
+  /** Quem está com o tablet ('' = sem perfil) e as peças que já acertou alguma vez. */
+  private learnerId = '';
+  private learned = new Set<Action>();
 
   constructor() {
     if (typeof document === 'undefined') return;
@@ -248,7 +255,18 @@ export class Runner {
     this.game!.setIgnoreEarly(t.earlyOk);
     this.glowMode = t.glow;
     this.touchOnly = t.touchOnly;
+    this.learnerId = p?.id ?? '';
+    this.learned = new Set(loadLearned(this.learnerId));
+    this.game!.setLearning(ALL_ACTIONS.filter((a) => !this.learned.has(a)));
     this.set({ oneTap: t.oneTap, timeBar: t.timeBar, ...this.sensorFlags() });
+  }
+
+  /** Primeiro acerto de uma peça: ela deixa de mostrar a mão e de ganhar o prazo de peça nova. */
+  private learn(action: Action) {
+    if (this.learned.has(action)) return;
+    this.learned.add(action);
+    addLearned(this.learnerId, action);
+    this.game?.setLearning(ALL_ACTIONS.filter((a) => !this.learned.has(a)));
   }
 
   /** Peças em jogo e, no Ação, a próxima a liberar. */
@@ -447,7 +465,7 @@ export class Runner {
         const sensors = this.sensorFlags();
         this.set({
           status: 'playing', command: e.action, commandId: this.snap.commandId + 1, glow,
-          motionProgress: 0, ...sensors,
+          demo: !this.learned.has(e.action), motionProgress: 0, ...sensors,
         });
         if (isMotion(e.action) && sensors.motionAvailable) this.armMotion(e.action);
         if (e.action === 'shout' && sensors.micAvailable) this.armMic();
@@ -551,6 +569,7 @@ export class Runner {
         a.actionSfx(action, a.now, 0.7);
         this.session?.hit();
         this.idleMisses = 0;
+        this.learn(action);
         // Ação: o acerto que fecha 10 pontos libera uma peça (a última do pool)
         const grew = this.game.pool.length > this.snap.pool.length;
         this.set({

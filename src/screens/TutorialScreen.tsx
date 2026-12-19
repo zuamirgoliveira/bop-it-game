@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ACTIONS, ALL_ACTIONS, Action, isMotion } from '../engine/actions';
 import { runner } from '../engine/runner';
+import { addLearned, getActiveId } from '../engine/players';
 import { BopButton, PullLever, TwistKnob } from '../components/Pieces';
 import {
   FlickPad, GolfClub, HammerNail, MotionCard, SelfieCamera, SingMic,
@@ -35,6 +36,8 @@ export function TutorialScreen({ onExit, initial }: { onExit: () => void; initia
   const [progress, setProgress] = useState(0);
   const [sensor, setSensor] = useState(true);
   const [flash, setFlash] = useState(0);
+  // a mão animada mostra o gesto até a primeira tentativa em cada peça
+  const [tried, setTried] = useState(false);
   const current = useRef(action);
   const rearm = useRef<number>();
 
@@ -43,6 +46,8 @@ export function TutorialScreen({ onExit, initial }: { onExit: () => void; initia
     const audio = runner.audio;
     audio?.actionSfx(a, audio.now, 0.8);
     navigator.vibrate?.(40);
+    // acertou aqui: na partida, a peça já não precisa da mão animada (para o perfil ativo)
+    addLearned(getActiveId(), a);
     setHits((h) => h + 1);
     setFlash((f) => f + 1);
     setProgress(1);
@@ -69,6 +74,7 @@ export function TutorialScreen({ onExit, initial }: { onExit: () => void; initia
     current.current = a;
     setAction(a);
     setHits(0);
+    setTried(false);
     setSensor(true);
     clearTimeout(rearm.current);
     runner.stopPractice();
@@ -93,15 +99,15 @@ export function TutorialScreen({ onExit, initial }: { onExit: () => void; initia
     document.querySelector('.tut-chip.on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }, []);
 
-  const p = { onAct: () => success(action), active: true };
+  const p = { onAct: () => success(action), active: true, demo: !tried };
   const piece = (() => {
     switch (action) {
       case 'bop':
-        return <BopButton onBop={p.onAct} active />;
+        return <BopButton onBop={p.onAct} active demo={p.demo} />;
       case 'twist':
-        return <TwistKnob onTwist={p.onAct} active />;
+        return <TwistKnob onTwist={p.onAct} active demo={p.demo} />;
       case 'pull':
-        return <PullLever onPull={p.onAct} active />;
+        return <PullLever onPull={p.onAct} active demo={p.demo} />;
       case 'selfie':
         return <SelfieCamera {...p} />;
       case 'hammer':
@@ -164,7 +170,9 @@ export function TutorialScreen({ onExit, initial }: { onExit: () => void; initia
               : 'Sensor de movimento indisponível: no jogo este cartão vira um botão de toque.'}
           </p>
         )}
-        <div className="tut-piece">{piece}</div>
+        <div className="tut-piece" onPointerDownCapture={() => setTried(true)}>
+          {piece}
+        </div>
         <button
           className="chip"
           onClick={async () => {

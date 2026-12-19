@@ -62,6 +62,7 @@ src/
     TuneParts.tsx          # controles dos dois diálogos (Choice, Stepper)
     TempoExtra.tsx         # escolha do Tempo extra (🐢 Bastante · 🐇 Um pouco · Nenhum) e selo ✓
     a11y.tsx               # semântica das peças (pieceA11y, GESTURE) e Emoji decorativo
+    GestureHint.tsx        # mão animada que faz o gesto da peça (peça que a pessoa ainda não sabe; Aprender)
   screens/
     Menu.tsx               # tela inicial: chip de perfil, Clássico, Ação, Passa! + 🎓 Aprender + 🔧
     PassSetupScreen.tsx    # Passa!: peças (Clássico/Ação) e jogadores (perfis salvos ou novos)
@@ -111,7 +112,7 @@ Máquina de estados `countin → playing → over`, sem dependência de navegado
 - Toques durante a contagem inicial são ignorados.
 - `KIDS_CONFIG`: 85 BPM → +5 a cada 5 acertos → teto de 140; janela de 3 batidas; contagem inicial de 4 batidas; ações de sensor ganham +2 batidas, e Limpa!/Grita! +1.
 - `CLASSIC_CONFIG` (Clássico): igual, mas **depois do teto** a janela encolhe 0,1 batida a cada 5 acertos, até 2,5 (`minWindowBeats`/`windowStep`). O modo Ação mantém a janela fixa.
-- **Ação recém-liberada:** os primeiros `NEW_ACTION_REQUESTS` (3) pedidos dela ganham +`NEW_ACTION_EXTRA_BEATS` (2) batidas de prazo.
+- **Ação recém-liberada:** os primeiros `NEW_ACTION_REQUESTS` (3) pedidos dela ganham +`NEW_ACTION_EXTRA_BEATS` (2) batidas de prazo. O mesmo extra vale para as peças que o jogador da vez ainda não sabe (`setLearning`), sem somar os dois.
 - **Depois de um erro**, o `Game` fica `over`, mas pode seguir com `handoff()` + `resume(t)` (Passa!, vidas, sem fim). `slowDown()` volta um degrau de velocidade, sem ficar abaixo da do começo.
 - Toque numa ação **fora do conjunto em jogo** é ignorado (não é erro).
 
@@ -133,6 +134,7 @@ Singleton exportado como `runner`. Responsabilidades:
 - **Pausa** (`pause` / `continuePlay`): status `paused`, por cima da partida ou da passagem do Passa!. Reaproveita `handoff`/`resume`: a música para na hora, o comando em aberto é descartado e a volta tem contagem de 4 no mesmo BPM. Pausa sozinha quando o app vai para segundo plano (`visibilitychange`) ou sai da tela cheia.
 - **Tela cheia e orientação** (`immersive`, `lockOrientation`): a partida trava a tela na orientação em que o tablet estava; no fim ou ao sair, ela volta a girar.
 - **Treino** (`practice` / `stopPractice` / `endPractice`): usa os mesmos detectores na tela Aprender, sem `Game`.
+- **Peças que a pessoa já sabe** (`loadLearned`/`addLearned` em players.ts): a peça entra na lista no primeiro acerto, na partida ou no Aprender. Até lá, quando ela é pedida, `snap.demo` liga a mão animada (`GestureHint`) e o `Game` dá o prazo de peça nova. `applyTurn` carrega a lista de quem está com o tablet.
 - **Erro que não encerra** (ajuste "Quando errar": 3 vidas ou sem fim, só nos modos solo): `loseLife` põe o status `oops` (a peça certa aparece, a música para, `slowDown`) e, depois de `FAIL_REVEAL_MS` + `OOPS_MS`, retoma com contagem. `snap.lives` alimenta os corações do placar; no sem fim (`snap.endless`) não há recorde, e 3 estouros de tempo seguidos (`IDLE_PAUSE_MISSES`) pausam a partida.
 - **Ajustes de quem joga** ([tuning.ts](src/engine/tuning.ts)): nos modos solo, `start` monta o `Game` com `applyTuning(config do modo, tuningOf(perfil ativo))` (velocidade no começo e máxima; aceleração "devagar" dobra `hitsPerStep`, "não acelera" põe o teto no começo; a janela do Clássico só encolhe com aceleração normal). `applyTurn` aplica as ajudas de quem está com o tablet: Tempo extra, toque antes da hora, barra de prazo (`snap.timeBar`; desligada no Começando), brilho (`snap.glow`: a peça pedida acende sempre, só nos `NEW_ACTION_REQUESTS` primeiros pedidos dela, ou nunca), um toque (`snap.oneTap`) e sem mexer o tablet (`touchOnly`: `sensorFlags()` diz que sensor e microfone não estão disponíveis, então os cartões viram botões; nos modos solo, os sensores nem ligam e o microfone nem é pedido). No Ação, as peças desligadas (`snap.off`) saem da ordem de liberação (`unlockOrderFor`), que pode ser fixa. No Passa!, a velocidade, as peças e a ordem são as do grupo; as ajudas mudam a cada vez. As predefinições só mexem nos campos de dificuldade (`applyPreset` mantém as adaptações).
 
@@ -170,7 +172,8 @@ A gravação na tela [RecordScreen](src/screens/RecordScreen.tsx) captura **PCM 
 
 `localStorage`, com todo acesso em `try/catch`:
 - `bopit.settings` (`muted`, `latencyMs`);
-- `bopit.profiles` (perfis, cada um com `best` por modo solo e `tune`, os ajustes; sem `tune` = Normal) e `bopit.profile` (id do perfil ativo; vazio = sem perfil), em [players.ts](src/engine/players.ts);
+- `bopit.profiles` (perfis, cada um com `best` por modo solo, `tune`, os ajustes, e `learned`, as peças que já acertou; sem `tune` = Normal) e `bopit.profile` (id do perfil ativo; vazio = sem perfil), em [players.ts](src/engine/players.ts);
+- `bopit.learned`: peças que quem joga **sem perfil** já acertou;
 - `bopit.best`: recordes de quem joga **sem perfil** (`vox`, `beat`, `acao`) e o recorde do grupo no Passa! (`passa`). `getBest`/`setBest` escolhem sozinhos entre o perfil ativo e esse registro;
 - `bopit.passRoster` (ids da última escalação do Passa!) e `bopit.passSet` (peças do Passa!);
 - `bopit.players`: jogadores do Passa! de antes dos perfis. Viram perfis na primeira leitura de `loadProfiles` e ficam intactos (voltar para uma versão antiga não perde nada).
@@ -227,10 +230,11 @@ Gestos de toque **incompletos são ignorados** (não são erro), por exemplo um 
 
 1. **[actions.ts](src/engine/actions.ts):** acrescentar o id ao tipo `Action` e a entrada em `ACTIONS`, com `word`, `icon`, `key` de teste no teclado e `hint` se for de sensor. Depois colocar o id num nível de `EXTRA_TIERS`. A grade da tela tem 15 posições; se passar disso, ajuste o layout `.board.all`.
 2. **[audio.ts](src/engine/audio.ts):** criar um `case` em `actionSfx` com o som da peça.
-3. **Componente da peça** em `components/`, com as props `{ onAct, active }` (`active` é só o brilho da peça pedida, que o perfil pode desligar: não ligue lógica do gesto a ele):
+3. **Componente da peça** em `components/`, com as props `{ onAct, active, demo }` (`active` é só o brilho da peça pedida, que o perfil pode desligar: não ligue lógica do gesto a ele; `demo` mostra a mão animada):
    - use Pointer Events com `setPointerCapture` (o multitoque funciona sozinho);
    - dispare `onAct()` **uma vez** por gesto completo (o modo um toque não precisa de nada na peça: o invólucro `.slot` do GameScreen captura o toque antes do gesto);
-   - dê retorno visual a cada etapa do gesto;
+   - dê retorno visual a cada etapa do gesto, e uma dica fixa de direção ou de contagem (`.gesture-badge`: ↻, ←, 2×);
+   - ponha `<GestureHint action={id} show={demo} />` no elemento do gesto (a ponta do dedo fica no centro dele; ajuste o ponto no CSS) e escolha o movimento da mão em `KIND` ([GestureHint.tsx](src/components/GestureHint.tsx));
    - no elemento do gesto, espalhe `{...pieceA11y(id, onAct)}` e ponha `<GestureDesc action={id} />`; escreva o gesto em `GESTURE` ([a11y.tsx](src/components/a11y.tsx)). Enter e Espaço fazem o gesto inteiro.
 4. **Ligar a peça** no `switch` de [GameScreen.tsx](src/screens/GameScreen.tsx) **e** no de [TutorialScreen.tsx](src/screens/TutorialScreen.tsx), e escrever a instrução em `HOWTO` na tela Aprender.
 5. **Se for de sensor:** criar o detector em `motion.ts` (ou `mic.ts`), registrá-lo em `createDetector` / `isMotion` e dar prazo extra em `KIDS_CONFIG.extraBeats`.

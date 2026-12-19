@@ -128,6 +128,45 @@ describe('modo Ação', () => {
     expect(c.deadline - c.time).toBeCloseTo((3 + 2 + 2) * g.spb);
   });
 
+  it('peça que quem joga ainda não sabe ganha o prazo de peça nova, até acertá-la', () => {
+    type Cmd = Extract<GameEvent, { type: 'command' }>;
+    const g = new Game(KIDS_CONFIG, () => 0);
+    g.setLearning(['bop']);
+    g.start(0);
+    let c = run(g, 0, 4).find((e) => e.type === 'command') as Cmd;
+    expect(c.action).toBe('bop');
+    expect(c.deadline - c.time).toBeCloseTo((3 + NEW_ACTION_EXTRA_BEATS) * g.spb);
+    // acertou (o runner tira a peça da lista): o próximo pedido do Bate! tem o prazo normal
+    let t = c.time + 0.2;
+    g.input('bop', t);
+    g.setLearning([]);
+    for (let i = 0; i < 12; i++) {
+      c = run(g, t, t + 4).find((e) => e.type === 'command') as Cmd;
+      if (c.action === 'bop') break;
+      t = c.time + 0.2;
+      g.input(c.action, t);
+    }
+    expect(c.action).toBe('bop');
+    expect(c.deadline - c.time).toBeCloseTo(3 * g.spb);
+  });
+
+  it('peça recém-liberada que a pessoa também não sabe: o prazo extra não soma', () => {
+    const g = new Game({ ...KIDS_CONFIG, pool: actionModePool }, () => 0);
+    g.setLearning(['selfie']);
+    g.start(0);
+    let t = 0;
+    let c!: Extract<GameEvent, { type: 'command' }>;
+    for (let i = 0; i <= UNLOCK_EVERY; i++) {
+      c = run(g, t, t + 4).find((e) => e.type === 'command') as Extract<GameEvent, { type: 'command' }>;
+      if (i < UNLOCK_EVERY) {
+        t = c.time + 0.2;
+        g.input(c.action, t);
+      }
+    }
+    expect(c.action).toBe('selfie');
+    expect(c.deadline - c.time).toBeCloseTo((3 + NEW_ACTION_EXTRA_BEATS) * g.spb);
+  });
+
   it('dá prazo extra às ações de movimento', () => {
     const g = new Game({ ...KIDS_CONFIG, pool: ['drink'] }, () => 0);
     g.start(0);

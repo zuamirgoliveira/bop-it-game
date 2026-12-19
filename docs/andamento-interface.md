@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 2.5 feito. Próximo: item 2.6 (mão animada no 1º pedido de cada peça; setas e progresso em todas as peças, seção 7.3 da proposta).
+Item 2.6 feito. Próximo: item 2.7 (Aprender como trilha: grupos, estrelas, "Próxima", minidesafio, instrução falada, seção 7.2 da proposta; junto, o "Quem vai jogar?" na primeira abertura, que ficou do 2.1).
 
 ## Itens
 
@@ -60,7 +60,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 2.3 | Vidas e modo Tranquilo | feito |
 | 2.4 | Escolher peças, modo um toque, sensores por toque, ordem fixa | feito |
 | 2.5 | Batida visível contínua e barra de prazo opcional | feito |
-| 2.6 | Mão animada no 1º pedido de cada peça; setas e progresso em todas | pendente |
+| 2.6 | Mão animada no 1º pedido de cada peça; setas e progresso em todas | feito |
 | 2.7 | Aprender como trilha: grupos, estrelas, "Próxima", minidesafio, instrução falada | pendente |
 | 2.8 | Volumes separados, som suave, velocidade da voz sintética | pendente |
 | 2.9 | Área dos adultos, calibração do atraso por toque, gravação em sequência, nomes falados | pendente |
@@ -147,6 +147,15 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Para validar:** a barra aparece para quem joga sem perfil, porque esse é o Normal. É a primeira mudança visível na partida de quem já joga hoje; se for melhor manter o jogo de sempre igual, basta trocar o padrão do Normal para desligado (`NORMAL_PRESET` em tuning.ts).
   - Ajustes finos: o tempo para responder cabe numa linha ("Para responder: de 4,3 s a 2,7 s"). Deitado, Cancelar e Pronto sobem para a coluna da direita (também em "Peças e gestos"), para a linha nova caber sem rolar. A área do comando ficou 1 rem mais alta, cerca de 16 px a menos para o tabuleiro.
 - Capturas: cenário `ritmo`, deitado e em pé: o ponto aceso anda na contagem, a barra aparece com o comando e esvazia, some na pausa, e o Começando mostra só os pontos.
+- 2.6: primeira vez com cada peça.
+  - **Peças que a pessoa já sabe:** cada perfil guarda as peças que já acertou (`Profile.learned`; sem perfil, `bopit.learned`). A peça entra na lista no primeiro acerto, na partida ou no Aprender. Errar não conta.
+  - **Mão animada** (`GestureHint`): quando a peça pedida ainda não está na lista, um 👆 faz o gesto em cima dela, em loop: toca (Bate!, Selfie!), toca 2 e 3 vezes (Martela!, Estoura!), segura (Canta!), dá a volta no disco (Gira!), puxa para baixo (Puxa!), puxa para a esquerda e solta (Tacada!), risca para cima (Peteleco!) e esfrega (Limpa!). Some quando a pessoa encosta numa peça. No modo um toque, e nos cartões de sensor que viraram botão, a mão só toca. Nas peças de mexer o tablet, quem mostra o movimento é o ícone do cartão, agora também com o brilho desligado. No Aprender, a mão aparece em cada peça escolhida, até a primeira tentativa. Com movimento reduzido, a mão fica parada no ponto do gesto.
+  - **Prazo:** enquanto a peça não está na lista, o pedido dela ganha o prazo de peça nova (+2 batidas, `NEW_ACTION_EXTRA_BEATS`), o mesmo que a peça recém-liberada no Ação já ganhava (os dois não somam). A proposta pedia isso para as 3 peças clássicas na primeira partida; valer para toda peça ainda não acertada cobre também o Ação e o Passa!.
+  - **Dicas fixas, iguais em todas:** ↻ no canto do Gira!, ▼ no trilho do Puxa!, ← no gramado do Tacada!, além do ⇡, do 2× e do 3× que já existiam (`.gesture-badge`, um estilo só). O Canta! trocou a barra que enchia por um anel tracejado em volta do microfone, que enche enquanto o dedo segura.
+  - **Progresso do gesto:** no Gira!, um anel em volta do disco enche no sentido do giro até os 40°. No Puxa!, o trilho acende atrás da bola enquanto ela desce: dourado no caminho, amarelo quando chega nos 55 px. As outras peças já tinham (contagem, barra, taco que fica amarelo).
+  - **Gira! medido no centro do disco:** o ângulo era medido em volta do centro da peça inteira, que inclui o rótulo embaixo (uns 18 px abaixo do centro do disco). Agora é em volta do centro do disco, e o cabo branco acompanha o dedo exatamente. O limite continua 40°. **Efeito para quem joga:** girar perto da borda de cima conta o ângulo de verdade (antes contava um pouco menos) e perto da borda de baixo, um pouco menos do que antes. Quem gira em volta do disco, como a mão mostra, sente o mesmo ou um pouco mais fácil.
+  - **Efeito para quem joga:** quem nunca passou pelo Aprender vê o que fazer na primeira vez que a peça aparece, com um pouco mais de tempo, em vez de perder por tempo sem entender (criança pequena, quem não lê, idoso). As setas fixas e o progresso mostram a quem faz "quase" que precisa de mais. Para quem já joga hoje (sem perfil), a mão aparece uma vez em cada peça, até o primeiro acerto dela.
+- Capturas: cenário `maos`, deitado e em pé: mão no 1º Bate!, Gira! e Puxa!, que some ao encostar; anel do Gira! e trilho do Puxa! pela metade; as três ficam guardadas e o Bate! seguinte vem sem a mão; no Aprender, a mão no Martela! até o toque. O `pecas` confere que, no modo um toque, a mão do Gira! só toca.
 
 ## Pendências que dependem do dono
 

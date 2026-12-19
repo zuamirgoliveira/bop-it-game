@@ -510,6 +510,9 @@ const CENARIOS = {
     for (let i = 0; i < 3; i++) {
       if (i) await proximoComando(p);
       const acao = await p.eval(`[...document.querySelector(${JSON.stringify(SEL.comando)}).classList].find((x) => x.startsWith('cmd-')).slice(4)`);
+      // no modo um toque, a mão animada só toca, mesmo no Gira!
+      if (acao === 'twist' && !(await p.eval(`!!document.querySelector('.knob-wrap .gesture-hand.hand-tap')`)))
+        throw new Error('no modo um toque, a mão do Gira! não é a de tocar');
       await p.tapSel(PECA[acao]); // só um toque, mesmo no Gira! e no Puxa!
       await sleep(150);
     }
@@ -558,6 +561,88 @@ const CENARIOS = {
     if ((await p.eval(barra)) !== null) throw new Error('o Começando mostrou a barra de prazo');
     if ((await p.eval(`document.querySelectorAll('.beats span').length`)) !== 4) throw new Error('sem os 4 pontos da batida');
     await p.shot(foto('ritmo-sem-barra'));
+  },
+  // mão animada na peça que a pessoa ainda não sabe, até ela tentar; progresso do Gira! e do Puxa!
+  async maos(p, foto) {
+    const mao = (sel) => p.eval(`!!document.querySelector('${sel} .gesture-hand')`);
+    // pede um comando e espera ser o da peça `acao`, acertando as outras no caminho
+    const ate = async (acao) => {
+      for (let i = 0; i < 8; i++) {
+        await proximoComando(p);
+        const c = await p.eval(`[...document.querySelector(${JSON.stringify(SEL.comando)}).classList].find((x) => x.startsWith('cmd-')).slice(4)`);
+        if (c === acao) return;
+        await jogar(p);
+      }
+      throw new Error(`o comando ${acao} não veio`);
+    };
+    await p.tapSel(SEL.classico);
+    await ate('bop');
+    await sleep(500);
+    if (!(await mao('.piece.bop'))) throw new Error('sem a mão no 1º Bate!');
+    await p.shot(foto('maos-bate'));
+    await jogar(p);
+    // Gira!: a mão dá a volta no disco; ao encostar, some, e o anel mostra quanto falta
+    await ate('twist');
+    await sleep(700);
+    if (!(await p.eval(`!!document.querySelector('.knob-wrap .gesture-hand.hand-circle')`))) throw new Error('sem a mão no 1º Gira!');
+    await p.shot(foto('maos-gira'));
+    const k = await p.rect(PECA.twist);
+    const [kx, ky, raio] = [k.x + k.w / 2, k.y + k.h / 2, Math.min(k.w, k.h) * 0.35];
+    const arco = (graus) => [kx + raio * Math.cos(((graus - 90) * Math.PI) / 180), ky + raio * Math.sin(((graus - 90) * Math.PI) / 180)];
+    await p.toque('touchStart', [arco(0)]);
+    for (let g = 4; g <= 20; g += 4) {
+      await p.toque('touchMove', [arco(g)]);
+      await sleep(25);
+    }
+    await sleep(150);
+    if (await mao('.knob-wrap')) throw new Error('a mão do Gira! não sumiu ao encostar');
+    if (!(await p.eval(`!!document.querySelector('.twist-ring .ring-fill')`))) throw new Error('o anel do Gira! não encheu');
+    await p.shot(foto('maos-gira-progresso'));
+    for (let g = 24; g <= 72; g += 4) {
+      await p.toque('touchMove', [arco(g)]);
+      await sleep(25);
+    }
+    await p.toque('touchEnd', []);
+    // Puxa!: o trilho acende atrás da bola enquanto ela desce
+    await ate('pull');
+    await sleep(400);
+    if (!(await mao('.handle'))) throw new Error('sem a mão no 1º Puxa!');
+    await p.shot(foto('maos-puxa'));
+    const h = await p.rect(PECA.pull);
+    const [hx, hy] = [h.x + h.w / 2, h.y + h.h / 2];
+    await p.toque('touchStart', [[hx, hy]]);
+    for (let d = 6; d <= 30; d += 6) {
+      await p.toque('touchMove', [[hx, hy + d]]);
+      await sleep(25);
+    }
+    await sleep(150);
+    await p.shot(foto('maos-puxa-progresso'));
+    for (let d = 36; d <= 80; d += 8) {
+      await p.toque('touchMove', [[hx, hy + d]]);
+      await sleep(25);
+    }
+    await p.toque('touchEnd', []);
+    // as três acertadas ficam guardadas; o Bate! de novo vem sem a mão
+    await p.waitFor(`(JSON.parse(localStorage.getItem('bopit.learned') || '[]')).length === 3`, 3000);
+    await ate('bop');
+    await sleep(300);
+    if (await mao('.piece.bop')) throw new Error('a mão voltou numa peça que a pessoa já sabe');
+    await p.tapSel(SEL.pausar);
+    await p.tapSel(SEL.sair);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`, 3000);
+    // Aprender: a mão mostra o gesto até a primeira tentativa
+    await p.tapSel(SEL.aprender);
+    await p.waitFor(`!!document.querySelector('.tut-piece')`, 3000);
+    // em pé, a lista de peças rola de lado: traz o chip para a tela antes de tocar
+    await p.eval(`document.querySelector('.tut-chip.cmd-hammer').scrollIntoView({ inline: 'center', block: 'nearest' })`);
+    await sleep(300);
+    await p.tapSel('.tut-chip.cmd-hammer');
+    await sleep(500);
+    if (!(await p.eval(`!!document.querySelector('.tut-piece .gesture-hand.hand-tap2')`))) throw new Error('sem a mão no Aprender');
+    await p.shot(foto('maos-aprender'));
+    await p.tapSel(PECA.hammer);
+    await sleep(200);
+    if (await p.eval(`!!document.querySelector('.tut-piece .gesture-hand')`)) throw new Error('a mão do Aprender não sumiu ao tocar');
   },
   // leitor de tela e teclado: papel, nome e gesto das peças, região viva do comando,
   // Enter faz o gesto inteiro, foco preso nos diálogos
@@ -621,7 +706,7 @@ const ROTEIRO = [
   ['classico', DEITADO, ''], ['erro', DEITADO, ''], ['pausa', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passa', EM_PE, '-em-pe'], ['passaJogo', DEITADO, ''],
   ['passaPodio', DEITADO, ''], ['teclado', DEITADO, ''], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
   ['ajustes', DEITADO, ''], ['vidas', DEITADO, ''], ['pecas', DEITADO, ''], ['pecas', EM_PE, '-em-pe'],
-  ['ritmo', DEITADO, ''], ['ritmo', EM_PE, '-em-pe'],
+  ['ritmo', DEITADO, ''], ['ritmo', EM_PE, '-em-pe'], ['maos', DEITADO, ''], ['maos', EM_PE, '-em-pe'],
 ];
 
 // Cenários lentos: só rodam quando pedidos pelo nome (ex.: node scripts/capturas.mjs acaoLonga).

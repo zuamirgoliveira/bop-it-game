@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ACTIONS } from '../engine/actions';
 import type { PieceProps } from './TouchExtras';
 import { GestureDesc, pieceA11y } from './a11y';
+import { GestureHint } from './GestureHint';
 
 const POP_TAPS = 3;
 const POP_GAP_MS = 1200;
@@ -10,7 +11,7 @@ const POP_GAP_MS = 1200;
  * Estoura!: 3 toques no balão, com até 1,2 s entre eles.
  * O balão cresce a cada toque e estoura no terceiro, soltando confete.
  */
-export function BalloonPop({ onAct, active }: PieceProps) {
+export function BalloonPop({ onAct, active, demo }: PieceProps) {
   const st = useRef({ taps: 0, last: -Infinity });
   const [taps, setTaps] = useState(0);
   const [popped, setPopped] = useState(0);
@@ -55,7 +56,8 @@ export function BalloonPop({ onAct, active }: PieceProps) {
         <span className="balloon" key={`b${popped}`} style={{ transform: `scale(${1 + taps * 0.22})` }}>
           🎈
         </span>
-        <span className="pop-hint">{taps > 0 ? `${POP_TAPS - taps}!` : '3×'}</span>
+        <span className="gesture-badge">{taps > 0 ? `${POP_TAPS - taps}!` : '3×'}</span>
+        <GestureHint action="pop" show={demo} />
       </button>
       <span className="label" aria-hidden="true">
         {ACTIONS.pop.word}
@@ -75,7 +77,7 @@ const PICTURES = ['🌈', '⭐', '🐶', '🚀', '🦄', '🍦'];
  * Limpa!: esfregar a janela suja. A sujeira some onde o dedo passa (canvas)
  * e conta quando 60% da janela estiver limpa; depois suja de novo.
  */
-export function ScrubWindow({ onAct, active }: PieceProps) {
+export function ScrubWindow({ onAct, active, demo }: PieceProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const cleaned = useRef(new Set<number>());
   const last = useRef<{ x: number; y: number } | null>(null);
@@ -169,6 +171,7 @@ export function ScrubWindow({ onAct, active }: PieceProps) {
         <span className="scrub-bar">
           <span style={{ width: `${Math.min(1, pct / SCRUB_DONE) * 100}%` }} />
         </span>
+        <GestureHint action="scrub" show={demo} />
       </div>
       <span className="label" aria-hidden="true">
         {ACTIONS.scrub.word}

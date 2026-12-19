@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  AVATARS, COLORS, KV, Player, activeProfile, deleteProfile, getActiveId, loadProfiles, loadRoster, newProfile,
-  saveRoster, setActiveId, upsertProfiles,
+  AVATARS, COLORS, KV, Player, activeProfile, addLearned, deleteProfile, getActiveId, loadLearned, loadProfiles,
+  loadRoster, newProfile, saveRoster, setActiveId, upsertProfiles,
 } from './players';
 import { getBest, setBest } from './storage';
 
@@ -88,5 +88,31 @@ describe('recordes por perfil', () => {
     setBest('passa', 40);
     setActiveId('');
     expect(getBest('passa')).toBe(40);
+  });
+});
+
+describe('peças que a pessoa já sabe', () => {
+  it('ficam no perfil; sem perfil, num registro próprio', () => {
+    const kv = memory({ 'bopit.profiles': [{ ...ana, best: {} }, { ...bia, best: {} }] });
+    expect(loadLearned('a', kv)).toEqual([]);
+    addLearned('a', 'twist', kv);
+    addLearned('a', 'twist', kv); // a segunda vez não repete
+    addLearned('', 'bop', kv);
+    expect(loadLearned('a', kv)).toEqual(['twist']);
+    expect(loadLearned('b', kv)).toEqual([]);
+    expect(loadLearned('', kv)).toEqual(['bop']);
+    // editar o perfil não perde o que ele já sabe
+    upsertProfiles([{ ...ana, name: 'Ana Clara' }], kv);
+    expect(loadLearned('a', kv)).toEqual(['twist']);
+  });
+
+  it('dado estragado ou peça que não existe mais é ignorado', () => {
+    const kv = memory({
+      'bopit.profiles': [{ ...ana, best: {}, learned: ['pull', 'comb', 7] }],
+      'bopit.learned': 'tudo',
+    });
+    expect(loadLearned('a', kv)).toEqual(['pull']);
+    expect(loadLearned('', kv)).toEqual([]);
+    expect(loadLearned('ninguém', kv)).toEqual([]);
   });
 });

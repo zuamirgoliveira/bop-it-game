@@ -4,6 +4,7 @@
  * Tudo fica no localStorage, sempre dentro de try/catch.
  */
 
+import { ALL_ACTIONS, type Action } from './actions';
 import type { Tuning } from './tuning';
 
 /** Tempo extra (no código, "ajuda"; no documento, handicap): prazo a mais em todos os comandos da vez do jogador. */
@@ -25,6 +26,8 @@ export interface Player {
 export interface Profile extends Player {
   /** Recorde por modo solo ("vox", "acao", "beat"). O do Passa! é do grupo, não do perfil. */
   best: Record<string, number>;
+  /** Peças que a pessoa já acertou alguma vez (na partida ou no Aprender). Leia com `loadLearned`. */
+  learned?: Action[];
 }
 
 export const AVATARS = ['🦁', '🐸', '🐼', '🦊', '🐯', '🐵', '🐰', '🐶', '🐱', '🐨', '🐷', '🐮', '🐙', '🦄', '🐧', '🐻'];
@@ -81,6 +84,8 @@ function writeJSON(kv: KV | null, key: string, v: unknown) {
 
 const PROFILES = 'bopit.profiles';
 const ACTIVE = 'bopit.profile';
+/** Peças já acertadas por quem joga sem perfil. */
+const LEARNED = 'bopit.learned';
 const ROSTER = 'bopit.passRoster';
 /** Antes dos perfis: os últimos jogadores do Passa!. Viram perfis na primeira leitura. */
 const LEGACY_PLAYERS = 'bopit.players';
@@ -152,6 +157,24 @@ export function deleteProfile(id: string, kv = ls()) {
 
 export function setProfileBest(id: string, mode: string, score: number, kv = ls()) {
   saveProfiles(loadProfiles(kv).map((p) => (p.id === id ? { ...p, best: { ...p.best, [mode]: score } } : p)), kv);
+}
+
+const validActions = (v: unknown): Action[] =>
+  Array.isArray(v) ? ALL_ACTIONS.filter((a) => v.includes(a)) : [];
+
+/**
+ * Peças que a pessoa já acertou alguma vez ('' = sem perfil). Até acertar uma peça, quando
+ * ela é pedida, a mão animada mostra o gesto e o prazo é o de peça nova.
+ */
+export function loadLearned(id: string, kv = ls()): Action[] {
+  if (!id) return validActions(readJSON(kv, LEARNED));
+  return validActions(loadProfiles(kv).find((p) => p.id === id)?.learned);
+}
+export function addLearned(id: string, a: Action, kv = ls()) {
+  const learned = loadLearned(id, kv);
+  if (learned.includes(a)) return;
+  if (!id) return writeJSON(kv, LEARNED, [...learned, a]);
+  saveProfiles(loadProfiles(kv).map((p) => (p.id === id ? { ...p, learned: [...learned, a] } : p)), kv);
 }
 
 function rosterIds(kv: KV | null): string[] {

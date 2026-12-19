@@ -112,6 +112,8 @@ export class Game {
   private turnExtra = 0;
   /** Toque antes de ouvir o comando: ignorado (ajuda do perfil) em vez de erro. */
   private ignoreEarly = false;
+  /** Peças que o jogador da vez ainda não acertou nenhuma vez: ganham o prazo de peça nova. */
+  private learning = new Set<Action>();
 
   constructor(
     private cfg: GameConfig = KIDS_CONFIG,
@@ -174,6 +176,11 @@ export class Game {
     this.turnExtra = beats;
   }
 
+  /** Peças que o jogador da vez ainda não sabe (nunca acertou): o pedido delas ganha `NEW_ACTION_EXTRA_BEATS`. */
+  setLearning(actions: Iterable<Action>) {
+    this.learning = new Set(actions);
+  }
+
   /**
    * Dificuldade elástica: depois de um erro que não encerra a partida (vidas, sem fim),
    * a velocidade volta um degrau, sem ficar abaixo da do começo. Diz se baixou.
@@ -229,11 +236,10 @@ export class Game {
         const action = this.pickAction();
         this.history.push(action);
         let beats = this.windowBeats + (this.cfg.extraBeats?.[action] ?? 0) + this.turnExtra;
+        // peça recém-liberada, ou que quem joga ainda não sabe: prazo de peça nova (sem somar os dois)
         const left = this.newcomer.get(action) ?? 0;
-        if (left > 0) {
-          beats += NEW_ACTION_EXTRA_BEATS;
-          this.newcomer.set(action, left - 1);
-        }
+        if (left > 0) this.newcomer.set(action, left - 1);
+        if (left > 0 || this.learning.has(action)) beats += NEW_ACTION_EXTRA_BEATS;
         this.pending = { action, time, deadline: time + beats * this.spb };
         this.status = 'playing';
         out.push({ type: 'command', time, action, deadline: this.pending.deadline });
