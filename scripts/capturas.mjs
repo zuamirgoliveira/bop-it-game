@@ -136,6 +136,48 @@ const CENARIOS = {
     await p.eval('history.back()');
     await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`, 2000);
   },
+  // acertar o ritmo: 4 batidas para escutar, 8 para tocar junto; o atraso medido fica gravado
+  async ritmoToque(p, foto) {
+    await abrirAdultos(p);
+    await p.tapSel('texto=Acertar o ritmo');
+    await p.waitFor(`!!document.querySelector('.cal-card')`, 2000);
+    await sleep(200);
+    await p.shot(foto('ritmo-toque'));
+    await p.tapSel('texto=Começar');
+    await p.waitFor(`document.querySelector('.cal-count')?.textContent === '2'`, 5000);
+    await p.shot(foto('ritmo-toque-escuta'));
+    // "Agora!" aparece quando a primeira batida de tocar é ouvida: daí, um toque a cada batida
+    await p.waitFor(`!!document.querySelector('.cal-now')`, 5000);
+    const r = await p.rect('.cal-pad');
+    const [x, y] = [r.x + r.w / 2, r.y + r.h / 2];
+    const t0 = Date.now();
+    for (let i = 0; i < 8; i++) {
+      const falta = t0 + (i * 60000) / 90 - Date.now();
+      if (falta > 0) await sleep(falta);
+      await p.tap(x, y);
+      if (i === 4) await p.shot(foto('ritmo-toque-tocando'));
+    }
+    await p.waitFor(`!!document.querySelector('.cal-result')`, 3000);
+    await sleep(200);
+    await p.shot(foto('ritmo-toque-resultado'));
+    const ms = await p.eval(`Number(document.querySelector('.cal-value strong')?.textContent.match(/-?\\d+/)?.[0])`);
+    if (!Number.isFinite(ms) || ms < -100 || ms > 300) throw new Error(`atraso medido: ${ms}`);
+    await p.tapSel('texto=Usar este');
+    await p.waitFor(`!document.querySelector('.cal-card')`, 2000);
+    const salvo = await p.eval(`JSON.parse(localStorage.getItem('bopit.settings') || '{}').latencyMs`);
+    if (salvo !== ms) throw new Error(`atraso gravado: ${salvo}; medido: ${ms}`);
+    if (!(await p.eval(`document.querySelector('.adult').textContent.includes('atraso: ${ms} ms')`)))
+      throw new Error('o ajuste fino não mostra o atraso medido');
+    // sem tocar nada, não mede; o Voltar fecha o diálogo e fica na Área dos adultos
+    await p.tapSel('texto=Acertar o ritmo');
+    await p.waitFor(`!!document.querySelector('.cal-card')`, 2000);
+    await p.tapSel('texto=Começar');
+    await p.waitFor(`!!document.querySelector('.cal-result')`, 15000);
+    if (!(await p.eval(`document.querySelector('.cal-result').textContent.includes('Não deu para medir')`)))
+      throw new Error('sem toques, a calibração mediu algo');
+    await p.eval('history.back()');
+    await p.waitFor(`!document.querySelector('.cal-card') && !!document.querySelector('.adult')`, 2000);
+  },
   // Área dos adultos: som e ritmo, perfis (editar e criar sem trocar quem joga), vozes, sensores
   async adultos(p, foto) {
     await p.eval(`localStorage.setItem('bopit.profiles', JSON.stringify([
@@ -162,7 +204,7 @@ const CENARIOS = {
     await p.waitFor(`!document.querySelector('.overlay')`, 2000);
     await abrirAdultos(p);
     await p.shot(foto('adultos'));
-    await cabeNaTela(p, '.adult-card h3');
+    await cabeNaTela(p, '.adult-card');
     // editar outro perfil (não o de quem joga)
     await p.tapSel('[aria-label="Editar Léo"]');
     await p.waitFor(`!!document.querySelector('.profile-editor')`, 2000);
@@ -932,7 +974,7 @@ const CENARIOS = {
 // [cenário, tamanho da tela, sufixo do arquivo]
 const ROTEIRO = [
   ['menu', DEITADO, ''], ['menu', EM_PE, '-em-pe'], ['recordes', DEITADO, ''], ['config', DEITADO, ''], ['gravar', DEITADO, ''],
-  ['sensores', DEITADO, ''], ['adultos', DEITADO, ''],
+  ['sensores', DEITADO, ''], ['adultos', DEITADO, ''], ['ritmoToque', DEITADO, ''], ['ritmoToque', EM_PE, '-em-pe'],
   ['aprender', DEITADO, ''], ['aprender', EM_PE, '-em-pe'], ['aprenderPerfil', DEITADO, ''],
   ['desafio', DEITADO, ''], ['desafio', EM_PE, '-em-pe'], ['boasVindas', DEITADO, ''], ['boasVindas', EM_PE, '-em-pe'],
   ['som', DEITADO, ''], ['som', EM_PE, '-em-pe'],

@@ -310,6 +310,21 @@ export class AudioEngine {
     );
   }
 
+  /**
+   * Metrônomo da calibração do ritmo: um clique curto e seco em cada tempo (os `accents`
+   * primeiros, mais agudos, são os de escutar). Vai direto ao volume geral, então os
+   * volumes de música e efeitos não o calam (o mudo, sim). Devolve como parar.
+   */
+  clicks(times: number[], accents: number): () => void {
+    const out = this.ctx.createGain();
+    out.connect(this.master);
+    times.forEach((t, i) => {
+      const f = i < accents ? 1320 : 880;
+      this.osc(t, 'triangle', f, f, 0.05, this.env(t, 0.6, 0.001, 0.06, out));
+    });
+    return () => out.disconnect();
+  }
+
   /** Amostra para ajustar os volumes: um compasso de bateria, a voz do Bate! e o efeito dele. */
   preview() {
     const spb = 60 / 85;

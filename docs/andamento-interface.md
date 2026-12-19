@@ -19,7 +19,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 2.9 em andamento: parte 1 (Área dos adultos) feita. Próximo: parte 2, calibrar o ritmo por toque (o app toca 8 batidas, a pessoa toca junto e o app calcula o atraso). Depois: parte 3 (gravação em sequência e nomes falados no Passa!) e parte 4 (relatório local, seção 11 da proposta, que a 7.12 põe na Área dos adultos).
+Item 2.9 em andamento: partes 1 (Área dos adultos) e 2 (acertar o ritmo por toque) feitas. Próximo: parte 3, gravação em sequência (o app mostra a palavra, grava, toca e passa para a próxima) e o nome de cada jogador, falado no Passa! ("Passa para Ana!"). Depois: parte 4 (relatório local, seção 11 da proposta, que a 7.12 põe na Área dos adultos).
 
 ## Itens
 
@@ -63,7 +63,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 2.6 | Mão animada no 1º pedido de cada peça; setas e progresso em todas | feito |
 | 2.7 | Aprender como trilha: grupos, estrelas, "Próxima", minidesafio, instrução falada | feito |
 | 2.8 | Volumes separados, som suave, velocidade da voz sintética | feito |
-| 2.9 | Área dos adultos, calibração do atraso por toque, gravação em sequência, nomes falados | em andamento (parte 1 de 4) |
+| 2.9 | Área dos adultos, calibração do atraso por toque, gravação em sequência, nomes falados | em andamento (parte 2 de 4) |
 | 2.10 | Pré-permissão do microfone | pendente |
 
 ### Fase 3: identidade e encanto
@@ -198,6 +198,15 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Decisão para validar:** o "Como <nome> joga" fica fora da área protegida, como no fluxo da proposta (7.1): qualquer pessoa muda as ajudas do perfil de quem joga. O "Apagar perfil", dentro dele, continua pedindo "segure 2 s".
   - **Efeito para quem joga:** a criança não chega por acaso nos volumes, no atraso, na gravação nem nos sensores (3 s é muito para um toque sem querer e pouco para um adulto). O adulto acha tudo num lugar só, sem conta nem senha; uma pergunta de conta excluiria quem tem discalculia.
   - Capturas: `gravar` e `sensores` entram pela Área dos adultos (um toque não abre; segurando 3 s, abre; o Voltar volta para ela). Cenário novo `adultos`: Ajustes com perfil, seletor sem ✎, editar outro perfil, perfil novo sem trocar quem joga, Volumes fechando com o Voltar e a tela em pé. `perfis`, `ajustes` e `pecas` editam pelo "Como <nome> joga".
+- 2.9, parte 2: acertar o ritmo por toque (proposta, 7.12).
+  - **Como funciona** (Área dos adultos → "🎯 Acertar o ritmo"): o app toca 4 cliques agudos para escutar (a tela conta 4, 3, 2, 1) e 8 cliques para tocar junto no botão vermelho, a 90 BPM. Cada toque conta para o clique mais próximo, se estiver a menos de meia batida dele (333 ms); só o primeiro toque de cada clique vale. Com 5 toques válidos ou mais, a **mediana** da diferença vira o atraso, arredondada a 10 ms e entre −100 e 300 ms (os limites do controle). Mostra o valor medido e o de antes; "Usar este" grava, e "Tentar de novo" repete. Com menos de 5 toques, "Não deu para medir".
+  - **A tela não marca o tempo:** as 8 bolinhas acendem meia batida depois de cada clique, para a pessoa tocar pelo som, que é o que se quer medir. Cada toque mostra um anel que abre no botão.
+  - **Os cliques vão direto ao volume geral:** os volumes de música e de efeitos não os calam. Com o Som desligado, o diálogo avisa e oferece "Ligar o som".
+  - **O ajuste em milissegundos continua** logo abaixo, agora chamado "Ajuste fino do atraso", e mostra o valor medido.
+  - **Medida:** o toque é comparado com o clique pelo relógio do áudio, descontada a latência de saída que o Android informa (como no jogo, em `Runner.heardNow`). O atraso medido soma o que o Android não informa (fone ou caixa Bluetooth, por exemplo) e o tempo do toque na tela. Quem toca junto costuma adiantar um pouco (de 20 a 50 ms); a mediana não tira isso, então o valor pode sair um pouco menor que o atraso real, e até negativo.
+  - **Efeito para quem joga:** o atraso é do aparelho, vale para todos os perfis. Com fone ou caixa Bluetooth, o som chega depois; sem acertar o ritmo, o comando aparece na tela antes de ser ouvido e o prazo fica mais curto do que parece. Com o atraso certo, o jogo julga pelo que a pessoa ouve. Sem Bluetooth, o valor deve ficar perto de 0 e nada muda.
+  - **Validar no tablet:** medir com o alto-falante do Tab A9 e com um fone Bluetooth, e conferir se os pontos da batida (2.5) passam a acender junto com o som.
+  - Capturas: cenário `ritmoToque`, deitado e em pé: escuta (4, 3, 2, 1), toques junto com as 8 batidas, valor gravado no ajuste fino; sem tocar, "Não deu para medir"; o Voltar fecha o diálogo e fica na Área dos adultos.
 
 ## Pendências que dependem do dono
 

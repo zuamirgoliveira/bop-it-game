@@ -48,6 +48,7 @@ src/
     tuning.ts              # "Como <nome> joga": ajustes do perfil e predefinições Começando/Normal/Desafio
     session.ts             # PassSession: vez, eliminação, melhor de 5 (2 jogadores)
     lessons.ts             # trilha do Aprender: grupos de lições, estrelas e minidesafio
+    calibrate.ts           # acertar o ritmo por toque: mediana dos toques → atraso (latencyMs)
     *.test.ts              # testes do motor
   components/
     Pieces.tsx             # Bate!, Gira!, Puxa! (peças clássicas)
@@ -55,6 +56,7 @@ src/
     PopScrub.tsx           # Estoura! (balão) e Limpa! (janela com canvas)
     SettingsModal.tsx      # Ajustes 🔧: som, "Como <nome> joga" e a entrada da Área dos adultos (segure 3 s)
     SoundDialog.tsx        # volumes separados (música, voz, efeitos), som suave e velocidade da voz do Android
+    CalibrateDialog.tsx    # acertar o ritmo: 4 cliques para escutar, 8 para tocar junto (Área dos adultos)
     Dialog.tsx             # diálogo acessível: role, foco no botão principal, Tab preso
     HoldButton.tsx         # botão "segure N s" (barra e, com `ring`, anel): protege o que é de adulto ou técnico
     ProfilePicker.tsx      # "Quem vai jogar?": escolher e criar perfil (editar fica na Área dos adultos)
@@ -101,7 +103,7 @@ Todo tempo do jogo é medido em **segundos de `AudioContext.currentTime`**, nunc
  toque / sensor / microfone ──► runner.input(ação) ──► game.input(ação, agoraOuvido)
 ```
 
-- **"Agora ouvido"** (`Runner.heardNow`) = `audio.now − latência de saída − ajuste de atraso do usuário`. Comparar a entrada com esse tempo é o que torna justo o julgamento de "cedo/tarde".
+- **"Agora ouvido"** (`Runner.heardNow`) = `audio.now − latência de saída − ajuste de atraso do usuário`. Comparar a entrada com esse tempo é o que torna justo o julgamento de "cedo/tarde". O ajuste (`latencyMs`) sai de "Acertar o ritmo" ([calibrate.ts](src/engine/calibrate.ts): a mediana da diferença entre os toques e 8 cliques, pelo mesmo relógio) ou do ajuste fino em milissegundos.
 - O React **nunca** guarda estado do jogo: só lê `runner.getSnapshot()` (pontuação, comando atual, peças visíveis, progresso do gesto, etc.). O snapshot só é trocado em eventos discretos ou, no caso do progresso de gesto, a cada 5%.
 
 ### `Game` ([game.ts](src/engine/game.ts))
@@ -152,6 +154,7 @@ Singleton exportado como `runner`. Responsabilidades:
 - `fail` (descida curta; no som suave, um "bloop" grave), `speedup`, `fanfare` (recorde, desafio vencido), `pass` (apito com uma camada grave) e `preview` (amostra para ajustar os volumes).
 - `voice(ação, t)`: usa a gravação do jogador (`voices[ação]`, um `AudioBuffer`, cravada no tempo). Sem gravação, cai na voz sintética do Android (`speechSynthesis`), que tem atraso.
 - `say(texto)`: lê um texto com a voz sintética, fora do ritmo (o 🔊 do Aprender lê a instrução da lição).
+- `clicks(tempos, acentos)`: o metrônomo de "Acertar o ritmo", direto no volume geral (os volumes de música e efeitos não o calam); devolve como parar.
 
 ### Gestos por sensor ([motion.ts](src/engine/motion.ts)) e microfone ([mic.ts](src/engine/mic.ts))
 
