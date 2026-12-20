@@ -20,7 +20,7 @@ export function AlbumScreen({ onExit }: { onExit: () => void }) {
           <Icon name="voltar" /> Voltar
         </button>
         <h2>
-          <Icon name="figurinha" /> Álbum
+          <Icon name="figurinha" /> Figurinhas
           {me && (
             <>
               {' '}

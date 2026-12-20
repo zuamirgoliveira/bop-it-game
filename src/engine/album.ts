@@ -53,7 +53,7 @@ export const STICKERS: Sticker[] = [
   { id: 'sabeTodas', name: 'Sabe as 15', how: 'Acerte cada uma das 15 peças.' },
   { id: 'todasPecas', name: 'Todas liberadas', how: 'Libere todas as peças do Ação.' },
   { id: 'turma', name: 'Turma de 4', how: 'Jogue o Passa! com 4 pessoas.' },
-  { id: 'campeao', name: 'Campeão do Passa!', how: 'Vença uma partida do Passa!.' },
+  { id: 'campeao', name: 'Campeão do Passa!', how: 'Vença uma partida do Passa!' },
 ];
 const IDS = STICKERS.map((s) => s.id);
 

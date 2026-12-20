@@ -129,11 +129,12 @@ export function Menu({
             </span>
           )}
         </button>
+        {/* "Figurinhas", como no esboço aprovado do menu (proposta, 8.9) */}
         <button className="album-btn" onClick={onAlbum}>
-          <Icon name="figurinha" /> Álbum
+          <Icon name="figurinha" /> Figurinhas
           {stickers > 0 && (
             <span className="album-btn-count">
-              <span className="sr-only">, figurinhas:</span> {stickers} de {STICKERS.length}
+              <span className="sr-only">:</span> {stickers} de {STICKERS.length}
             </span>
           )}
         </button>
