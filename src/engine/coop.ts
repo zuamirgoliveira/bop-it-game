@@ -6,6 +6,7 @@
 import { CLASSIC_POOL, EXTRA_TIERS, isMotion, shuffle, type Action } from './actions';
 import { KIDS_CONFIG } from './game';
 import { HELP, type Player } from './players';
+import type { Keys } from './keys';
 import type { Accel, Errors, Tuning } from './tuning';
 
 /** As peças extras de toque, nos mesmos níveis do Ação (fáceis, médias, difíceis). */
@@ -59,5 +60,23 @@ export function coopExtraBeats(sides: Sides, players: [Player, Player]): Partial
   const out: Partial<Record<Action, number>> = {};
   for (const side of [0, 1] as Side[])
     for (const a of sides[side]) out[a] = (KIDS_CONFIG.extraBeats?.[a] ?? 0) + HELP[players[side].help].extraBeats;
+  return out;
+}
+
+/**
+ * Teclas e acionadores no Cooperativo: as teclas escolhidas de cada um, só nas peças do seu lado.
+ * Se os dois escolheram a mesma tecla, ela fica com quem está embaixo (o 1º).
+ */
+export function coopKeys(sides: Sides, keys: [Keys, Keys]): Keys {
+  const out: Keys = {};
+  const used = new Set<string>();
+  for (const side of [0, 1] as Side[])
+    for (const a of sides[side]) {
+      const k = keys[side][a];
+      if (k && !used.has(k)) {
+        out[a] = k;
+        used.add(k);
+      }
+    }
   return out;
 }

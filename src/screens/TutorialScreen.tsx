@@ -15,6 +15,7 @@ import { BalloonPop, ScrubWindow } from '../components/PopScrub';
 import { PieceIcon } from '../components/PieceIcon';
 import { Icon } from '../components/Icon';
 import { StickerArt } from '../components/Sticker';
+import { useAssistedClick } from '../components/a11y';
 
 /** Quanto tempo o aviso "Figurinha nova" fica no alto da tela. */
 const STICKER_TOAST_MS = 3500;
@@ -205,6 +206,10 @@ export function TutorialScreen({
   }, []);
 
   const p = { onAct: () => success(action), active: true, demo: !tried };
+  // TalkBack e Acesso por interruptor: o clique sem toque faz o gesto inteiro (o cartão de sensor
+  // só quando virou botão), como na partida
+  const assist = useAssistedClick();
+  const tappable = !(isMotion(action) || action === 'shout') || !sensor;
   const piece = (() => {
     switch (action) {
       case 'bop':
@@ -240,7 +245,7 @@ export function TutorialScreen({
   const next = TRAIL[TRAIL.indexOf(action) + 1];
 
   return (
-    <main className="tutorial">
+    <main className="tutorial" {...assist.track}>
       <header className="hud">
         <button className="chip" onClick={onExit}>
           <Icon name="voltar" /> Voltar
@@ -326,7 +331,15 @@ export function TutorialScreen({
                 )}
               </>
             ))}
-          <div className="tut-piece" onPointerDownCapture={() => setTried(true)}>
+          <div
+            className="tut-piece"
+            onPointerDownCapture={() => setTried(true)}
+            onClick={() => {
+              if (!assist.assisted() || !tappable) return;
+              setTried(true);
+              p.onAct();
+            }}
+          >
             {piece}
           </div>
           <div className="tut-foot">

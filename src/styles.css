@@ -737,6 +737,141 @@ select {
   background: var(--sel);
   opacity: 1;
 }
+/* "Peças e gestos": a entrada das teclas e acionadores, com o resumo das escolhidas */
+.keys-entry {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0 1rem;
+  border-radius: var(--r-sm);
+  border: 2px solid var(--line);
+  background: var(--bg);
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: left;
+}
+.keys-entry > span {
+  flex: 1;
+}
+/* Teclas e acionadores: a lista das 15 peças rola; o título e os botões ficam no lugar */
+.card.tune-card.keys-card {
+  width: min(44rem, 100%);
+  max-width: 44rem;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.keys-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding-right: 0.25rem;
+}
+.keys-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.keys-row {
+  display: grid;
+  grid-template-columns: minmax(9.5rem, auto) 1fr auto;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 3.75rem;
+  padding: 0.3rem 0.4rem 0.3rem 0.75rem;
+  border-radius: var(--r-sm);
+  border: 2px solid var(--line);
+  background: var(--bg);
+  transition: background 0.2s, border-color 0.2s;
+}
+.keys-piece {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.2rem;
+}
+.keys-piece .mini {
+  font-size: 1.6rem;
+}
+.keys-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.keys-now kbd {
+  min-width: 2.25rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 0.5rem;
+  border: 2px solid var(--line);
+  background: var(--bg2);
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  font-weight: 800;
+  text-align: center;
+}
+/* a tecla escolhida no perfil: borda de "escolhido" */
+.keys-now kbd.own {
+  border-color: var(--accent);
+}
+.keys-now em {
+  font-style: normal;
+  color: var(--muted);
+}
+.keys-acts {
+  display: flex;
+  gap: var(--sp-2);
+}
+.keys-acts .chip {
+  min-height: 3rem;
+}
+/* esperando a tecla: a linha fica marcada e o "Aperte…" pisca devagar */
+.keys-row.waiting {
+  border-color: var(--accent);
+}
+.keys-row.waiting .keys-now em {
+  color: var(--accent);
+  font-weight: 800;
+  animation: keys-wait 0.9s ease-in-out infinite alternate;
+}
+@keyframes keys-wait {
+  to {
+    opacity: 0.35;
+  }
+}
+/* recebeu a tecla: a linha acende um instante (junto com o som da peça) */
+.keys-row.got {
+  border-color: var(--ok);
+  background: var(--sel);
+}
+.keys-sub {
+  margin: var(--sp-2) 0 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.keys-card .editor-foot {
+  align-self: stretch;
+}
+.keys-card .keys-reset {
+  align-self: flex-start;
+  margin-top: var(--sp-2);
+}
+.keys-card .keys-reset:disabled {
+  opacity: 0.4;
+}
+
 /* a velocidade traduzida em segundos, logo abaixo dela */
 .tune-time {
   margin: 0;
@@ -4393,6 +4528,7 @@ select {
 .anim-reduzidas .motion-card.moving .wave,
 .anim-reduzidas .window.wiggle .sponge,
 .anim-reduzidas .rec-btn.on,
+.anim-reduzidas .keys-row.waiting .keys-now em,
 .anim-reduzidas .score.bump-0,
 .anim-reduzidas .score.bump-1 {
   animation: none;

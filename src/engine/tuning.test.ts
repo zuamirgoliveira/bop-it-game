@@ -153,6 +153,14 @@ describe('peças e gestos (adaptações)', () => {
     expect(adaptSummary({ tune: { oneTap: true, touchOnly: true, off: ['saw', 'pop'], fixedOrder: true } })).toBe(
       'um toque · sem mexer o tablet · 10 de 12 peças extras · ordem fixa',
     );
+    expect(adaptSummary({ tune: { keys: { bop: 'Digit1' } } })).toBe('gestos normais · mexe o tablet · todas as peças · teclas próprias');
+  });
+
+  it('as teclas escolhidas ficam com a predefinição; as estragadas somem', () => {
+    const keys = { bop: 'Digit1', twist: 'Digit2' };
+    expect(applyPreset({ tune: { keys } }, 'desafio').tune.keys).toEqual(keys);
+    // repetida: fica com a primeira peça do catálogo (Bate!, Gira!, Puxa!…)
+    expect(tuningOf({ tune: { keys: { bop: 'Tab', pull: 'Digit3', twist: 'Digit3' } as never } }).keys).toEqual({ twist: 'Digit3' });
   });
 });
 

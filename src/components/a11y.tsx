@@ -1,4 +1,4 @@
-import { createContext, useContext, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, useContext, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { ACTIONS, Action } from '../engine/actions';
 
 /** Modo um toque (ajuste do perfil): toda peça funciona com um toque, e a descrição do gesto diz isso. */
@@ -40,6 +40,27 @@ export function pieceA11y(action: Action, onAct: () => void) {
       e.stopPropagation(); // senão o atalho global de teclado também dispara
       onAct();
     },
+  };
+}
+
+/** Quanto tempo depois de um toque (ou do mouse) um clique ainda é desse toque. */
+const TOUCH_CLICK_MS = 600;
+
+/**
+ * Clique sem toque na tela: o toque duplo do TalkBack e a seleção do Acesso por interruptor do
+ * Android mandam só um clique, sem pointerdown, e as peças de arrastar não respondem a clique.
+ * Ponha `track` em volta das peças; no clique, `assisted()` diz se ele veio assim, e aí ele vale
+ * como o gesto inteiro. O clique de um toque de verdade chega logo depois do pointerup: não conta
+ * de novo (o Bate!, que vale ao encostar, já contou; o Gira! só tocado continua não contando).
+ */
+export function useAssistedClick() {
+  const last = useRef(-Infinity);
+  const mark = () => {
+    last.current = performance.now();
+  };
+  return {
+    track: { onPointerDownCapture: mark, onPointerUpCapture: mark, onPointerCancelCapture: mark },
+    assisted: () => performance.now() - last.current > TOUCH_CLICK_MS,
   };
 }
 

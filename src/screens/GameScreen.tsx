@@ -1,5 +1,6 @@
 import { ReactNode, RefObject, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ACTIONS, ALL_ACTIONS, Action, CLASSIC_POOL, UNLOCK_EVERY } from '../engine/actions';
+import { ACTIONS, ALL_ACTIONS, Action, CLASSIC_POOL, UNLOCK_EVERY, isMotion } from '../engine/actions';
+import { actionForKey, chosenAction } from '../engine/keys';
 import { CoopView, FAIL_REVEAL_MS, Mode, PassView, Snapshot, StickerGain, runner } from '../engine/runner';
 import { type Side, sideOf } from '../engine/coop';
 import { afterGroup, groupById } from '../engine/lessons';
@@ -11,7 +12,7 @@ import {
 } from '../components/TouchExtras';
 import { BalloonPop, ScrubWindow } from '../components/PopScrub';
 import { Dialog } from '../components/Dialog';
-import { Emoji, OneTap } from '../components/a11y';
+import { Emoji, OneTap, useAssistedClick } from '../components/a11y';
 import { Icon } from '../components/Icon';
 import { PieceIcon } from '../components/PieceIcon';
 import { reducedMotion, tint } from '../look';
@@ -76,23 +77,41 @@ export function GameScreen({
   const s = useSyncExternalStore(runner.subscribe, runner.getSnapshot);
   const input = (a: Action) => runner.input(a);
 
-  // teclado (para testes no computador)
+  // teclado e acionadores (keys.ts). As teclas escolhidas no perfil de quem joga valem com o foco
+  // em qualquer lugar fora de um diálogo, até no Pausar ou numa peça: quem joga com acionador não
+  // escolhe onde está o foco. Pegas antes de todos (captura), o botão em foco nem as vê. As de
+  // sempre (teclado do computador) deixam Espaço e Enter para o botão ou a peça em foco.
   useEffect(() => {
+    const onChosen = (e: KeyboardEvent) => {
+      const snap = runner.getSnapshot();
+      const a = chosenAction(snap.keys, e);
+      if (!a || (snap.status !== 'countin' && snap.status !== 'playing')) return;
+      if ((e.target as Element | null)?.closest?.('[role="dialog"]')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.type === 'keydown' && !e.repeat) runner.input(a);
+    };
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat) return;
       // Espaço e Enter num botão (Pausar, diálogos) acionam o botão, não o Bate!
       if ((e.key === ' ' || e.key === 'Enter') && (e.target as HTMLElement).closest?.('button, input, select'))
         return;
-      for (const [a, def] of Object.entries(ACTIONS))
-        if (def.key.includes(e.key.toLowerCase()) || def.key.includes(e.key) || def.key.includes(e.code)) {
-          e.preventDefault();
-          runner.input(a as Action);
-          return;
-        }
+      const a = actionForKey(runner.getSnapshot().keys, e);
+      if (!a) return;
+      e.preventDefault();
+      runner.input(a);
     };
+    window.addEventListener('keydown', onChosen, true);
+    window.addEventListener('keyup', onChosen, true);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onChosen, true);
+      window.removeEventListener('keyup', onChosen, true);
+      window.removeEventListener('keydown', onKey);
+    };
   }, []);
+  // TalkBack (toque duplo) e Acesso por interruptor (seleção): o clique sem toque faz o gesto inteiro
+  const assist = useAssistedClick();
 
   const cmd = s.command ? ACTIONS[s.command] : null;
   // avisos que ficam na tela por um compasso (4 batidas no BPM atual)
@@ -153,6 +172,9 @@ export function GameScreen({
   const cmdSide = coop && s.command ? sideOf(s.command, coop.sides) : null;
   const notYours = useRecent(s.notYoursId, NOT_YOURS_MS) ? s.notYours : null;
 
+  /** A peça responde a toque? O cartão de sensor só quando virou botão (sensor indisponível). */
+  const tappable = (a: Action) => (a === 'shout' ? !s.micAvailable : isMotion(a) ? !s.motionAvailable : true);
+
   /** O encaixe de uma ação: a peça, o brilho da pedida, a mão animada e o retorno do acerto e do erro. */
   const slot = (a: Action, oneTap: boolean, extra?: ReactNode) => {
     // `active` é o brilho da peça pedida, que o perfil pode limitar ou desligar
@@ -169,6 +191,13 @@ export function GameScreen({
           if (!oneTap) return;
           e.stopPropagation();
           e.preventDefault();
+          p.onAct();
+        }}
+        onClick={() => {
+          // clique sem toque (TalkBack, Acesso por interruptor): o gesto inteiro. O cartão de
+          // sensor só responde quando virou botão (sem o sensor), como no toque
+          if (!assist.assisted() || !tappable(a)) return;
+          if (cmdSide === null || sideOf(a, coop!.sides) === cmdSide) setTried(s.commandId);
           p.onAct();
         }}
       >
@@ -413,7 +442,7 @@ export function GameScreen({
 
   if (coop)
     return (
-      <main className="game coop">
+      <main className="game coop" {...assist.track}>
         {coopHalf(coop, 0)}
         {coopHalf(coop, 1)}
         <div className="coop-divider" aria-hidden="true" />
@@ -434,7 +463,7 @@ export function GameScreen({
     );
 
   return (
-    <main className="game">
+    <main className="game" {...assist.track}>
       {/* cabeçalho da partida: deitado, uma faixa só (Pausar e quem joga | comando | vidas e
           placar), para sobrar altura para as peças; em pé, os lados em cima e o comando embaixo */}
       <header className="top">

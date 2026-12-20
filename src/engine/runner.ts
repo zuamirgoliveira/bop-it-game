@@ -5,7 +5,8 @@ import {
 import { HELP, Player, Profile, activeProfile, addLearned, loadLearned } from './players';
 import { DRILL_BPM, DRILL_HITS, groupById } from './lessons';
 import { PassSession, RelaySession } from './session';
-import { coopExtraBeats, coopSides, coopTuning, createCoopOrder, sideOf, type Side, type Sides } from './coop';
+import { coopExtraBeats, coopKeys, coopSides, coopTuning, createCoopOrder, sideOf, type Side, type Sides } from './coop';
+import type { Keys } from './keys';
 import { MotionTracker } from './motion';
 import { MicMeter } from './mic';
 import { loadNames, loadVoices } from './voices';
@@ -145,6 +146,8 @@ export interface Snapshot {
   endless: boolean;
   /** Modo um toque de quem joga: toda peça funciona com um toque. */
   oneTap: boolean;
+  /** Teclas e acionadores: as teclas escolhidas por quem joga (no Cooperativo, as dos dois, cada um no seu lado). */
+  keys: Keys;
   /** Ação: peças extras desligadas no perfil (não aparecem). */
   off: Action[];
   /**
@@ -200,7 +203,7 @@ export class Runner {
   snap: Snapshot = {
     status: 'idle', mode: 'vox', pieceSet: 'vox', pass: null, score: 0, bpm: KIDS_CONFIG.startBpm,
     count: 0, beat: -1, timeBar: true, demo: false, level: 1, speedupId: 0, command: null, pool: CLASSIC_POOL, nextPiece: null, unlocked: null, unlockId: 0,
-    commandId: 0, glow: true, lives: null, endless: false, oneTap: false, off: [], layout: null, layoutId: 0,
+    commandId: 0, glow: true, lives: null, endless: false, oneTap: false, keys: {}, off: [], layout: null, layoutId: 0,
     lastHit: null, hitId: 0, streak: 0, praise: null, praiseId: 0, recordId: 0, stickers: [], fail: null, best: 0, newRecord: false,
     motionProgress: 0, motionAvailable: false, micAvailable: false, drill: null, coop: null, notYours: null, notYoursId: 0,
   };
@@ -425,7 +428,7 @@ export class Runner {
     this.learned = new Set(loadLearned(this.learnerId));
     this.have = new Set(loadStickers(this.learnerId));
     this.game!.setLearning(this.learning());
-    this.set({ oneTap: t.oneTap, timeBar: t.timeBar, ...this.sensorFlags() });
+    this.set({ oneTap: t.oneTap, keys: t.keys, timeBar: t.timeBar, ...this.sensorFlags() });
   }
 
   /**
@@ -442,7 +445,9 @@ export class Runner {
     this.touchOnly = true;
     this.coopFocus(0);
     g.setLearning(this.learning());
-    this.set({ oneTap: false, timeBar: true, ...this.sensorFlags() });
+    const c = this.coop!;
+    const keys = coopKeys(c.sides, [tuningOf(c.players[0]).keys, tuningOf(c.players[1]).keys]);
+    this.set({ oneTap: false, keys, timeBar: true, ...this.sensorFlags() });
   }
 
   /**

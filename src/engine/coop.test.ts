@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type Action, CLASSIC_POOL, actionModePool, isMotion } from './actions';
-import { COOP_TIERS, coopExtraBeats, coopSides, coopTuning, createCoopOrder, sideOf } from './coop';
+import { COOP_TIERS, coopExtraBeats, coopKeys, coopSides, coopTuning, createCoopOrder, sideOf } from './coop';
 import { ACTION_CONFIG, Game, NEW_ACTION_EXTRA_BEATS, NEW_ACTION_REQUESTS, type GameEvent } from './game';
 import type { Player } from './players';
 import { NORMAL_TUNING, PRESETS, applyTuning, tuningOf } from './tuning';
@@ -111,5 +111,15 @@ describe('Cooperativo', () => {
     // aos 20 pontos, 5 peças: 3 de baixo e 2 de cima
     expect(g.pool.filter((a) => sideOf(a, sides) === 0)).toHaveLength(3);
     expect(g.pool.filter((a) => sideOf(a, sides) === 1)).toHaveLength(2);
+  });
+
+  it('teclas: cada um nas peças do seu lado; tecla repetida fica com quem está embaixo', () => {
+    const sides = coopSides(['selfie', 'pop', 'flick', 'hammer', 'sing', 'golf', 'scrub']);
+    // embaixo: Bate!, Puxa!…; em cima: Gira!…
+    const keys = coopKeys(sides, [
+      { bop: 'Digit1', twist: 'Digit9', pull: 'Space' },
+      { twist: 'Digit2', bop: 'Digit8', selfie: 'Space' },
+    ]);
+    expect(keys).toEqual({ bop: 'Digit1', pull: 'Space', twist: 'Digit2' });
   });
 });

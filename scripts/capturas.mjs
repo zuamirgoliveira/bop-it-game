@@ -1756,6 +1756,120 @@ const CENARIOS = {
     await sleep(200);
     await p.shot(foto('pecas-acao'));
   },
+  // teclas e acionadores: escolher no perfil (Trocar e a tecla), jogar o Clássico só com elas
+  // (a escolhida vale até com o foco no Pausar ou noutra peça; a de sempre do Gira! sai dele) e
+  // o clique sem toque (TalkBack, Acesso por interruptor), que faz o gesto inteiro do Gira!
+  async acionadores(p, foto) {
+    const falha = (msg) => {
+      throw new Error(`acionadores: ${msg}`);
+    };
+    await p.eval(`localStorage.setItem('bopit.profiles', JSON.stringify([
+      { id: 'teo', name: 'Téo', avatar: '🦊', color: '#ff9f1c', help: 'nenhuma', best: {} }]));
+      localStorage.setItem('bopit.profile', 'teo')`);
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`);
+    await p.tapSel(SEL.config);
+    await p.tapSel(SEL.comoJoga);
+    await p.waitFor(`!!document.querySelector('.profile-editor')`, 2000);
+    await p.tapSel('texto=Peças e gestos');
+    await p.waitFor(`!!document.querySelector('.pieces-card')`, 2000);
+    await sleep(200);
+    await p.shot(foto('acionadores-pecas'));
+    if (!(await p.eval(`document.querySelector('.keys-entry').textContent.includes('As de sempre')`)))
+      falha('o resumo não diz "As de sempre"');
+    await p.tapSel('.keys-entry');
+    await p.waitFor(`!!document.querySelector('.keys-card')`, 2000);
+    await sleep(200);
+    // o foco começa no Trocar do Bate!: um acionador apertado antes da hora não fecha o diálogo
+    if (!(await p.eval(`document.activeElement === document.querySelector('.keys-row[data-action=bop] .keys-change')`)))
+      falha('o foco não começou no Trocar do Bate!');
+    await p.shot(foto('acionadores-dialogo'));
+    await cabeNaTela(p, '.keys-card');
+    const kbds = (a) =>
+      p.eval(`[...document.querySelectorAll('.keys-row[data-action=${a}] kbd')].map((k) => k.textContent).join(',')`);
+    if ((await kbds('bop')) !== 'Espaço' || (await kbds('twist')) !== 'A,D,Seta ←,Seta →')
+      falha(`as de sempre: Bate! ${await kbds('bop')}, Gira! ${await kbds('twist')}`);
+    const escolher = async (a, tecla) => {
+      await p.tapSel(`.keys-row[data-action=${a}] .keys-change`);
+      await p.waitFor(`!!document.querySelector('.keys-row[data-action=${a}].waiting')`, 1000);
+      await p.tecla(tecla);
+      await p.waitFor(`!document.querySelector('.keys-row.waiting')`, 1000).catch(() => falha(`a tecla não chegou ao ${a}`));
+    };
+    await escolher('bop', '1');
+    await escolher('twist', '2');
+    // o Espaço era do Bate! (que agora tem o 1); ao soltar, não clica de novo o Trocar em foco
+    await p.eval(`document.querySelector('.keys-row[data-action=pull] .keys-change').focus()`);
+    await escolher('pull', ' ');
+    await sleep(200);
+    if (await p.eval(`!!document.querySelector('.keys-row.waiting')`)) falha('o Espaço clicou de novo o Trocar');
+    const got = [await kbds('bop'), await kbds('twist'), await kbds('pull')].join(' | ');
+    if (got !== '1 | 2 | Espaço') falha(`teclas escolhidas: ${got}`);
+    await p.shot(foto('acionadores-recebeu'));
+    // o Esc cancela a espera sem mudar nada
+    await p.tapSel('.keys-row[data-action=selfie] .keys-change');
+    await p.tecla('Escape');
+    await p.waitFor(`!document.querySelector('.keys-row.waiting')`, 1000).catch(() => falha('o Esc não cancelou'));
+    if ((await kbds('selfie')) !== 'E') falha(`o Esc mudou a tecla da Selfie! (${await kbds('selfie')})`);
+    await sleep(800); // a linha que recebeu a tecla apaga
+    await p.shot(foto('acionadores-escolhidas'));
+    await p.tapSel('.keys-card .big'); // Pronto
+    await p.waitFor(`!document.querySelector('.keys-card')`, 2000);
+    const resumo = await p.eval(`document.querySelector('.keys-entry').textContent`);
+    if (!resumo.includes('Bate 1 · Gira 2 · Puxa Espaço')) falha(`resumo: ${resumo}`);
+    await p.tapSel('.pieces-card .big'); // Pronto
+    await p.waitFor(`!document.querySelector('.pieces-card')`, 2000);
+    if (!(await p.eval(`document.querySelector('.profile-editor').textContent.includes('teclas próprias')`)))
+      falha('o editor não resume "teclas próprias"');
+    await p.tapSel('.profile-editor .editor-foot .big'); // Pronto do editor
+    await p.waitFor(`!document.querySelector('.overlay')`, 2000);
+    const salvo = await p.eval(`JSON.stringify(JSON.parse(localStorage.getItem('bopit.profiles'))[0].tune.keys)`);
+    if (salvo !== '{"bop":"Digit1","twist":"Digit2","pull":"Space"}') falha(`gravado: ${salvo}`);
+
+    await p.tapSel(SEL.classico);
+    const pontos = `+(/Pontos: (\\d+)/.exec(document.querySelector('.score').textContent)?.[1] ?? -1)`;
+    const comando = `[...document.querySelector(${JSON.stringify(SEL.comando)}).classList].find((x) => x.startsWith('cmd-')).slice(4)`;
+    // 1º comando, Bate!: o acionador 1
+    await proximoComando(p);
+    await p.tecla('1');
+    await p.waitFor(`${pontos} === 1`, 2000).catch(() => falha('o 1 não fez o Bate!'));
+    // 2º, Gira!: a seta, que era dele, não conta mais; um toque sem girar também não
+    await proximoComando(p);
+    await p.tecla('ArrowLeft');
+    const knob = await p.rect(PECA.twist);
+    await p.tap(knob.x + knob.w / 2, knob.y + knob.h / 2);
+    await sleep(800); // longe do toque: o clique a seguir não é dele
+    if ((await p.eval(pontos)) !== 1 || (await p.eval(`!!document.querySelector('.slot.miss, .end-card')`)))
+      falha('a seta ou o toque sem girar contou');
+    // o clique sem toque (como o do TalkBack ou do Acesso por interruptor) faz o gesto inteiro
+    await p.eval(`document.querySelector('.slot-twist [role=button]').click()`);
+    await p.waitFor(`${pontos} === 2`, 2000).catch(() => falha('o clique sem toque não fez o Gira!'));
+    // 3º, Puxa!: o Espaço escolhido vale com o foco no Pausar, e não pausa
+    await proximoComando(p);
+    await p.eval(`document.querySelector('.pause-btn').focus()`);
+    await p.tecla(' ');
+    await p.waitFor(`${pontos} === 3`, 2000).catch(() => falha('o Espaço com o foco no Pausar não fez o Puxa!'));
+    await sleep(200);
+    if (await p.eval(`!!document.querySelector(${JSON.stringify(SEL.pausado)})`)) falha('o Espaço pausou a partida');
+    // mais 3, com o foco no Bate!: o Espaço do Puxa! vale como Puxa!, não como o Bate! em foco
+    await p.eval(`document.querySelector('.slot-bop [role=button]').focus()`);
+    const TECLA = { bop: '1', twist: '2', pull: ' ' };
+    for (let i = 4; i <= 6; i++) {
+      await proximoComando(p);
+      const acao = await p.eval(comando);
+      await p.tecla(TECLA[acao]);
+      await p.waitFor(`${pontos} === ${i}`, 2000).catch(() => falha(`a tecla do ${acao} não contou`));
+    }
+    await p.shot(foto('acionadores-partida'));
+    // a tecla de outra peça é erro; no cartão do fim, o 1 não recomeça (Espaço e Enter são do botão em foco)
+    await proximoComando(p);
+    await p.tecla((await p.eval(comando)) === 'bop' ? '2' : '1');
+    await p.waitFor(`!!document.querySelector('.end-card')`, 4000).catch(() => falha('a tecla errada não encerrou'));
+    await sleep(300);
+    await p.tecla('1');
+    await sleep(500);
+    if (!(await p.eval(`!!document.querySelector('.end-card')`))) falha('o 1 recomeçou a partida no cartão do fim');
+    await p.shot(foto('acionadores-fim'));
+  },
   // ritmo visível: 4 pontos que acendem a cada batida; barra de prazo que esvazia (não no Começando)
   async ritmo(p, foto) {
     const aceso = `[...document.querySelectorAll('.beats span')].findIndex((x) => x.classList.contains('on'))`;
@@ -2054,7 +2168,7 @@ const ROTEIRO = [
   ['microfone', DEITADO, ''], ['microfone', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passa', EM_PE, '-em-pe'], ['passaJogo', DEITADO, ''],
   ['passaPodio', DEITADO, ''], ['passaPodio', EM_PE, '-em-pe'], ['revezamento', DEITADO, ''], ['revezamento', EM_PE, '-em-pe'],
   ['cooperativo', DEITADO, ''], ['cooperativo', EM_PE, '-em-pe'],
-  ['teclado', DEITADO, ''], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
+  ['teclado', DEITADO, ''], ['acionadores', DEITADO, ''], ['acionadores', EM_PE, '-em-pe'], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
   ['ajustes', DEITADO, ''], ['vidas', DEITADO, ''], ['pecas', DEITADO, ''], ['pecas', EM_PE, '-em-pe'],
   ['ritmo', DEITADO, ''], ['ritmo', EM_PE, '-em-pe'], ['maos', DEITADO, ''], ['maos', EM_PE, '-em-pe'],
   ['toques', DEITADO, ''], ['toques', EM_PE, '-em-pe'], ['cartoes', DEITADO, ''], ['cartoes', EM_PE, '-em-pe'],
@@ -2179,9 +2293,12 @@ async function abrirPagina() {
       if (!r) throw new Error(`elemento não encontrado: ${sel}`);
       return r;
     },
-    // tecla de verdade (Tab, Enter ou ' '), como um teclado ou acionador
+    // tecla de verdade (Tab, Enter, ' ', números, setas ou Esc), como um teclado ou acionador
     async tecla(key) {
-      const k = { Tab: ['Tab', 9, ''], Enter: ['Enter', 13, '\r'], ' ': ['Space', 32, ' '] }[key];
+      const k = /^\d$/.test(key)
+        ? [`Digit${key}`, 48 + +key, key]
+        : { Tab: ['Tab', 9, ''], Enter: ['Enter', 13, '\r'], ' ': ['Space', 32, ' '], Escape: ['Escape', 27, ''],
+            ArrowLeft: ['ArrowLeft', 37, ''], ArrowDown: ['ArrowDown', 40, ''] }[key];
       await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: k[0], windowsVirtualKeyCode: k[1], text: k[2] || undefined });
       await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: k[0], windowsVirtualKeyCode: k[1] });
     },
@@ -2194,6 +2311,17 @@ async function abrirPagina() {
       if (soltar) await p.toque('touchEnd', []);
     },
     async tapSel(sel, segura) {
+      // escondido pela rolagem (fora da tela, ou cortado por uma lista que rola, como no Alto
+      // contraste): rola até ele antes de tocar. Coberto por outra coisa à vista, não rola nada
+      const busca = sel.startsWith('texto=')
+        ? `[...document.querySelectorAll('button, [role=button]')].find((b) => b.textContent.includes(${JSON.stringify(sel.slice(6))}))`
+        : `document.querySelector(${JSON.stringify(sel)})`;
+      const rolou = await p.eval(`(() => { const e = ${busca}; if (!e) return false;
+        const b = e.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+        const h = x >= 0 && y >= 0 && x <= innerWidth && y <= innerHeight && document.elementFromPoint(x, y);
+        if (h && (h === e || e.contains(h))) return false;
+        const antes = b.y; e.scrollIntoView({ block: 'nearest' }); return e.getBoundingClientRect().y !== antes; })()`);
+      if (rolou) await sleep(150);
       const r = await p.rect(sel);
       await p.tap(r.x + r.w / 2, r.y + r.h / 2, segura);
     },

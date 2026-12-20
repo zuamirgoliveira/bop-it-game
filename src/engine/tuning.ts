@@ -6,6 +6,7 @@
  */
 import { EXTRAS, SHUFFLE_EVERY, type Action } from './actions';
 import { KIDS_CONFIG, type GameConfig } from './game';
+import { cleanKeys, type Keys } from './keys';
 import { HELP, type Help, type Player } from './players';
 
 /** Aceleração: não acelera, devagar (metade do ritmo do modo) ou normal. */
@@ -40,6 +41,8 @@ export interface Tuning {
   off: Action[];
   /** Modo Ação: peças novas sempre na mesma ordem (previsível), em vez de sorteadas. */
   fixedOrder: boolean;
+  /** Teclas e acionadores: a tecla escolhida para cada peça (sem escolha, as de sempre; keys.ts). */
+  keys: Keys;
 }
 
 /** Campos de dificuldade: as predefinições definem estes. Os de adaptação (peças, gestos, sensores, ordem) não mudam com elas. */
@@ -64,7 +67,7 @@ const NORMAL_PRESET: PresetTune = {
 };
 
 /** O jogo como sempre foi. */
-export const NORMAL_TUNING: Tuning = { ...NORMAL_PRESET, oneTap: false, touchOnly: false, off: [], fixedOrder: false };
+export const NORMAL_TUNING: Tuning = { ...NORMAL_PRESET, oneTap: false, touchOnly: false, off: [], fixedOrder: false, keys: {} };
 
 export type PresetId = 'comecando' | 'normal' | 'desafio';
 export const PRESET_ORDER: PresetId[] = ['comecando', 'normal', 'desafio'];
@@ -111,6 +114,7 @@ export function tuningOf(p?: Pick<Player, 'tune'> | null): Tuning {
     touchOnly: typeof s.touchOnly === 'boolean' ? s.touchOnly : n.touchOnly,
     off: Array.isArray(s.off) ? EXTRAS.filter((a) => s.off!.includes(a)) : n.off,
     fixedOrder: typeof s.fixedOrder === 'boolean' ? s.fixedOrder : n.fixedOrder,
+    keys: cleanKeys(s.keys),
   };
   // perfil gravado antes deste ajuste existir: quem estava no Desafio continua nele
   const d = PRESETS.desafio.tune;
@@ -188,7 +192,7 @@ export function tuningSummary(p: Pick<Player, 'help' | 'tune'>): string {
   return near.d.length ? `${PRESETS[near.id].label}, mas ${near.d.join(' · ')}` : PRESETS[near.id].label;
 }
 
-/** Resumo de "Peças e gestos": "um toque · sem mexer o tablet · 8 de 12 peças extras". */
+/** Resumo de "Peças e gestos": "um toque · sem mexer o tablet · 8 de 12 peças extras · teclas próprias". */
 export function adaptSummary(p: Pick<Player, 'tune'>): string {
   const t = tuningOf(p);
   const on = EXTRAS.length - t.off.length;
@@ -197,6 +201,7 @@ export function adaptSummary(p: Pick<Player, 'tune'>): string {
     t.touchOnly ? 'sem mexer o tablet' : 'mexe o tablet',
     t.off.length ? `${on} de ${EXTRAS.length} peças extras` : 'todas as peças',
     t.fixedOrder && 'ordem fixa',
+    Object.keys(t.keys).length > 0 && 'teclas próprias',
   ]
     .filter(Boolean)
     .join(' · ');
