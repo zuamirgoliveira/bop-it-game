@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ALL_ACTIONS } from '../engine/actions';
 import { Mode } from '../engine/runner';
 import { getBest } from '../engine/storage';
+import { STICKERS, loadStickers } from '../engine/album';
 import {
   Profile, deleteProfile, getActiveId, loadProfiles, loadStars, newProfile, setActiveId, upsertProfiles,
 } from '../engine/players';
@@ -19,12 +20,15 @@ export function Menu({
   onPass,
   onAdult,
   onTutorial,
+  onAlbum,
 }: {
   onPlay: (m: Mode) => void;
   onPass: () => void;
   /** Área dos adultos (dos Ajustes, segurando 3 s). */
   onAdult: () => void;
   onTutorial: () => void;
+  /** Álbum de figurinhas de quem joga. */
+  onAlbum: () => void;
 }) {
   // diálogos (fecham com o Voltar do Android)
   const settings = useDialogLayer<true>();
@@ -41,8 +45,9 @@ export function Menu({
   const [profiles, setProfiles] = useState(loadProfiles);
   const [activeId, setActive] = useState(getActiveId);
   const me = profiles.find((p) => p.id === activeId) ?? null;
-  // lições do Aprender com ⭐ (de quem joga)
+  // lições do Aprender com ⭐ e figurinhas do álbum (de quem joga)
   const stars = loadStars(activeId).length;
+  const stickers = loadStickers(activeId).length;
   const pick = (id: string) => {
     setActiveId(id);
     setActive(id);
@@ -113,15 +118,26 @@ export function Menu({
         </button>
       </div>
 
-      <button className="learn-btn" onClick={onTutorial}>
-        <Icon name="aprender" /> Aprender os movimentos
-        {stars > 0 && (
-          <span className="learn-stars">
-            <Icon name="estrela" filled />
-            <span className="sr-only">, estrelas:</span> {stars} de {ALL_ACTIONS.length}
-          </span>
-        )}
-      </button>
+      {/* o Aprender e, ao lado, o álbum de figurinhas; os números só aparecem depois da primeira */}
+      <div className="menu-more">
+        <button className="learn-btn" onClick={onTutorial}>
+          <Icon name="aprender" /> Aprender os movimentos
+          {stars > 0 && (
+            <span className="learn-stars">
+              <Icon name="estrela" filled />
+              <span className="sr-only">, estrelas:</span> {stars} de {ALL_ACTIONS.length}
+            </span>
+          )}
+        </button>
+        <button className="album-btn" onClick={onAlbum}>
+          <Icon name="figurinha" /> Álbum
+          {stickers > 0 && (
+            <span className="album-btn-count">
+              <span className="sr-only">, figurinhas:</span> {stickers} de {STICKERS.length}
+            </span>
+          )}
+        </button>
+      </div>
 
       {settings.value && (
         <SettingsModal

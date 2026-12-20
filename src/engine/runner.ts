@@ -17,6 +17,7 @@ import {
 import { Errors, Glow, LIVES, applyTuning, tuningOf, unlockOrderFor } from './tuning';
 import { getBest, setBest, getSettings } from './storage';
 import { passedRecord, praiseFor } from './cheer';
+import { type StickerId, award, hitStickers, loadStickers, passStickers, speedStickers } from './album';
 
 export type Mode = 'vox' | 'beat' | 'acao' | 'passa';
 /** Conjunto de peças usado no Passa!. */
@@ -56,6 +57,12 @@ export interface PassView {
   ranking?: string[];
   /** `performance.now()` a partir do qual o "Pronto!" aceita toque. */
   readyAt: number;
+}
+
+/** Figurinha ganha na partida: de quem (id do perfil; '' = sem perfil) e qual. */
+export interface StickerGain {
+  who: string;
+  id: StickerId;
 }
 
 /** Minidesafio do Aprender: as peças de um grupo, devagar, até `goal` acertos sem erro. */
@@ -127,6 +134,8 @@ export interface Snapshot {
   praiseId: number;
   /** Muda quando o placar passa o recorde guardado (modos solo, com recorde, sem o sem fim). */
   recordId: number;
+  /** Figurinhas ganhas nesta partida (álbum, album.ts), para o cartão do fim. */
+  stickers: StickerGain[];
   fail: { reason: FailReason; expected?: Action; got?: Action } | null;
   best: number;
   newRecord: boolean;
@@ -159,7 +168,7 @@ export class Runner {
     status: 'idle', mode: 'vox', pieceSet: 'vox', pass: null, score: 0, bpm: KIDS_CONFIG.startBpm,
     count: 0, beat: -1, timeBar: true, demo: false, level: 1, speedupId: 0, command: null, pool: CLASSIC_POOL, nextPiece: null, unlocked: null, unlockId: 0,
     commandId: 0, glow: true, lives: null, endless: false, oneTap: false, off: [], layout: null, layoutId: 0,
-    lastHit: null, hitId: 0, streak: 0, praise: null, praiseId: 0, recordId: 0, fail: null, best: 0, newRecord: false,
+    lastHit: null, hitId: 0, streak: 0, praise: null, praiseId: 0, recordId: 0, stickers: [], fail: null, best: 0, newRecord: false,
     motionProgress: 0, motionAvailable: false, micAvailable: false, drill: null,
   };
   private session: PassSession | null = null;
@@ -189,6 +198,8 @@ export class Runner {
   /** Quem está com o tablet ('' = sem perfil) e as peças que já acertou alguma vez. */
   private learnerId = '';
   private learned = new Set<Action>();
+  /** As figurinhas de quem está com o tablet (para não ler o armazenamento a cada acerto). */
+  private have = new Set<StickerId>();
 
   constructor() {
     if (typeof document === 'undefined') return;
@@ -321,7 +332,7 @@ export class Runner {
     this.set({
       status: 'countin', pass: null, score: 0, bpm: game.bpm,
       count: 0, beat: -1, level: 1, command: null, ...this.pieces(), layout: null,
-      lastHit: null, streak: 0, fail: null, newRecord: false,
+      lastHit: null, streak: 0, stickers: [], fail: null, newRecord: false,
       lives: this.livesLeft ? { left: this.livesLeft, max: LIVES } : null,
       ...o.snap,
     });
@@ -358,8 +369,22 @@ export class Runner {
     this.touchOnly = t.touchOnly;
     this.learnerId = p?.id ?? '';
     this.learned = new Set(loadLearned(this.learnerId));
+    this.have = new Set(loadStickers(this.learnerId));
     this.game!.setLearning(ALL_ACTIONS.filter((a) => !this.learned.has(a)));
     this.set({ oneTap: t.oneTap, timeBar: t.timeBar, ...this.sensorFlags() });
+  }
+
+  /**
+   * Álbum: cola as figurinhas que `who` ainda não tem e as junta às da partida, que o cartão do
+   * fim mostra. Nada se perde: figurinha colada fica para sempre.
+   */
+  private give(ids: StickerId[], who = this.learnerId) {
+    const mine = who === this.learnerId;
+    const todo = mine ? ids.filter((id) => !this.have.has(id)) : ids;
+    if (!todo.length) return;
+    if (mine) for (const id of todo) this.have.add(id);
+    const fresh = award(who, todo);
+    if (fresh.length) this.set({ stickers: [...this.snap.stickers, ...fresh.map((id) => ({ who, id }))] });
   }
 
   /** Primeiro acerto de uma peça: ela deixa de mostrar a mão e de ganhar o prazo de peça nova. */
@@ -434,7 +459,7 @@ export class Runner {
     this.newPassGame(set);
     this.set({
       status: 'passing', mode: 'passa', pieceSet: set, score: 0, bpm: this.game!.bpm, count: 0, level: 1, command: null,
-      ...this.pieces(), lastHit: null, streak: 0, fail: null, best: getBest('passa'), newRecord: false, lives: null, endless: false,
+      ...this.pieces(), lastHit: null, streak: 0, stickers: [], fail: null, best: getBest('passa'), newRecord: false, lives: null, endless: false,
       off: [], oneTap: false, drill: null, layout: null,
       pass: this.passView({ reason: 'start', readyAt: 0 }),
     });
@@ -712,10 +737,23 @@ export class Runner {
           ...(record ? { recordId: this.snap.recordId + 1 } : {}),
           ...(this.session ? { pass: this.passView({ reason: null }) } : {}),
         });
+        // álbum: as figurinhas deste acerto (as peças liberadas só contam no Ação solo)
+        const acaoSolo = !this.session && this.snap.pieceSet === 'acao';
+        this.give(
+          hitStickers({
+            streak,
+            record,
+            unlocked: acaoSolo && grew,
+            allUnlocked: acaoSolo && grew && this.snap.nextPiece === null,
+            learned: this.learned.size,
+          }),
+        );
         if (this.snap.drill && this.game.score >= this.snap.drill.goal) return this.winDrill();
       } else if (e.type === 'speedup') {
         a.speedup(a.now + 0.15);
         this.set({ bpm: e.bpm, level: this.snap.level + 1, speedupId: this.snap.speedupId + 1 });
+        // no Passa!, a velocidade é do grupo: a figurinha fica para os modos solo
+        if (!this.session && !this.snap.drill) this.give(speedStickers(this.snap.level));
       } else if (e.type === 'fail') {
         this.handleFail(e);
       }
@@ -762,6 +800,7 @@ export class Runner {
     this.visual = [];
     a.fanfare(a.now + 0.3);
     this.set({ status: 'over', command: null, drill: { ...this.snap.drill!, won: true } });
+    this.give(['desafio']);
     this.wakeLock?.release().catch(() => {});
     this.wakeLock = null;
     this.unlockOrientation();
@@ -851,6 +890,8 @@ export class Runner {
       status: 'over', command: null, fail, score: total, streak: 0, best: Math.max(total, this.snap.best), newRecord,
       pass: this.passView({ winner: r.winner.id, ranking: ses.ranking(r.winner).map((p) => p.id) }),
     });
+    // álbum: a "Turma de 4" para todos (com 4 pessoas) e o "Campeão" para quem venceu
+    for (const [who, id] of passStickers(this.snap.pass!.players.map((p) => p.id), r.winner.id)) this.give([id], who);
     this.wakeLock?.release().catch(() => {});
     this.wakeLock = null;
     this.unlockOrientation();

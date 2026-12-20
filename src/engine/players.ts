@@ -30,6 +30,8 @@ export interface Profile extends Player {
   learned?: Action[];
   /** Lições do Aprender com ⭐ (3 acertos na lição). Leia com `loadStars`. */
   stars?: Action[];
+  /** Figurinhas do álbum (album.ts). Leia com `loadStickers`. */
+  stickers?: string[];
 }
 
 export const AVATARS = ['🦁', '🐸', '🐼', '🦊', '🐯', '🐵', '🐰', '🐶', '🐱', '🐨', '🐷', '🐮', '🐙', '🦄', '🐧', '🐻'];
@@ -89,6 +91,8 @@ const ACTIVE = 'bopit.profile';
 /** Listas de peças de quem joga sem perfil: já acertadas, e com ⭐ no Aprender. */
 const GUEST_LIST = { learned: 'bopit.learned', stars: 'bopit.stars' } as const;
 type ActionList = keyof typeof GUEST_LIST;
+/** Figurinhas do álbum de quem joga sem perfil. */
+const GUEST_STICKERS = 'bopit.stickers';
 const ROSTER = 'bopit.passRoster';
 /** Antes dos perfis: os últimos jogadores do Passa!. Viram perfis na primeira leitura. */
 const LEGACY_PLAYERS = 'bopit.players';
@@ -186,6 +190,16 @@ export const addLearned = (id: string, a: Action, kv = ls()) => addToList(id, 'l
 /** Lições do Aprender com ⭐ ('' = sem perfil). */
 export const loadStars = (id: string, kv = ls()) => loadList(id, 'stars', kv);
 export const addStar = (id: string, a: Action, kv = ls()) => addToList(id, 'stars', a, kv);
+
+/** Figurinhas do álbum ('' = sem perfil), sem repetição. Use `loadStickers` (album.ts), que descarta as que não existem. */
+export function loadStickerIds(id: string, kv = ls()): string[] {
+  const v: unknown = id ? loadProfiles(kv).find((p) => p.id === id)?.stickers : readJSON(kv, GUEST_STICKERS);
+  return Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string'))] : [];
+}
+export function saveStickerIds(id: string, ids: string[], kv = ls()) {
+  if (!id) return writeJSON(kv, GUEST_STICKERS, ids);
+  saveProfiles(loadProfiles(kv).map((p) => (p.id === id ? { ...p, stickers: ids } : p)), kv);
+}
 
 function rosterIds(kv: KV | null): string[] {
   const v = readJSON<string[]>(kv, ROSTER);

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ACTIONS, ALL_ACTIONS, Action, isMotion } from '../engine/actions';
 import { runner } from '../engine/runner';
-import { activeProfile, addLearned, addStar, loadStars, upsertProfiles } from '../engine/players';
+import { activeProfile, addLearned, addStar, loadLearned, loadStars, upsertProfiles } from '../engine/players';
+import { type StickerId, award, stickerById } from '../engine/album';
 import { tuningOf } from '../engine/tuning';
 import { DRILL_HITS, LESSON_GROUPS, STAR_HITS, TRAIL, groupOf, hasDrill } from '../engine/lessons';
 import { recordLesson } from '../engine/stats';
@@ -13,6 +14,10 @@ import {
 import { BalloonPop, ScrubWindow } from '../components/PopScrub';
 import { PieceIcon } from '../components/PieceIcon';
 import { Icon } from '../components/Icon';
+import { StickerArt } from '../components/Sticker';
+
+/** Quanto tempo o aviso "Figurinha nova" fica no alto da tela. */
+const STICKER_TOAST_MS = 3500;
 
 /** Como fazer cada ação, em linguagem de criança. */
 const HOWTO: Record<Action, string> = {
@@ -74,6 +79,15 @@ export function TutorialScreen({
   // microfone", com a explicação (a ref lembra que a pessoa já tocou)
   const [micAsk, setMicAsk] = useState(false);
   const micGo = useRef(false);
+  // álbum: aviso curto no alto quando a lição dá uma figurinha (a primeira estrela, as 15 peças)
+  const [toast, setToast] = useState<{ ids: StickerId[]; n: number } | null>(null);
+  const toastTimer = useRef<number>();
+  const showStickers = (ids: StickerId[]) => {
+    setToast((t) => ({ ids, n: (t?.n ?? 0) + 1 }));
+    clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), STICKER_TOAST_MS);
+  };
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
 
   const success = useCallback(
     (a: Action) => {
@@ -91,6 +105,12 @@ export function TutorialScreen({
         setStars((s) => new Set(s).add(a));
         audio?.fanfare(audio.now + 0.25);
       }
+      // álbum: a primeira estrela e, quando a pessoa já acertou as 15 peças, "Sabe as 15"
+      const fresh = award(myId, [
+        ...(hitsRef.current === STAR_HITS ? (['estrela'] as const) : []),
+        ...(loadLearned(myId).length >= ALL_ACTIONS.length ? (['sabeTodas'] as const) : []),
+      ]);
+      if (fresh.length) showStickers(fresh);
       setFlash((f) => f + 1);
       setProgress(1);
       // sensores: rearmar para poder repetir
@@ -354,6 +374,20 @@ export function TutorialScreen({
             )}
           </div>
         </section>
+      </div>
+      {/* a região fica sempre na página, para o leitor de tela anunciar o aviso quando ele entra */}
+      <div role="status">
+        {toast && (
+          <div className="sticker-toast" key={toast.n}>
+            {toast.ids.map((id) => (
+              <StickerArt key={id} id={id} />
+            ))}
+            <span>
+              {toast.ids.length === 1 ? 'Figurinha nova: ' : 'Figurinhas novas: '}
+              {toast.ids.map((id) => stickerById(id).name).join(', ')}
+            </span>
+          </div>
+        )}
       </div>
     </main>
   );

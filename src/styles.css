@@ -2482,6 +2482,10 @@ select {
   background: rgb(0 0 0 / 0.6);
   display: grid;
   place-items: center;
+  /* se o cartão não couber (letras grandes no Android, por exemplo), a tela rola e o alto do
+     cartão continua à vista: "safe" alinha no começo em vez de cortar as duas pontas */
+  place-items: safe center;
+  overflow-y: auto;
   padding: 1rem;
 }
 .card {
@@ -2548,10 +2552,11 @@ select {
 
 /* fim de partida */
 .end-card {
+  --card-gap: var(--sp-2);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--sp-2);
+  gap: var(--card-gap);
   max-width: 36rem;
 }
 .end-card .fail strong {
@@ -3404,10 +3409,11 @@ select {
   font-weight: 900;
 }
 .podium {
+  --card-gap: 0.6rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.6rem;
+  gap: var(--card-gap);
   min-width: min(26rem, 100%);
   /* largo o bastante para os 3 degraus e os dois botões lado a lado */
   max-width: 36rem;
@@ -3497,6 +3503,278 @@ select {
   margin: 0;
   font-size: 1.1rem;
   color: var(--muted);
+}
+
+/* ---------- álbum de figurinhas (3.5, parte 3) ---------- */
+/* a figurinha: um adesivo redondo na cor dela (--sk-c, sempre um token), com a borda branca do
+   recorte e uma sombra curta, um pouco torto, como colado à mão. O tamanho é o --sk */
+.sticker {
+  --sk: 4.5rem;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--sk);
+  height: var(--sk);
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--sk-c);
+  border: calc(var(--sk) * 0.07) solid #fff;
+  box-shadow: 0 calc(var(--sk) * 0.05) 0 rgb(0 0 0 / 0.35);
+  color: var(--ink);
+  font-size: calc(var(--sk) * 0.4);
+  line-height: 1;
+  rotate: -5deg;
+}
+.sticker .icon {
+  width: 1em;
+  height: 1em;
+  vertical-align: 0;
+}
+/* com número, o desenho sobe e o número fica embaixo */
+.sticker.numbered > :first-child {
+  translate: 0 -0.22em;
+}
+.sticker-num {
+  position: absolute;
+  bottom: 9%;
+  font-family: var(--font-display);
+  font-size: 0.62em;
+  font-weight: 900;
+}
+/* a que falta: o lugar vazio, tracejado, com o desenho apagado (para saber o que vem) */
+.sticker.missing {
+  background: var(--bg3);
+  border: calc(var(--sk) * 0.045) dashed var(--line);
+  box-shadow: none;
+  color: var(--fg);
+  rotate: none;
+}
+.sticker.missing > * {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+/* no Claro, o branco do recorte some no creme: um fio escuro em volta */
+.tema-claro .sticker.got {
+  box-shadow: 0 0 0 2px var(--ink), 0 calc(var(--sk) * 0.06) 0 rgb(0 0 0 / 0.25);
+}
+
+/* a tela do álbum: deitado, 6 por linha (duas páginas de 6); em pé ou estreito, 3 */
+.album {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+.album-count {
+  min-width: 6rem;
+  text-align: right;
+  font-weight: 800;
+  color: var(--accent);
+}
+.album-grid {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0.5rem 1rem 1.5rem;
+  width: min(66rem, 100%);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+@media (orientation: landscape) and (min-width: 900px) {
+  .album-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+.album-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 1rem 0.5rem;
+  border-radius: var(--r-lg);
+  background: var(--bg2);
+  text-align: center;
+}
+.album-slot .sticker {
+  --sk: 4.75rem;
+}
+.album-name {
+  font-weight: 800;
+  font-size: 1.1rem;
+  line-height: 1.2;
+}
+.album-slot.missing .album-name {
+  color: var(--muted);
+}
+.album-how {
+  font-size: 0.95rem;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+/* no menu, ao lado do Aprender: o álbum, com quantas figurinhas a pessoa tem */
+.menu-more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-3);
+}
+.album-btn {
+  background: var(--bg2);
+  border: 2px solid var(--line);
+  border-radius: var(--r-pill);
+  padding: 0.8rem 1.4rem;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+.album-btn-count {
+  margin-left: 0.5rem;
+  color: var(--accent);
+  font-size: 1.1rem;
+}
+
+/* partes dos cartões do fim (resultado, figurinhas novas e botões): sem caixa própria, os
+   filhos ficam direto no cartão, como antes do álbum; só deitado, com figurinhas, viram caixas */
+.card-part {
+  display: contents;
+}
+/* deitado, a altura já é toda do resultado e dos botões (no Alto contraste, o pódio usava
+   598 de 600 px): as figurinhas novas vão para uma coluna à direita, onde sobra largura */
+@media (orientation: landscape) and (min-width: 900px) {
+  .card:has(> .new-stickers) {
+    display: grid;
+    grid-template-areas:
+      'result stickers'
+      'actions stickers';
+    grid-template-columns: auto auto;
+    align-items: center;
+    /* folgas menores dos lados: no Alto contraste, com "Treinar Peteleco!", tudo cabe em 965 px */
+    gap: var(--card-gap) var(--sp-4);
+    padding-inline: var(--sp-5);
+    max-width: 100%;
+  }
+  .card:has(> .new-stickers) > .card-part {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--card-gap);
+  }
+  .card:has(> .new-stickers) > .card-result {
+    grid-area: result;
+  }
+  .card:has(> .new-stickers) > .card-actions {
+    grid-area: actions;
+  }
+  .card:has(> .new-stickers) > .new-stickers {
+    grid-area: stickers;
+    margin: 0;
+    padding-left: var(--sp-4);
+    border-left: 2px solid color-mix(in srgb, var(--on-bg) 25%, transparent);
+  }
+  .card:has(> .new-stickers) .new-stickers ul {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+  /* nomes longos quebram em duas linhas equilibradas ("Primeiro / acerto"); "10 seguidos"
+     ainda cabe numa só. A coluna fica estreita, e o cartão cabe na largura (no Alto contraste,
+     com uma palavra longa em "Treinar …", os botões descem uma linha, e o cartão ainda cabe) */
+  .card:has(> .new-stickers) .new-sticker-name {
+    max-width: 6.5em;
+    text-wrap: balance;
+  }
+  /* muitas de uma vez (quem já jogava, na primeira partida com o álbum): só os desenhos, em
+     duas colunas; o nome continua para o leitor de tela, e o álbum mostra tudo */
+  .card:has(> .new-stickers) .new-stickers.many ul {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: var(--sp-2) var(--sp-4);
+  }
+  .card:has(> .new-stickers) .new-stickers.many .new-sticker-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* "Figurinha nova!" nos cartões do fim */
+.new-stickers {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0 0 0.5rem;
+}
+.new-stickers-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+.new-stickers ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2) var(--sp-4);
+}
+.new-stickers li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-weight: 800;
+}
+.new-stickers .sticker {
+  --sk: 3.25rem;
+  animation: sticker-in 0.5s ease-out backwards;
+}
+.new-stickers li:nth-child(2) .sticker { animation-delay: 0.15s; }
+.new-stickers li:nth-child(3) .sticker { animation-delay: 0.3s; }
+@keyframes sticker-in {
+  from { scale: 1.6; rotate: -25deg; opacity: 0; }
+}
+.new-sticker-name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+.new-sticker-who {
+  font-size: 1.2rem;
+  letter-spacing: 0.1em;
+}
+
+/* Aprender: aviso curto no alto quando a lição dá uma figurinha */
+.sticker-toast {
+  position: fixed;
+  top: 0.75rem;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 0.5rem 1.25rem 0.5rem 0.6rem;
+  border-radius: var(--r-pill);
+  background: var(--bg3);
+  border: 2px solid var(--accent);
+  font-weight: 800;
+  font-size: 1.15rem;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  /* só aviso: o toque passa para o que estiver embaixo (o Voltar, por exemplo) */
+  pointer-events: none;
+  animation: pop 0.25s ease-out;
+}
+.sticker-toast .sticker {
+  --sk: 2.75rem;
 }
 
 /* ---------- mão animada (GestureHint) ----------
@@ -3809,6 +4087,9 @@ select {
 .anim-reduzidas .cheer-confetti { display: none; }
 /* os degraus do pódio aparecem já de pé */
 .anim-reduzidas .podium-block { animation: none; }
+/* a figurinha nova aparece sem girar nem crescer */
+.anim-reduzidas .new-stickers .sticker { animation-name: fade-in; }
+@keyframes fade-in { from { opacity: 0; } }
 /* peça nova: acende sem balançar */
 .anim-reduzidas .slot.woke:not(.hit-0):not(.hit-1) > * { animation-name: wake-glow; }
 /* o botão de gravar continua mostrando que está gravando, sem pulsar */

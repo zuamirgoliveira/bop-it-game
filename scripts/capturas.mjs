@@ -808,6 +808,86 @@ const CENARIOS = {
     await sleep(250);
     await p.shot(foto('comemora-fim'));
   },
+  // Álbum de figurinhas (3.5, parte 3): vazio no começo, cada lugar com o como ganhar; uma
+  // partida dá o "Primeiro acerto" e o "10 seguidos", que aparecem no fim, no menu e no álbum;
+  // a primeira estrela no Aprender dá a "Primeira estrela", com o aviso no alto
+  async album(p, foto) {
+    const menu = `!!document.querySelector(${JSON.stringify(SEL.menu)})`;
+    const texto = (sel) => p.eval(`document.querySelector(${JSON.stringify(sel)})?.textContent ?? ''`);
+    await p.eval(`localStorage.setItem('bopit.profiles', JSON.stringify([{ id: 'bia', name: 'Bia', avatar: '🐸', color: '#2ec4b6',
+      help: 'nenhuma', best: {}, learned: ['bop', 'twist', 'pull'] }]));
+      localStorage.setItem('bopit.profile', 'bia')`);
+    await p.ir(URL_APP);
+    await p.waitFor(menu);
+    await sleep(300);
+    // álbum vazio: o botão sem número (o progresso aparece, o "0" não)
+    if (await p.eval(`!!document.querySelector('.album-btn-count')`)) throw new Error('o álbum vazio mostra um número no menu');
+    await cabeNaTela(p, '.mode, .learn-btn, .album-btn, .tool-btn');
+    await p.shot(foto('album-menu'));
+    await p.tapSel('.album-btn');
+    await p.waitFor(`!!document.querySelector('.album-grid')`, 3000);
+    await sleep(200);
+    const vazio = await p.eval(`[document.querySelectorAll('.album-slot').length, document.querySelectorAll('.album-slot.got').length,
+      document.querySelectorAll('.album-slot .album-how').length]`);
+    if (vazio.join() !== '12,0,12') throw new Error(`álbum vazio (lugares, coladas, como ganhar): ${vazio}`);
+    if (!(await texto('.album-count')).includes('0 de 12')) throw new Error(`contador: ${await texto('.album-count')}`);
+    // cabe na tela; no Alto contraste (letras 25% maiores), a tela rola, e só a largura conta
+    if (TEMA === 'contraste') await cabeNaLargura(p, '.album-slot, .hud');
+    else await cabeNaTela(p, '.album-slot, .hud');
+    await p.shot(foto('album-vazio'));
+    // o Voltar do Android leva ao menu
+    await p.eval('history.back()');
+    await p.waitFor(menu, 3000);
+    // uma partida: 10 acertos seguidos e um erro
+    await p.tapSel(SEL.classico);
+    for (let n = 0; n < 10; n++) {
+      await proximoComando(p);
+      await sleep(120);
+      if (!(await jogar(p))) throw new Error('comando sem peça na tela');
+    }
+    await proximoComando(p);
+    await sleep(120);
+    await errar(p);
+    await p.waitFor(`!!document.querySelector('.end-card .new-stickers')`, 5000);
+    const novas = await p.eval(`[...document.querySelectorAll('.new-stickers li')].map((l) => l.textContent)`);
+    if (novas.length !== 2 || !novas[0].includes('Primeiro acerto') || !novas[1].includes('10 seguidos'))
+      throw new Error(`figurinhas novas no fim: ${novas.join(' | ')}`);
+    await sleep(800); // as figurinhas entram girando
+    // deitado, numa coluna à direita do resultado; em pé, embaixo dele
+    const lugar = await p.eval(`(() => {
+      const r = document.querySelector('.end-card #end-score').getBoundingClientRect();
+      const f = document.querySelector('.end-card > .new-stickers').getBoundingClientRect();
+      return innerWidth > innerHeight ? f.left >= r.right : f.top >= r.bottom;
+    })()`);
+    if (!lugar) throw new Error('as figurinhas novas não estão ao lado (deitado) ou embaixo (em pé) do resultado');
+    await cabeNaTela(p, '.end-card');
+    await p.shot(foto('album-fim'));
+    await p.tapSel('texto=Início');
+    await p.waitFor(menu, 3000);
+    await sleep(200);
+    if (!(await texto('.album-btn-count')).includes('2 de 12')) throw new Error(`menu: ${await texto('.album-btn')}`);
+    await p.tapSel('.album-btn');
+    await p.waitFor(`!!document.querySelector('.album-grid')`, 3000);
+    await sleep(200);
+    const tem = await p.eval(`[...document.querySelectorAll('.album-slot.got .album-name')].map((e) => e.textContent)`);
+    if (tem.length !== 2) throw new Error(`coladas no álbum: ${tem.join(' | ')}`);
+    await p.shot(foto('album-duas'));
+    await p.eval('history.back()');
+    await p.waitFor(menu, 3000);
+    // Aprender: 3 acertos no Bate! dão a primeira estrela e a figurinha, com o aviso no alto
+    await p.tapSel(SEL.aprender);
+    await p.waitFor(`!!document.querySelector('.tut-groups')`, 3000);
+    await sleep(300);
+    for (let i = 0; i < 3; i++) {
+      await p.tapSel(PECA.bop);
+      await sleep(250);
+    }
+    await p.waitFor(`!!document.querySelector('.sticker-toast')`, 3000);
+    if (!(await texto('[role="status"] .sticker-toast')).includes('Primeira estrela')) throw new Error(`aviso: ${await texto('.sticker-toast')}`);
+    await sleep(300);
+    await cabeNaTela(p, '.sticker-toast');
+    await p.shot(foto('album-estrela'));
+  },
   // Tema e animações (3.4): o diálogo dos Ajustes vale na hora e fica gravado; no Alto
   // contraste, tudo maior, as telas principais continuam cabendo; o Aprender fica do tamanho
   // de sempre e cabe inteiro, em toda lição; com animações reduzidas, a mão fica parada
@@ -842,7 +922,7 @@ const CENARIOS = {
     await sleep(300);
     if (!(await raiz('tema-contraste')) || !(await raiz('anim-reduzidas'))) throw new Error('o tema não ficou gravado');
     if ((await letra()) !== '20px') throw new Error(`no Alto contraste, a letra base é ${await letra()} (devia ser 20px)`);
-    await cabeNaTela(p, '.mode, .learn-btn, .tool-btn');
+    await cabeNaTela(p, '.mode, .learn-btn, .album-btn, .tool-btn');
     await p.shot(foto('tema-contraste-menu'));
     // Clássico: ninguém aprendeu o Bate! ainda, então a mão aparece, parada
     await p.tapSel(SEL.classico);
@@ -1045,6 +1125,45 @@ const CENARIOS = {
     await sleep(500);
     await cabeNaTela(p, '.tut-chip, .tut-word, .tut-piece, .tut-foot');
     await p.shot(foto('claro-aprender'));
+  },
+  // muitas figurinhas de uma vez (quem já jogava, na primeira partida com o álbum): um perfil
+  // que já sabe as 15 peças e tem recorde 1 no Ação faz 10 acertos e ganha 5 (Primeiro acerto,
+  // Sabe as 15, Recorde batido, 10 seguidos e Peça nova). Deitado, na coluna, só os desenhos, em
+  // duas colunas, com o nome para o leitor de tela; em pé, com os nomes; o cartão cabe na tela
+  async albumMuitas(p, foto) {
+    const todas = ['bop', 'twist', 'pull', 'selfie', 'pop', 'flick', 'hammer', 'sing', 'golf', 'scrub',
+      'drink', 'cradle', 'answer', 'saw', 'shout'];
+    await p.eval(`localStorage.setItem('bopit.profiles', JSON.stringify([{ id: 'rui', name: 'Rui', avatar: '🦁', color: '#e63946',
+      help: 'nenhuma', best: { acao: 1 }, learned: ${JSON.stringify(todas)} }]));
+      localStorage.setItem('bopit.profile', 'rui')`);
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`);
+    await p.tapSel(SEL.acao);
+    for (let n = 0; n < 10; n++) {
+      await proximoComando(p);
+      await sleep(120);
+      if (!(await jogar(p))) throw new Error('comando sem peça na tela');
+    }
+    await proximoComando(p);
+    await sleep(120);
+    await errar(p);
+    await p.waitFor(`!!document.querySelector('.end-card .new-stickers')`, 5000);
+    await sleep(900); // as figurinhas entram girando
+    const r = JSON.parse(await p.eval(`JSON.stringify((() => {
+      const box = document.querySelector('.end-card > .new-stickers');
+      const nomes = [...box.querySelectorAll('.new-sticker-name')];
+      return { muitas: box.classList.contains('many'), n: nomes.length,
+        visiveis: nomes.filter((e) => e.getBoundingClientRect().width > 2).length,
+        lidos: nomes.map((e) => e.textContent),
+        colunas: new Set([...box.querySelectorAll('li')].map((l) => Math.round(l.getBoundingClientRect().left))).size };
+    })())`));
+    if (!r.muitas || r.n !== 5) throw new Error(`figurinhas novas: ${r.n} (${r.lidos.join(' | ')})`);
+    if (!r.lidos.includes('Sabe as 15') || !r.lidos.includes('Peça nova')) throw new Error(`figurinhas novas: ${r.lidos.join(' | ')}`);
+    const deitado = await p.eval('innerWidth > innerHeight');
+    if (deitado && (r.visiveis !== 0 || r.colunas !== 2)) throw new Error(`deitado: ${r.visiveis} nomes à vista, ${r.colunas} colunas`);
+    if (!deitado && r.visiveis !== 5) throw new Error(`em pé: só ${r.visiveis} nomes à vista`);
+    await cabeNaTela(p, '.end-card');
+    await p.shot(foto('album-muitas'));
   },
   async acaoLonga(p, foto) {
     await p.tapSel(SEL.acao);
@@ -1702,13 +1821,15 @@ const ROTEIRO = [
   ['toques', DEITADO, ''], ['toques', EM_PE, '-em-pe'], ['cartoes', DEITADO, ''], ['cartoes', EM_PE, '-em-pe'],
   ['desafioTroca', DEITADO, ''], ['desafioTroca', EM_PE, '-em-pe'],
   ['comemora', DEITADO, ''], ['comemora', EM_PE, '-em-pe'],
+  ['album', DEITADO, ''], ['album', EM_PE, '-em-pe'],
   ['temas', DEITADO, ''], ['temas', EM_PE, '-em-pe'],
   ['calmo', DEITADO, ''], ['calmo', EM_PE, '-em-pe'],
   ['claro', DEITADO, ''], ['claro', EM_PE, '-em-pe'],
 ];
 
 // Cenários lentos: só rodam quando pedidos pelo nome (ex.: node scripts/capturas.mjs acaoLonga).
-const SOB_PEDIDO = [['acaoLonga', DEITADO, ''], ['passaDuelo', DEITADO, ''], ['passaDuelo', EM_PE, '-em-pe']];
+const SOB_PEDIDO = [['acaoLonga', DEITADO, ''], ['passaDuelo', DEITADO, ''], ['passaDuelo', EM_PE, '-em-pe'],
+  ['albumMuitas', DEITADO, ''], ['albumMuitas', EM_PE, '-em-pe']];
 
 // ---------- processos ----------
 const filhos = [];
@@ -1860,6 +1981,15 @@ async function abrirAdultos(p) {
   await p.toque('touchEnd', []);
   await p.waitFor(`!!document.querySelector('.adult')`, 2000);
   await sleep(500); // o HoldButton descarta cliques por 400 ms depois de soltar
+}
+
+/** Falha se algum dos elementos sai dos lados da tela (telas que rolam na vertical). */
+async function cabeNaLargura(p, sel) {
+  const fora = await p.eval(`[...document.querySelectorAll(${JSON.stringify(sel)})].filter((e) => {
+    const b = e.getBoundingClientRect();
+    return b.left < -1 || b.right > innerWidth + 1;
+  }).map((e) => e.className)`);
+  if (fora.length) throw new Error(`fora da tela, dos lados: ${fora.join(' | ')}`);
 }
 
 /** Falha se algum dos elementos sai da tela (ou fica cortado nela). */

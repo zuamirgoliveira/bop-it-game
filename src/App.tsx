@@ -7,6 +7,7 @@ import { TutorialScreen } from './screens/TutorialScreen';
 import { PassSetupScreen } from './screens/PassSetupScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { AdultScreen } from './screens/AdultScreen';
+import { AlbumScreen } from './screens/AlbumScreen';
 import { Mode, runner } from './engine/runner';
 import type { Action } from './engine/actions';
 import { groupById } from './engine/lessons';
@@ -18,7 +19,7 @@ import { BackResult, Layer, openLayer } from './back';
 import { useDialogLayer } from './components/Dialog';
 import { MicIntro } from './components/MicIntro';
 
-type Screen = 'welcome' | 'menu' | 'game' | 'sensors' | 'record' | 'tutorial' | 'passSetup' | 'adult';
+type Screen = 'welcome' | 'menu' | 'game' | 'sensors' | 'record' | 'tutorial' | 'passSetup' | 'adult' | 'album';
 /** Telas que voltam para outra (e não para o menu): as da Área dos adultos. */
 const PARENT: Partial<Record<Screen, Screen>> = { record: 'adult', sensors: 'adult' };
 
@@ -144,6 +145,7 @@ export function App() {
           }
         />
       );
+    if (screen === 'album') return <AlbumScreen onExit={() => go('menu')} />;
     if (screen === 'sensors') return <SensorsScreen onExit={() => go('adult')} />;
     if (screen === 'record') return <RecordScreen onExit={() => go('adult')} />;
     if (screen === 'adult')
@@ -172,6 +174,7 @@ export function App() {
           setLearn(undefined);
           go('tutorial');
         }}
+        onAlbum={() => go('album')}
       />
     );
   };

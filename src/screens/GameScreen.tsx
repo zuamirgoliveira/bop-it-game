@@ -1,6 +1,6 @@
 import { RefObject, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ACTIONS, ALL_ACTIONS, Action, CLASSIC_POOL, UNLOCK_EVERY } from '../engine/actions';
-import { FAIL_REVEAL_MS, Mode, PassView, Snapshot, runner } from '../engine/runner';
+import { FAIL_REVEAL_MS, Mode, PassView, Snapshot, StickerGain, runner } from '../engine/runner';
 import { afterGroup, groupById } from '../engine/lessons';
 import { confettiAt, passedRecord, toRecord } from '../engine/cheer';
 import { Player, activeProfile } from '../engine/players';
@@ -14,6 +14,7 @@ import { Emoji, OneTap } from '../components/a11y';
 import { Icon } from '../components/Icon';
 import { PieceIcon } from '../components/PieceIcon';
 import { reducedMotion, tint } from '../look';
+import { NewStickers } from '../components/Sticker';
 
 type Fail = NonNullable<Snapshot['fail']>;
 
@@ -384,15 +385,33 @@ export function GameScreen({
       )}
 
       {s.status === 'over' && drill && drillGroup && (drill.won || (s.fail && revealed)) && (
-        <DrillEnd drill={drill} group={drillGroup} score={s.score} fail={s.fail} onTrain={onTrain} onPlay={onPlay} />
+        <DrillEnd
+          drill={drill}
+          group={drillGroup}
+          score={s.score}
+          fail={s.fail}
+          stickers={s.stickers}
+          onTrain={onTrain}
+          onPlay={onPlay}
+        />
       )}
 
       {s.status === 'over' && s.pass?.ranking && revealed && (
-        <Podium pass={s.pass} ranking={s.pass.ranking} score={s.score} best={s.best} newRecord={s.newRecord} onExit={onExit} />
+        <Podium
+          pass={s.pass}
+          ranking={s.pass.ranking}
+          score={s.score}
+          best={s.best}
+          newRecord={s.newRecord}
+          stickers={s.stickers}
+          onExit={onExit}
+        />
       )}
 
       {s.status === 'over' && s.fail && !s.pass && !drill && revealed && (
-        <Dialog className="end-card" labelledBy="end-title" describedBy="end-score">
+        <Dialog className="end-card" labelledBy="end-title" describedBy="end-score end-stickers">
+          {/* as partes (resultado, figurinhas, botões) só viram caixas deitado, com figurinhas */}
+          <div className="card-part card-result">
             <p className="fail" id="end-title">
               <FailLine fail={s.fail} />
             </p>
@@ -418,6 +437,9 @@ export function GameScreen({
                 </p>
               ) : null}
             </div>
+          </div>
+          <NewStickers id="end-stickers" gains={s.stickers} />
+          <div className="card-part card-actions">
             <div className="row">
               <button className="big" data-autofocus onClick={() => runner.restart()}>
                 <Icon name="jogar" /> Jogar de novo
@@ -431,6 +453,7 @@ export function GameScreen({
             <button className="btn2 end-home" onClick={onExit}>
               <Icon name="inicio" /> Início
             </button>
+          </div>
         </Dialog>
       )}
     </main>
@@ -453,6 +476,7 @@ function Podium({
   score,
   best,
   newRecord,
+  stickers,
   onExit,
 }: {
   pass: PassView;
@@ -460,70 +484,76 @@ function Podium({
   score: number;
   best: number;
   newRecord: boolean;
+  stickers: StickerGain[];
   onExit: () => void;
 }) {
   const hits = (id: string) => `${pass.hits[id]} ${pass.hits[id] === 1 ? 'acerto' : 'acertos'}`;
   return (
-    <Dialog className="podium" labelledBy="podium-title">
-      <p className="podium-title" id="podium-title">
-        <Icon name="trofeu" /> {byId(pass, ranking[0]).name} venceu!
-      </p>
-      <ol className="podium-steps">
-        {ranking.slice(0, 3).map((id, i) => {
+    <Dialog className="podium" labelledBy="podium-title" describedBy="podium-stickers">
+      <div className="card-part card-result">
+        <p className="podium-title" id="podium-title">
+          <Icon name="trofeu" /> {byId(pass, ranking[0]).name} venceu!
+        </p>
+        <ol className="podium-steps">
+          {ranking.slice(0, 3).map((id, i) => {
+            const p = byId(pass, id);
+            return (
+              <li key={id} className={`podium-step p${i + 1}`}>
+                <span className="podium-avatar" aria-hidden="true">
+                  {p.avatar}
+                  {i === 0 && <Confetti />}
+                </span>
+                <span className="podium-name">
+                  <span className="sr-only">{i + 1}º lugar: </span>
+                  {p.name}
+                </span>
+                <span className="podium-block" style={{ background: tint(p.color) }}>
+                  <span className="podium-medal" aria-hidden="true">
+                    {MEDALS[i]}
+                  </span>
+                  {pass.duel && (
+                    <span>
+                      {pass.wins[id]} {pass.wins[id] === 1 ? 'rodada' : 'rodadas'}
+                    </span>
+                  )}
+                  <span>{hits(id)}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+        {ranking.slice(3).map((id, i) => {
           const p = byId(pass, id);
           return (
-            <li key={id} className={`podium-step p${i + 1}`}>
-              <span className="podium-avatar" aria-hidden="true">
-                {p.avatar}
-                {i === 0 && <Confetti />}
-              </span>
-              <span className="podium-name">
-                <span className="sr-only">{i + 1}º lugar: </span>
-                {p.name}
-              </span>
-              <span className="podium-block" style={{ background: tint(p.color) }}>
-                <span className="podium-medal" aria-hidden="true">
-                  {MEDALS[i]}
-                </span>
-                {pass.duel && (
-                  <span>
-                    {pass.wins[id]} {pass.wins[id] === 1 ? 'rodada' : 'rodadas'}
-                  </span>
-                )}
-                <span>{hits(id)}</span>
-              </span>
-            </li>
+            <p key={id} className="podium-rest">
+              <span className="sr-only">{i + 4}º lugar: </span>
+              <span aria-hidden="true">{i + 4}º</span> <Emoji>{p.avatar}</Emoji> {p.name} · {hits(id)}
+            </p>
           );
         })}
-      </ol>
-      {ranking.slice(3).map((id, i) => {
-        const p = byId(pass, id);
-        return (
-          <p key={id} className="podium-rest">
-            <span className="sr-only">{i + 4}º lugar: </span>
-            <span aria-hidden="true">{i + 4}º</span> <Emoji>{p.avatar}</Emoji> {p.name} · {hits(id)}
+        {/* o recorde do Passa! é a soma dos acertos de todos: dito por extenso */}
+        {newRecord ? (
+          <p className="new-record">
+            <Icon name="festa" /> Novo recorde do grupo: {score} acertos juntos!
+            <Confetti />
           </p>
-        );
-      })}
-      {/* o recorde do Passa! é a soma dos acertos de todos: dito por extenso */}
-      {newRecord ? (
-        <p className="new-record">
-          <Icon name="festa" /> Novo recorde do grupo: {score} acertos juntos!
-          <Confetti />
-        </p>
-      ) : (
-        <p className="end-best">
-          Juntos: {score} {score === 1 ? 'acerto' : 'acertos'}
-          {best > 0 && ` · recorde do grupo: ${best}`}
-        </p>
-      )}
-      <div className="row">
-        <button className="big" data-autofocus onClick={() => runner.restart()}>
-          <Icon name="jogar" /> Jogar de novo
-        </button>
-        <button className="btn2" onClick={onExit}>
-          <Icon name="inicio" /> Início
-        </button>
+        ) : (
+          <p className="end-best">
+            Juntos: {score} {score === 1 ? 'acerto' : 'acertos'}
+            {best > 0 && ` · recorde do grupo: ${best}`}
+          </p>
+        )}
+      </div>
+      <NewStickers id="podium-stickers" gains={stickers} people={(id) => byId(pass, id)} />
+      <div className="card-part card-actions">
+        <div className="row">
+          <button className="big" data-autofocus onClick={() => runner.restart()}>
+            <Icon name="jogar" /> Jogar de novo
+          </button>
+          <button className="btn2" onClick={onExit}>
+            <Icon name="inicio" /> Início
+          </button>
+        </div>
       </div>
     </Dialog>
   );
@@ -538,6 +568,7 @@ function DrillEnd({
   group,
   score,
   fail,
+  stickers,
   onTrain,
   onPlay,
 }: {
@@ -545,6 +576,7 @@ function DrillEnd({
   group: NonNullable<ReturnType<typeof groupById>>;
   score: number;
   fail: Fail | null;
+  stickers: StickerGain[];
   onTrain: (a: Action) => void;
   onPlay: (m: Mode) => void;
 }) {
@@ -566,47 +598,57 @@ function DrillEnd({
       </button>
     );
     return (
-      <Dialog className="end-card drill-card" labelledBy="drill-title" describedBy="drill-sub">
-        <p className="drill-title" id="drill-title">
-          <Icon name="desafio" /> Desafio cumprido!
-          <Confetti />
-        </p>
-        <p className="end-best" id="drill-sub">
-          {drill.goal} seguidos, sem errar.
-        </p>
-        <div className="row">
-          {classic ? (
-            <>
-              {play}
-              {learn}
-            </>
-          ) : (
-            <>
-              {learn}
-              {play}
-            </>
-          )}
+      <Dialog className="end-card drill-card" labelledBy="drill-title" describedBy="drill-sub drill-stickers">
+        <div className="card-part card-result">
+          <p className="drill-title" id="drill-title">
+            <Icon name="desafio" /> Desafio cumprido!
+            <Confetti />
+          </p>
+          <p className="end-best" id="drill-sub">
+            {drill.goal} seguidos, sem errar.
+          </p>
+        </div>
+        <NewStickers id="drill-stickers" gains={stickers} />
+        <div className="card-part card-actions">
+          <div className="row">
+            {classic ? (
+              <>
+                {play}
+                {learn}
+              </>
+            ) : (
+              <>
+                {learn}
+                {play}
+              </>
+            )}
+          </div>
         </div>
       </Dialog>
     );
   }
   const train = fail && fail.reason !== 'early' ? fail.expected : undefined;
   return (
-    <Dialog className="end-card drill-card" labelledBy="drill-title" describedBy="drill-sub">
-      <p className="fail" id="drill-title">
-        {fail && <FailLine fail={fail} />}
-      </p>
-      <div id="drill-sub">
-        <p className="final again">Quase!</p>
-        <p className="end-best">{score > 0 ? `Você fez ${score} de ${drill.goal}.` : `Faça ${drill.goal} seguidos.`}</p>
+    <Dialog className="end-card drill-card" labelledBy="drill-title" describedBy="drill-sub drill-stickers">
+      <div className="card-part card-result">
+        <p className="fail" id="drill-title">
+          {fail && <FailLine fail={fail} />}
+        </p>
+        <div id="drill-sub">
+          <p className="final again">Quase!</p>
+          <p className="end-best">{score > 0 ? `Você fez ${score} de ${drill.goal}.` : `Faça ${drill.goal} seguidos.`}</p>
+        </div>
       </div>
-      <div className="row">
-        <button className="big" data-autofocus onClick={() => runner.restart()}>
-          <Icon name="denovo" /> Tentar de novo
-        </button>
-        <button className="btn2" onClick={() => onTrain(train ?? group.actions[0])}>
-          <Icon name="aprender" /> {train ? `Treinar ${ACTIONS[train].word}` : 'Voltar ao Aprender'}
-        </button>
+      <NewStickers id="drill-stickers" gains={stickers} />
+      <div className="card-part card-actions">
+        <div className="row">
+          <button className="big" data-autofocus onClick={() => runner.restart()}>
+            <Icon name="denovo" /> Tentar de novo
+          </button>
+          <button className="btn2" onClick={() => onTrain(train ?? group.actions[0])}>
+            <Icon name="aprender" /> {train ? `Treinar ${ACTIONS[train].word}` : 'Voltar ao Aprender'}
+          </button>
+        </div>
       </div>
     </Dialog>
   );
