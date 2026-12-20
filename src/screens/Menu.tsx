@@ -17,6 +17,16 @@ import { Icon } from '../components/Icon';
 import { tint } from '../look';
 import { Logo } from '../components/Logo';
 
+/** "Jogar junto" ainda não liberado (decisão do dono, 20/12/2026): o botão só aparece com
+ *  `bopit.junto` = '1' no localStorage (capturas e teste no tablet). */
+function togetherOn(): boolean {
+  try {
+    return localStorage.getItem('bopit.junto') === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function Menu({
   onPlay,
   onPass,
@@ -122,7 +132,7 @@ export function Menu({
         </button>
       </div>
 
-      {/* o Aprender, o álbum de figurinhas (os números só aparecem depois da primeira) e o "Jogar junto" */}
+      {/* o Aprender, o álbum de figurinhas (os números só aparecem depois da primeira) e o "Jogar junto" (oculto) */}
       <div className="menu-more">
         <button className="learn-btn" onClick={onTutorial}>
           <Icon name="aprender" /> Aprender os movimentos
@@ -142,10 +152,13 @@ export function Menu({
             </span>
           )}
         </button>
-        {/* os outros modos de jogar junto (o Passa! tem cartão próprio): Revezamento e Cooperativo */}
-        <button className="together-btn" onClick={() => together.show(true)}>
-          <Icon name="grupo" /> Jogar junto
-        </button>
+        {/* os outros modos de jogar junto (o Passa! tem cartão próprio): Revezamento e Cooperativo;
+            oculto até o dono liberar */}
+        {togetherOn() && (
+          <button className="together-btn" onClick={() => together.show(true)}>
+            <Icon name="grupo" /> Jogar junto
+          </button>
+        )}
       </div>
 
       {settings.value && (

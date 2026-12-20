@@ -30,6 +30,14 @@ const LIMPAR =
   "localStorage.clear(); localStorage.setItem('bopit.welcomed', 'true')" +
   (TEMA ? `; localStorage.setItem('bopit.settings', JSON.stringify({ theme: ${JSON.stringify(TEMA)} }))` : '');
 
+// O "Jogar junto" está oculto no menu (decisão do dono, 20/12/2026): a chave bopit.junto o mostra
+async function abrirJogarJunto(p) {
+  await p.eval(`localStorage.setItem('bopit.junto', '1')`);
+  await p.ir(URL_APP);
+  await p.waitFor(`!!document.querySelector('.together-btn')`, 5000);
+  await sleep(300);
+}
+
 // Seletores dos cenários: atualize aqui quando a interface mudar.
 const SEL = {
   menu: '.menu',
@@ -1261,6 +1269,7 @@ const CENARIOS = {
   async revezamento(p, foto) {
     const pronto = `document.querySelector('.pass-ready')?.disabled === false`;
     // "Jogar junto" abre a escolha entre o Revezamento e o Cooperativo
+    await abrirJogarJunto(p);
     await p.tapSel('.together-btn');
     await p.waitFor(`!!document.querySelector('.together-card')`, 3000);
     await sleep(300);
@@ -1334,6 +1343,7 @@ const CENARIOS = {
   // (não conta), o gesto na metade girada, a pausa, o erro do dono da vez e o fim do time, nas duas
   // metades (a de cima só para os olhos)
   async cooperativo(p, foto) {
+    await abrirJogarJunto(p);
     await p.tapSel('.together-btn');
     await p.waitFor(`!!document.querySelector('.together-card')`, 3000);
     await sleep(300);
@@ -1456,6 +1466,7 @@ const CENARIOS = {
   // Cooperativo, partida longa (sob pedido, ~3 min): 76 acertos (a 10ª peça entra aos 70 e é pedida
   // logo depois); na metade girada, cada gesto (deslizar, arrastar, esfregar) precisa valer
   async coopLongo(p) {
+    await abrirJogarJunto(p);
     await p.tapSel('.together-btn');
     await sleep(300);
     await p.tapSel('texto=Cooperativo');
