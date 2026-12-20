@@ -9,12 +9,19 @@ import { Choice, Opt } from './TuneParts';
 import { PieceIcon } from './PieceIcon';
 import { Icon } from './Icon';
 
-type Adapt = Pick<Tuning, 'oneTap' | 'touchOnly' | 'off' | 'fixedOrder' | 'keys'>;
+type Adapt = Pick<Tuning, 'oneTap' | 'blind' | 'touchOnly' | 'off' | 'fixedOrder' | 'keys'>;
 
-const GESTURE_OPTS: Opt<'normal' | 'toque'>[] = [
+type Gestures = 'normal' | 'toque' | 'olhar';
+const GESTURE_OPTS: Opt<Gestures>[] = [
   { value: 'normal', label: 'Normais' },
   { value: 'toque', label: 'Um toque' },
+  { value: 'olhar', label: 'Sem olhar' },
 ];
+const GESTURE_HINT: Record<Gestures, string> = {
+  normal: 'Cada peça tem o seu gesto: girar, puxar, tocar 2 vezes…',
+  toque: 'Um toque: toda peça funciona com um toque, como o Bate!',
+  olhar: 'Sem olhar: no Clássico, três faixas grandes, cada uma com o seu som, e o fim falado. Nas outras peças, um toque. Pause o TalkBack na partida.',
+};
 const MOTION_OPTS: Opt<'sim' | 'toque'>[] = [
   { value: 'sim', label: 'Sim' },
   { value: 'toque', label: 'Trocar por toque' },
@@ -47,6 +54,7 @@ export function PiecesDialog({
   const toggle = (a: (typeof EXTRAS)[number]) =>
     set({ off: t.off.includes(a) ? t.off.filter((x) => x !== a) : [...t.off, a] });
   const keys = useDialogLayer<true>();
+  const gestures: Gestures = t.blind ? 'olhar' : t.oneTap ? 'toque' : 'normal';
 
   return (
     <>
@@ -61,10 +69,10 @@ export function PiecesDialog({
             <Choice
               id="pieces-tap"
               label="Gestos das peças"
-              value={t.oneTap ? 'toque' : 'normal'}
+              value={gestures}
               options={GESTURE_OPTS}
-              onChange={(v) => set({ oneTap: v === 'toque' })}
-              hint="Um toque: toda peça funciona com um toque, como o Bate!"
+              onChange={(v) => set({ oneTap: v !== 'normal', blind: v === 'olhar' })}
+              hint={GESTURE_HINT[gestures]}
             />
             <Choice
               id="pieces-motion"

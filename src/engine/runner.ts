@@ -148,6 +148,8 @@ export interface Snapshot {
   oneTap: boolean;
   /** Teclas e acionadores: as teclas escolhidas por quem joga (no Cooperativo, as dos dois, cada um no seu lado). */
   keys: Keys;
+  /** Jogar sem olhar (adaptação de quem joga): o tabuleiro do Clássico vira três faixas, e o fim é falado. */
+  blind: boolean;
   /** Ação: peças extras desligadas no perfil (não aparecem). */
   off: Action[];
   /**
@@ -203,7 +205,7 @@ export class Runner {
   snap: Snapshot = {
     status: 'idle', mode: 'vox', pieceSet: 'vox', pass: null, score: 0, bpm: KIDS_CONFIG.startBpm,
     count: 0, beat: -1, timeBar: true, demo: false, level: 1, speedupId: 0, command: null, pool: CLASSIC_POOL, nextPiece: null, unlocked: null, unlockId: 0,
-    commandId: 0, glow: true, lives: null, endless: false, oneTap: false, keys: {}, off: [], layout: null, layoutId: 0,
+    commandId: 0, glow: true, lives: null, endless: false, oneTap: false, keys: {}, blind: false, off: [], layout: null, layoutId: 0,
     lastHit: null, hitId: 0, streak: 0, praise: null, praiseId: 0, recordId: 0, stickers: [], fail: null, best: 0, newRecord: false,
     motionProgress: 0, motionAvailable: false, micAvailable: false, drill: null, coop: null, notYours: null, notYoursId: 0,
   };
@@ -283,6 +285,11 @@ export class Runner {
     this.audio?.setMuted(s.muted);
   }
 
+  /** Jogar sem olhar: na contagem, tocar uma faixa faz o som da peça (para achar as faixas antes do 1º comando). */
+  zoneSound(a: Action) {
+    if (this.snap.status === 'countin' && this.audio) this.audio.actionSfx(a, this.audio.now, 0.7);
+  }
+
   /**
    * Menus narrados (narrate.ts): lê o nome de um botão com a voz do Android; num botão de peça, a
    * gravação do comando, se houver e o áudio já estiver liberado. Pode vir fora de um toque (o
@@ -323,7 +330,7 @@ export class Runner {
     const endless = tune.errors === 'sem-fim';
     await this.begin(me, new Game(applyTuning(base, tune)), {
       errors: tune.errors,
-      shuffle: tune.shuffle,
+      shuffle: tune.shuffle && !tune.blind, // sem olhar, as peças ficam no lugar
       order: mode === 'acao' ? order : null,
       sensors: { motion: mode === 'acao', mic: mode === 'acao' && this.micWanted },
       snap: {
@@ -441,7 +448,8 @@ export class Runner {
     this.learned = new Set(loadLearned(this.learnerId));
     this.have = new Set(loadStickers(this.learnerId));
     this.game!.setLearning(this.learning());
-    this.set({ oneTap: t.oneTap, keys: t.keys, timeBar: t.timeBar, ...this.sensorFlags() });
+    // sem olhar, toda peça é de um toque (no Ação, as 15 continuam na grade)
+    this.set({ oneTap: t.oneTap || t.blind, keys: t.keys, blind: t.blind, timeBar: t.timeBar, ...this.sensorFlags() });
   }
 
   /**
@@ -460,7 +468,7 @@ export class Runner {
     g.setLearning(this.learning());
     const c = this.coop!;
     const keys = coopKeys(c.sides, [tuningOf(c.players[0]).keys, tuningOf(c.players[1]).keys]);
-    this.set({ oneTap: false, keys, timeBar: true, ...this.sensorFlags() });
+    this.set({ oneTap: false, keys, blind: false, timeBar: true, ...this.sensorFlags() });
   }
 
   /**
@@ -666,7 +674,7 @@ export class Runner {
         relay: true,
         // como no Passa!, um erro encerra a vez (vidas e sem fim são dos modos solo)
         errors: 'acaba',
-        shuffle: tune.shuffle,
+        shuffle: tune.shuffle && !tune.blind, // sem olhar, as peças ficam no lugar
         order,
         sensors: { motion: !!order, mic: !!order && this.micWanted },
         snap: {

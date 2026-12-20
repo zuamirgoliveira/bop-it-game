@@ -1964,6 +1964,107 @@ const CENARIOS = {
     if (await falas()) falha(`desligado, falou "${await falas()}"`);
     if (await p.eval(`!!document.querySelector('.narrated')`)) falha('desligado, marcou o botão');
   },
+  // jogar sem olhar: no Clássico, três faixas de ponta a ponta (Bate!, Gira!, Puxa!), que na
+  // contagem só fazem o som; um toque basta; o erro encerra com o fim falado e o "Jogar de novo"
+  // no meio da tela, que recomeça
+  async semOlhar(p, foto) {
+    const falha = (msg) => {
+      throw new Error(`semOlhar: ${msg}`);
+    };
+    await p.eval(`localStorage.setItem('bopit.profiles', JSON.stringify([
+      { id: 'bia', name: 'Bia', avatar: '🐼', color: '#e71d36', help: 'nenhuma', best: {}, tune: { blind: true, oneTap: true } }]));
+      localStorage.setItem('bopit.profile', 'bia')`);
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`);
+    // no perfil: a terceira opção dos gestos, com a explicação
+    await p.tapSel(SEL.config);
+    await p.tapSel(SEL.comoJoga);
+    await p.waitFor(`!!document.querySelector('.profile-editor')`, 2000);
+    if (!(await p.eval(`document.querySelector('.profile-editor').textContent.includes('sem olhar')`)))
+      falha('o resumo de "Peças e gestos" não diz "sem olhar"');
+    await p.tapSel('texto=Peças e gestos');
+    await p.waitFor(`!!document.querySelector('.pieces-card')`, 2000);
+    await sleep(200);
+    const escolhida = await p.eval(`document.querySelector('#pieces-tap + .tune-opts [aria-pressed=true]').textContent`);
+    if (!escolhida.includes('Sem olhar')) falha(`gesto escolhido: ${escolhida}`);
+    await p.shot(foto('olhar-pecas'));
+    await p.tapSel('.pieces-card .btn2'); // Cancelar
+    await p.tapSel('.profile-editor .editor-foot .btn2');
+    await p.waitFor(`!document.querySelector('.overlay')`, 2000);
+    // a voz do Android, anotada em vez de falada
+    await p.eval(`window.__falas = []; speechSynthesis.speak = (u) => __falas.push(u.text); speechSynthesis.cancel = () => {}; true`);
+    await p.tapSel(SEL.classico);
+    await p.waitFor(`!!document.querySelector('.board.zones')`, 3000).catch(() => falha('o Clássico não virou faixas'));
+    const faixas = await p.eval(`[...document.querySelectorAll('.board.zones .zone')].map((e) => {
+      const b = e.getBoundingClientRect(); return { a: e.parentElement.dataset.piece, x: b.x, w: b.width, h: b.height }; })`);
+    if (faixas.map((f) => f.a).join() !== 'bop,twist,pull') falha(`ordem das faixas: ${faixas.map((f) => f.a)}`);
+    if (!(faixas[0].x < faixas[1].x && faixas[1].x < faixas[2].x)) falha('as faixas não vão da esquerda para a direita');
+    if (faixas.some((f) => Math.abs(f.w - faixas[0].w) > 2)) falha('faixas de larguras diferentes');
+    const altura = await p.eval('innerHeight');
+    if (faixas.some((f) => f.h < altura * 0.5)) falha(`faixas baixas: ${faixas.map((f) => Math.round(f.h))} de ${altura}`);
+    await cabeNaTela(p, '.board.zones .zone');
+    const pontos = `+(/Pontos: (\\d+)/.exec(document.querySelector('.score').textContent)?.[1] ?? -1)`;
+    const comando = `[...document.querySelector(${JSON.stringify(SEL.comando)}).classList].find((x) => x.startsWith('cmd-')).slice(4)`;
+    const tocarFaixa = async (a) => {
+      const r = await p.rect(`.board.zones .slot-${a} .zone`);
+      await p.tap(r.x + r.w / 2, r.y + r.h * 0.7);
+    };
+    // na contagem, tocar uma faixa não conta (só o som da peça)
+    await p.waitFor(`!!document.querySelector('.callout .count')`, 3000);
+    await tocarFaixa('twist');
+    await sleep(200);
+    await p.shot(foto('olhar-contagem'));
+    if ((await p.eval(pontos)) > 0 || (await p.eval(`!!document.querySelector('.slot.miss, .oops')`))) falha('o toque na contagem contou');
+    // um toque na faixa certa
+    for (let i = 1; i <= 3; i++) {
+      await proximoComando(p);
+      if (i === 1) {
+        // a faixa pedida acende e engrossa a borda (a pista que não é só cor); as outras, não
+        const bordas = await p.eval(`[...document.querySelectorAll('.board.zones .zone')].map((e) =>
+          e.classList.contains('active') + ':' + getComputedStyle(e).borderTopWidth)`);
+        if (!bordas.includes('true:8px') || bordas.filter((b) => b === 'false:4px').length !== 2) falha(`bordas das faixas: ${bordas}`);
+      }
+      await tocarFaixa(await p.eval(comando));
+      await p.waitFor(`${pontos} === ${i}`, 2000).catch(() => falha(`o toque na faixa não contou (${i})`));
+    }
+    await p.shot(foto('olhar-partida'));
+    // a pausa é falada, e o "Continuar" fica no meio da tela (o "Recomeçar" e o "Sair", embaixo)
+    await p.eval('window.__falas = []');
+    await p.tapSel(SEL.pausar);
+    await p.waitFor(`!!document.querySelector('.pause-card.blind')`, 2000).catch(() => falha('a pausa não veio'));
+    await sleep(300);
+    const pausa = await p.eval(`window.__falas.join(' | ')`);
+    if (pausa !== 'Pausado. Para continuar, toque no meio da tela.') falha(`a pausa falou "${pausa}"`);
+    const meioPausa = await p.eval(`document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('button')?.textContent ?? ''`);
+    if (!meioPausa.includes('Continuar')) falha(`na pausa, no meio da tela está "${meioPausa}"`);
+    await cabeNaTela(p, '.pause-card');
+    await p.shot(foto('olhar-pausa'));
+    await p.tap((await p.eval('innerWidth')) / 2, altura / 2);
+    await p.waitFor(`!document.querySelector('.pause-card')`, 2000).catch(() => falha('tocar no meio da tela não continuou'));
+    if ((await p.eval(pontos)) !== 3) falha('a pausa mudou o placar');
+    // a faixa errada encerra: o fim é falado, e o "Jogar de novo" fica no meio da tela
+    await proximoComando(p);
+    const certa = await p.eval(comando);
+    await tocarFaixa(certa === 'bop' ? 'pull' : 'bop');
+    await p.waitFor(`!!document.querySelector('.slot.reveal')`, 2000);
+    await sleep(300);
+    await p.shot(foto('olhar-erro'));
+    await p.waitFor(`!!document.querySelector('.end-card.blind')`, 4000).catch(() => falha('o cartão do fim não veio'));
+    await sleep(400);
+    const fala = await p.eval(`window.__falas.join(' | ')`);
+    // o perfil não tinha recorde: os 3 pontos são o recorde novo
+    const fim = /(Você bateu|Você puxou)\. Era (Bate|Gira|Puxa)! 3 pontos\. Novo recorde! Para jogar de novo, toque no meio da tela\./;
+    if (!fim.test(fala)) falha(`o fim falou "${fala}"`);
+    const meio = await p.eval(`document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('button')?.textContent ?? ''`);
+    if (!meio.includes('Jogar de novo')) falha(`no meio da tela está "${meio}"`);
+    await p.shot(foto('olhar-fim'));
+    await cabeNaTela(p, '.end-card');
+    const w = await p.eval('innerWidth');
+    await p.tap(w / 2, altura / 2);
+    await p.waitFor(`!document.querySelector('.end-card') && !!document.querySelector('.board.zones')`, 3000).catch(() =>
+      falha('tocar no meio da tela não recomeçou'),
+    );
+  },
   // ritmo visível: 4 pontos que acendem a cada batida; barra de prazo que esvazia (não no Começando)
   async ritmo(p, foto) {
     const aceso = `[...document.querySelectorAll('.beats span')].findIndex((x) => x.classList.contains('on'))`;
@@ -2262,7 +2363,7 @@ const ROTEIRO = [
   ['microfone', DEITADO, ''], ['microfone', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passa', EM_PE, '-em-pe'], ['passaJogo', DEITADO, ''],
   ['passaPodio', DEITADO, ''], ['passaPodio', EM_PE, '-em-pe'], ['revezamento', DEITADO, ''], ['revezamento', EM_PE, '-em-pe'],
   ['cooperativo', DEITADO, ''], ['cooperativo', EM_PE, '-em-pe'],
-  ['teclado', DEITADO, ''], ['acionadores', DEITADO, ''], ['acionadores', EM_PE, '-em-pe'], ['narrar', DEITADO, ''], ['narrar', EM_PE, '-em-pe'], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
+  ['teclado', DEITADO, ''], ['acionadores', DEITADO, ''], ['acionadores', EM_PE, '-em-pe'], ['narrar', DEITADO, ''], ['narrar', EM_PE, '-em-pe'], ['semOlhar', DEITADO, ''], ['semOlhar', EM_PE, '-em-pe'], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
   ['ajustes', DEITADO, ''], ['vidas', DEITADO, ''], ['pecas', DEITADO, ''], ['pecas', EM_PE, '-em-pe'],
   ['ritmo', DEITADO, ''], ['ritmo', EM_PE, '-em-pe'], ['maos', DEITADO, ''], ['maos', EM_PE, '-em-pe'],
   ['toques', DEITADO, ''], ['toques', EM_PE, '-em-pe'], ['cartoes', DEITADO, ''], ['cartoes', EM_PE, '-em-pe'],

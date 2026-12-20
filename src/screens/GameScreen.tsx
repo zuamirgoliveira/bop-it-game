@@ -12,7 +12,7 @@ import {
 } from '../components/TouchExtras';
 import { BalloonPop, ScrubWindow } from '../components/PopScrub';
 import { Dialog } from '../components/Dialog';
-import { Emoji, OneTap, useAssistedClick } from '../components/a11y';
+import { Emoji, GestureDesc, OneTap, pieceA11y, useAssistedClick } from '../components/a11y';
 import { Icon } from '../components/Icon';
 import { PieceIcon } from '../components/PieceIcon';
 import { reducedMotion, tint } from '../look';
@@ -61,6 +61,14 @@ function FailLine({ fail, other = false }: { fail: Fail; other?: boolean }) {
       </strong>
     </>
   );
+}
+
+/** A frase do erro, para falar (jogar sem olhar). `short`: o erro que não encerra, antes da contagem. */
+function failText(fail: Fail, short = false): string {
+  if (fail.reason === 'early' || !fail.expected) return short ? 'Espere o comando.' : 'Calma! Espere ouvir o comando.';
+  const era = `Era ${ACTIONS[fail.expected].word}`;
+  if (short) return era;
+  return `${fail.reason === 'wrong' && fail.got ? DID[fail.got] : 'Demorou!'} ${era}`;
 }
 
 export function GameScreen({
@@ -170,6 +178,33 @@ export function GameScreen({
   // Cooperativo: de que lado é a peça pedida; a peça tocada na vez do outro ganha um balão (não conta)
   const coop = s.coop;
   const cmdSide = coop && s.command ? sideOf(s.command, coop.sides) : null;
+  // jogar sem olhar: no tabuleiro do Clássico, três faixas grandes, sempre na mesma ordem
+  const zones = s.blind && !all && !coop && (!drill || drill.group === 'classico');
+  // o fim da partida solo, com o cartão à vista
+  const endShown = s.status === 'over' && !!s.fail && !s.pass && !drill && revealed;
+  // sem olhar, o erro e o fim são falados: com o TalkBack pausado, ninguém lê a tela para a pessoa
+  useEffect(() => {
+    if (zones && oops) runner.audio?.say(`Ops! ${failText(oops, true)}`);
+  }, [zones, oops]);
+  useEffect(() => {
+    if (!zones || !endShown || !s.fail) return;
+    const score = s.score > 0 ? `${s.score} ${s.score === 1 ? 'ponto' : 'pontos'}.` : 'Tente de novo!';
+    runner.audio?.say(
+      `${failText(s.fail)} ${score}${s.newRecord ? ' Novo recorde!' : ''} Para jogar de novo, toque no meio da tela.`,
+    );
+  }, [zones, endShown]);
+  // a pausa também (o Pausar tocado sem querer, o app em segundo plano): na hora, se a tela está
+  // à vista, e de novo ao voltar para o app
+  const paused = s.status === 'paused';
+  useEffect(() => {
+    if (!zones || !paused) return;
+    const say = () => {
+      if (document.visibilityState === 'visible') runner.audio?.say('Pausado. Para continuar, toque no meio da tela.');
+    };
+    say();
+    document.addEventListener('visibilitychange', say);
+    return () => document.removeEventListener('visibilitychange', say);
+  }, [zones, paused]);
   const notYours = useRecent(s.notYoursId, NOT_YOURS_MS) ? s.notYours : null;
 
   /** A peça responde a toque? O cartão de sensor só quando virou botão (sensor indisponível). */
@@ -206,6 +241,40 @@ export function GameScreen({
       </div>
     );
   };
+  /**
+   * Jogar sem olhar: uma faixa da altura da tela por peça (a ordem de sempre do Clássico). Encostar
+   * já é o gesto; na contagem, faz só o som da peça, para a pessoa achar as faixas antes do 1º comando.
+   */
+  const zone = (a: Action) => {
+    const act = () => {
+      if (runner.getSnapshot().status === 'countin') runner.zoneSound(a);
+      else input(a);
+    };
+    return (
+      <div
+        key={a}
+        className={`slot slot-${a} ${hitOn && s.lastHit === a ? hitCls : ''} ${failCls(a)}`}
+        data-piece={a}
+        onClick={() => assist.assisted() && act()}
+      >
+        <div
+          className={`piece zone cmd-${a} ${s.command === a && s.glow ? 'active' : ''}`}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            act();
+          }}
+          {...pieceA11y(a, act)}
+        >
+          <PieceIcon action={a} />
+          <span className="label" aria-hidden="true">
+            {ACTIONS[a].word}
+          </span>
+          <GestureDesc action={a} />
+        </div>
+      </div>
+    );
+  };
+
   /** Modo Ação: peça ainda não liberada é um encaixe vazio com cadeado. */
   const lockedSlot = (a: Action) => (
     <div key={a} className="slot locked" data-piece={a}>
@@ -361,8 +430,9 @@ export function GameScreen({
     </>
   );
 
-  const pauseCard = s.status === 'paused' && (
-    <Dialog className="pause-card" labelledBy="pause-title">
+  const pauseCard = paused && (
+    // sem olhar, como no fim, o "Continuar" ocupa o meio da tela (a voz diz onde tocar)
+    <Dialog className={`pause-card ${zones ? 'blind' : ''}`} labelledBy="pause-title">
       <h2 id="pause-title">
         <Icon name="pausar" /> Pausado
       </h2>
@@ -487,19 +557,25 @@ export function GameScreen({
       {live}
 
       <OneTap.Provider value={s.oneTap}>
-        <section ref={boardRef} className={`board ${all ? 'all' : ''} ${drill && drill.group !== 'classico' ? 'drill' : ''}`}>
-          {(shown.layout ?? (all ? ALL_ACTIONS : s.pool)).map((a) => {
-            // peça desligada no perfil: a célula fica vazia (as outras não mudam de lugar)
-            if (all && s.off.includes(a))
-              return (
-                <div key={a} className="slot off" data-piece={a}>
-                  <div className="piece-off" aria-hidden="true" />
-                </div>
-              );
-            if (all && !s.pool.includes(a)) return lockedSlot(a);
-            return slot(a, s.oneTap);
-          })}
-        </section>
+        {zones ? (
+          <section ref={boardRef} className="board zones">
+            {s.pool.map(zone)}
+          </section>
+        ) : (
+          <section ref={boardRef} className={`board ${all ? 'all' : ''} ${drill && drill.group !== 'classico' ? 'drill' : ''}`}>
+            {(shown.layout ?? (all ? ALL_ACTIONS : s.pool)).map((a) => {
+              // peça desligada no perfil: a célula fica vazia (as outras não mudam de lugar)
+              if (all && s.off.includes(a))
+                return (
+                  <div key={a} className="slot off" data-piece={a}>
+                    <div className="piece-off" aria-hidden="true" />
+                  </div>
+                );
+              if (all && !s.pool.includes(a)) return lockedSlot(a);
+              return slot(a, s.oneTap);
+            })}
+          </section>
+        )}
       </OneTap.Provider>
 
       {s.status === 'passing' && s.pass && (!failing || revealed) && <PassOverlay pass={s.pass} fail={s.fail} />}
@@ -530,8 +606,9 @@ export function GameScreen({
         />
       )}
 
-      {s.status === 'over' && s.fail && !s.pass && !drill && revealed && (
-        <Dialog className="end-card" labelledBy="end-title" describedBy="end-score end-stickers">
+      {endShown && s.fail && (
+        // sem olhar, o cartão ocupa a tela e o "Jogar de novo", o meio dela (a voz diz onde tocar)
+        <Dialog className={`end-card ${zones ? 'blind' : ''}`} labelledBy="end-title" describedBy="end-score end-stickers">
           {/* as partes (resultado, figurinhas, botões) só viram caixas deitado, com figurinhas */}
           <div className="card-part card-result">
             <p className="fail" id="end-title">
@@ -560,7 +637,7 @@ export function GameScreen({
               ) : null}
             </div>
           </div>
-          <NewStickers id="end-stickers" gains={s.stickers} />
+          {!zones && <NewStickers id="end-stickers" gains={s.stickers} />}
           <div className="card-part card-actions">
             <div className="row">
               <button className="big" data-autofocus onClick={() => runner.restart()}>
@@ -576,6 +653,8 @@ export function GameScreen({
               <Icon name="inicio" /> Início
             </button>
           </div>
+          {/* sem olhar, as figurinhas vão para baixo dos botões: o meio da tela é do "Jogar de novo" */}
+          {zones && <NewStickers id="end-stickers" gains={s.stickers} />}
         </Dialog>
       )}
     </main>

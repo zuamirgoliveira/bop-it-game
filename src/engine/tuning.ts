@@ -35,6 +35,11 @@ export interface Tuning {
   shuffle: boolean;
   /** Gestos: toda peça funciona com um toque, como o Bate! (motor fino, idosos). */
   oneTap: boolean;
+  /**
+   * Jogar sem olhar (cegos e baixa visão severa): no Clássico, o tabuleiro vira três faixas grandes,
+   * cada uma com o seu som, e o fim é falado. Vale também um toque em todas as peças.
+   */
+  blind: boolean;
   /** Sem mexer o tablet: Bebe!, Nina!, Atende!, Serra! e Grita! viram cartões de tocar. */
   touchOnly: boolean;
   /** Modo Ação: peças extras desligadas (não aparecem e não são pedidas). As 3 clássicas ficam sempre. */
@@ -67,7 +72,9 @@ const NORMAL_PRESET: PresetTune = {
 };
 
 /** O jogo como sempre foi. */
-export const NORMAL_TUNING: Tuning = { ...NORMAL_PRESET, oneTap: false, touchOnly: false, off: [], fixedOrder: false, keys: {} };
+export const NORMAL_TUNING: Tuning = {
+  ...NORMAL_PRESET, oneTap: false, blind: false, touchOnly: false, off: [], fixedOrder: false, keys: {},
+};
 
 export type PresetId = 'comecando' | 'normal' | 'desafio';
 export const PRESET_ORDER: PresetId[] = ['comecando', 'normal', 'desafio'];
@@ -111,6 +118,7 @@ export function tuningOf(p?: Pick<Player, 'tune'> | null): Tuning {
     errors: oneOf(s.errors, ERRORS, n.errors),
     timeBar: typeof s.timeBar === 'boolean' ? s.timeBar : n.timeBar,
     oneTap: typeof s.oneTap === 'boolean' ? s.oneTap : n.oneTap,
+    blind: typeof s.blind === 'boolean' ? s.blind : n.blind,
     touchOnly: typeof s.touchOnly === 'boolean' ? s.touchOnly : n.touchOnly,
     off: Array.isArray(s.off) ? EXTRAS.filter((a) => s.off!.includes(a)) : n.off,
     fixedOrder: typeof s.fixedOrder === 'boolean' ? s.fixedOrder : n.fixedOrder,
@@ -197,7 +205,7 @@ export function adaptSummary(p: Pick<Player, 'tune'>): string {
   const t = tuningOf(p);
   const on = EXTRAS.length - t.off.length;
   return [
-    t.oneTap ? 'um toque' : 'gestos normais',
+    t.blind ? 'sem olhar' : t.oneTap ? 'um toque' : 'gestos normais',
     t.touchOnly ? 'sem mexer o tablet' : 'mexe o tablet',
     t.off.length ? `${on} de ${EXTRAS.length} peças extras` : 'todas as peças',
     t.fixedOrder && 'ordem fixa',

@@ -3081,6 +3081,57 @@ select {
   border: 2px solid #fff;
 }
 
+/* Jogar sem olhar: três faixas da altura do tabuleiro, de ponta a ponta, na ordem de sempre do
+   Clássico (Bate!, Gira!, Puxa!), deitado e em pé. Encostar já é o gesto. As laterais ficam
+   livres (2rem), onde começa o gesto de voltar do Android */
+.board.zones {
+  display: grid;
+  grid-template: 1fr / repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+  padding: var(--sp-3) 2rem var(--sp-4);
+  align-items: stretch;
+}
+.board.zones > .slot:nth-child(n) > .piece.zone {
+  grid-area: auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  justify-content: center;
+  gap: var(--sp-4);
+  border-radius: var(--r-xl);
+  border: 4px solid var(--c);
+  background: color-mix(in oklab, var(--c) 14%, var(--bg));
+}
+.board.zones .zone .mini {
+  font-size: clamp(4.5rem, 20vmin, 10rem);
+}
+.board.zones .zone .label {
+  font-size: clamp(2rem, 6vmin, 3.25rem);
+}
+/* a peça pedida: a faixa inteira acende, e a borda engrossa (a pista que não é só cor: no Claro,
+   o amarelo mal muda o fundo). O seletor repete o de cima, para vencê-lo */
+.board.zones > .slot:nth-child(n) > .piece.zone.active {
+  border-width: 8px;
+  background: color-mix(in oklab, var(--c) 38%, var(--bg));
+}
+/* acerto: a faixa clareia (sem crescer: ela já vai de ponta a ponta) */
+.board.zones > .slot.hit-0 > .zone { animation: zone-hit-a 0.3s ease-out; }
+.board.zones > .slot.hit-1 > .zone { animation: zone-hit-b 0.3s ease-out; }
+@keyframes zone-hit-a { 40% { filter: brightness(1.35) drop-shadow(0 0 24px var(--c)); } }
+@keyframes zone-hit-b { 40% { filter: brightness(1.35) drop-shadow(0 0 24px var(--c)); } }
+/* erro: "Era esta!" e o ✕ dentro da faixa (em cima dela não há lugar) */
+.board.zones > .slot.reveal > .zone {
+  animation: none;
+}
+.board.zones > .slot.reveal > .zone::after {
+  top: 1rem;
+  translate: -50% 0;
+}
+.board.zones > .slot.miss > .zone::after {
+  top: 1rem;
+  right: 1rem;
+}
+
 /* gravar voz */
 .record-screen {
   padding: 0 1rem 1rem;
@@ -4207,6 +4258,120 @@ select {
   letter-spacing: 0.1em;
 }
 
+/* Jogar sem olhar, no fim e na pausa: o cartão ocupa a tela, e o botão principal ("Jogar de
+   novo", "Continuar") cresce até preencher o meio dela (a voz diz "toque no meio da tela"); os
+   outros botões ficam embaixo, lado a lado. Fica depois das regras das partes e das figurinhas
+   do fim, que, deitado, viram colunas; aqui, não */
+.card.end-card.blind,
+.card.pause-card.blind {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  /* o .end-card centra os filhos; aqui, o botão principal preenche a linha do meio */
+  align-items: stretch;
+  align-self: stretch;
+  justify-self: stretch;
+  gap: var(--sp-3);
+  max-width: none;
+  padding: var(--sp-4) var(--sp-5);
+}
+/* o botão principal: cantos de cartão (a pílula, alta, vira elipse, e o toque nos cantos não pega) */
+.card.end-card.blind .card-actions .big,
+.card.pause-card.blind > .big {
+  min-height: 8rem;
+  border-radius: var(--r-xl);
+  font-size: 2.25rem;
+}
+.card.pause-card.blind {
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    'title title'
+    'go go'
+    'restart leave';
+}
+.card.pause-card.blind > h2 {
+  grid-area: title;
+}
+.card.pause-card.blind > .big {
+  grid-area: go;
+}
+.card.pause-card.blind > button:nth-of-type(2) {
+  grid-area: restart;
+}
+.card.pause-card.blind > button:nth-of-type(3) {
+  grid-area: leave;
+}
+.card.end-card.blind {
+  grid-template-rows: auto 1fr auto auto;
+  grid-template-areas:
+    'result result'
+    'again again'
+    'train home'
+    'stickers stickers';
+}
+.card.end-card.blind > .card-result {
+  grid-area: result;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--card-gap);
+}
+.card.end-card.blind > .card-actions,
+.card.end-card.blind .card-actions .row {
+  display: contents;
+}
+.card.end-card.blind .card-actions .big {
+  grid-area: again;
+}
+.card.end-card.blind .card-actions .btn2 {
+  grid-area: train;
+}
+.card.end-card.blind .card-actions .end-home {
+  grid-area: home;
+  margin: 0;
+}
+/* sem "Treinar" (tocou antes da hora), o "Início" ocupa a linha */
+.card.end-card.blind .card-actions:not(:has(.row > .btn2)) > .end-home {
+  grid-column: 1 / -1;
+}
+.card.end-card.blind > .new-stickers {
+  grid-area: stickers;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.card.end-card.blind .new-stickers ul {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+/* deitado, a altura é pouca (no Alto contraste, não cabia): as figurinhas vão para uma coluna à
+   direita, como no fim de sempre; a faixa continua passando pelo meio da tela */
+@media (orientation: landscape) and (min-width: 900px) {
+  .card.end-card.blind {
+    grid-template-columns: 1fr 1fr auto;
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      'result result stickers'
+      'again again stickers'
+      'train home stickers';
+  }
+  .card.end-card.blind > .new-stickers {
+    justify-content: center;
+    padding-left: var(--sp-4);
+    border-left: 2px solid color-mix(in srgb, var(--on-bg) 25%, transparent);
+  }
+  .card.end-card.blind .new-stickers ul {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+  .card.end-card.blind .new-stickers.many ul {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+  }
+}
+
 /* Aprender: aviso curto no alto quando a lição dá uma figurinha */
 .sticker-toast {
   position: fixed;
@@ -4624,6 +4789,10 @@ select {
 /* acerto: a peça só clareia um instante */
 .tema-calmo .slot.hit-0 > .piece { animation-name: hit-calm-a; }
 .tema-calmo .slot.hit-1 > .piece { animation-name: hit-calm-b; }
+/* jogar sem olhar: o acerto também só clareia, e a borda grossa da faixa pedida já é o anel */
+.tema-calmo .board.zones > .slot.hit-0 > .zone { animation-name: hit-calm-a; }
+.tema-calmo .board.zones > .slot.hit-1 > .zone { animation-name: hit-calm-b; }
+.tema-calmo .board.zones .zone.active::before { content: none; }
 @keyframes hit-calm-a { 40% { filter: brightness(1.2); } }
 @keyframes hit-calm-b { 40% { filter: brightness(1.2); } }
 /* peça nova: sem acender; a faixa "Peça nova!" já avisa */
