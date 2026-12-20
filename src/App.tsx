@@ -28,6 +28,8 @@ export function App() {
   const [screen, setScreen] = useState<Screen>(() => (isFirstOpen() ? 'welcome' : 'menu'));
   /** Peça em que o Aprender abre (vinda do "Treinar" do fim de jogo, do minidesafio ou das boas-vindas). */
   const [learn, setLearn] = useState<Action>();
+  /** O modo da tela de escolha dos jogadores: o Passa! ou o Revezamento. */
+  const [passKind, setPassKind] = useState<'passa' | 'revez'>('passa');
   const current = useRef<Screen>(screen);
   /** Camada do botão Voltar: existe enquanto a tela não é o menu. */
   const layer = useRef<Layer | null>(null);
@@ -135,10 +137,13 @@ export function App() {
     if (screen === 'passSetup')
       return (
         <PassSetupScreen
+          kind={passKind}
           onExit={() => go('menu')}
           onStart={(players, set) =>
             withMic(set === 'acao', (mic) => {
-              runner.startPass(players, set, { mic }); // dentro do toque: libera o áudio
+              // dentro do toque: libera o áudio
+              if (passKind === 'revez') runner.startRelay(players, set, { mic });
+              else runner.startPass(players, set, { mic });
               runner.immersive();
               go('game');
             })
@@ -168,7 +173,14 @@ export function App() {
     return (
       <Menu
         onPlay={play}
-        onPass={() => go('passSetup')}
+        onPass={() => {
+          setPassKind('passa');
+          go('passSetup');
+        }}
+        onTogether={() => {
+          setPassKind('revez');
+          go('passSetup');
+        }}
         onAdult={() => go('adult')}
         onTutorial={() => {
           setLearn(undefined);

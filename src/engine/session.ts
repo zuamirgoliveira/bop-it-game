@@ -101,3 +101,56 @@ export class PassSession {
     });
   }
 }
+
+/** O fim da vez de alguém no Revezamento. */
+export type TurnOutcome =
+  /** Ainda falta gente: a vez vai para `next` (`done` acabou de jogar). */
+  | { kind: 'next'; done: Player; next: Player }
+  /** Todos jogaram: fim da partida (a classificação vem de `ranking` e `places`). */
+  | { kind: 'match'; done: Player };
+
+/**
+ * Controlador do Revezamento (modo-jogo.md, seção 1) — TypeScript puro, sem relógio.
+ * Cada pessoa joga uma partida inteira, na sua vez, na ordem da lista; quando todos jogaram,
+ * a classificação é pelos pontos de cada um. Não há eliminação no meio.
+ */
+export class RelaySession {
+  /** Índice (em `players`) de quem está jogando. */
+  current = 0;
+  /** Pontos de cada um (0 até jogar). */
+  readonly scores: Record<string, number> = {};
+
+  constructor(readonly players: Player[]) {
+    for (const p of players) this.scores[p.id] = 0;
+  }
+
+  get player(): Player {
+    return this.players[this.current];
+  }
+
+  /** Pontos somados de todos (o recorde do modo é do grupo, como no Passa!). */
+  get total() {
+    return Object.values(this.scores).reduce((a, b) => a + b, 0);
+  }
+
+  /** A vez de quem está jogando acabou, com `score` pontos. */
+  finish(score: number): TurnOutcome {
+    const done = this.player;
+    this.scores[done.id] = score;
+    if (this.current >= this.players.length - 1) return { kind: 'match', done };
+    this.current++;
+    return { kind: 'next', done, next: this.player };
+  }
+
+  /** Classificação: mais pontos primeiro; no empate, quem jogou antes (a ordem da lista). */
+  ranking(): Player[] {
+    return [...this.players].sort((a, b) => this.scores[b.id] - this.scores[a.id]);
+  }
+
+  /** Lugar de cada um (1 = 1º). Empate divide o lugar: com 5, 5 e 2 pontos, 1º, 1º e 3º. */
+  places(): Record<string, number> {
+    const out: Record<string, number> = {};
+    for (const p of this.players) out[p.id] = 1 + this.players.filter((o) => this.scores[o.id] > this.scores[p.id]).length;
+    return out;
+  }
+}

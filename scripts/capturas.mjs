@@ -1194,10 +1194,10 @@ const CENARIOS = {
     await sleep(300);
     await p.shot(foto('passa-config-4'));
   },
-  // Passa! com 3 jogadores: dois erram e saem; o pódio diz quem venceu
-  // pódio (3.5, parte 2): com 4 jogadores, os 3 primeiros em degraus (o 2º à esquerda, o 1º no
-  // meio e mais alto, o 3º à direita), o confete saindo de quem venceu e o 4º numa linha embaixo;
-  // o leitor de tela lê na ordem da classificação
+  // Passa! com 4 jogadores: três erram e saem (o primeiro depois de um acerto); o pódio diz quem
+  // venceu. Pódio (3.5, parte 2): os 3 primeiros em degraus (o 2º à esquerda, o 1º no meio e mais
+  // alto, o 3º à direita), o confete saindo de quem venceu, o 4º numa linha embaixo e o recorde
+  // novo do grupo; o leitor de tela lê na ordem da classificação
   async passaPodio(p, foto) {
     await p.tapSel(SEL.passa);
     await sleep(400);
@@ -1206,8 +1206,15 @@ const CENARIOS = {
     await p.tapSel(SEL.comecar);
     for (let i = 0; i < 3; i++) {
       await p.waitFor(`document.querySelector('.pass-ready')?.disabled === false`, 8000);
+      // o cartão de quem saiu (com o erro e o nome) cabe na tela, também no Alto contraste
+      if (i > 0) await cabeNaTela(p, '.pass-card');
       await p.tapSel(SEL.pronto);
       await proximoComando(p);
+      // o primeiro acerta uma vez: o pódio vem com "Novo recorde do grupo", a linha mais comprida
+      if (i === 0) {
+        await jogar(p);
+        await proximoComando(p);
+      }
       await errar(p);
     }
     await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.podio)})`, 8000);
@@ -1228,8 +1235,80 @@ const CENARIOS = {
     if (!d1.nome.startsWith('1º lugar')) throw new Error(`o leitor de tela não lê o 1º lugar primeiro: ${d1.nome}`);
     if (podio.resto.length !== 1 || !podio.resto[0].includes('4º')) throw new Error(`4º lugar: ${podio.resto.join(' | ')}`);
     if (!podio.confete) throw new Error('quem venceu não ganhou confete');
+    if (!(await p.eval(`!!document.querySelector('.podium .new-record')`))) throw new Error('sem o recorde novo do grupo');
     await cabeNaTela(p, '.podium');
     await p.shot(foto('passa-podio'));
+  },
+  // Revezamento (3.6, parte 1): cada um joga uma partida inteira, na sua vez. Entre as vezes, o
+  // cartão com os pontos de quem acabou de jogar e "Vez de <nome>"; no fim, o pódio. Com 2, 2 e 1
+  // pontos, os dois primeiros empatam: "Empate!", o mesmo degrau (o mais alto), a mesma medalha e
+  // confete para os dois; o terceiro fica com o 3º lugar
+  async revezamento(p, foto) {
+    const pronto = `document.querySelector('.pass-ready')?.disabled === false`;
+    await p.tapSel('.together-btn');
+    await p.waitFor(`document.querySelector('.pass-setup h2')?.textContent.includes('Revezamento')`, 3000);
+    await sleep(300);
+    await cabeNaTela(p, '.pass-intro');
+    await p.shot(foto('revez-config'));
+    // com o terceiro, a lista rola até ele (a frase do alto sai da vista, como a escolha das peças)
+    await p.tapSel(SEL.maisJogador);
+    await sleep(300);
+    await p.tapSel(SEL.comecar);
+    await p.waitFor(pronto, 8000);
+    const comeco = await p.eval(`document.querySelector('.pass-card').textContent`);
+    if (!comeco.includes('Vez de') || !comeco.includes('Jogador 1')) throw new Error(`cartão do começo: ${comeco}`);
+    for (const [quem, pontos] of [['Jogador 1', 2], ['Jogador 2', 2], ['Jogador 3', 1]]) {
+      await p.tapSel(SEL.pronto);
+      for (let i = 0; i < pontos; i++) {
+        await proximoComando(p);
+        await jogar(p);
+      }
+      await proximoComando(p);
+      const placar = await p.eval(`document.querySelector('.score').textContent`);
+      if (!placar.includes(String(pontos))) throw new Error(`${quem}: placar ${placar}, esperado ${pontos}`);
+      await errar(p);
+      if (quem === 'Jogador 3') break;
+      // o cartão da vez: os pontos de quem jogou e o próximo
+      await p.waitFor(pronto, 8000);
+      const vez = await p.eval(`({ noticia: document.getElementById('pass-news')?.textContent ?? '',
+        nome: document.getElementById('pass-name').textContent })`);
+      if (!vez.noticia.includes(`${quem} fez ${pontos} pontos`)) throw new Error(`cartão da vez: ${vez.noticia}`);
+      if (quem === 'Jogador 1') {
+        if (!vez.nome.includes('Jogador 2')) throw new Error(`a vez foi para ${vez.nome}`);
+        await cabeNaTela(p, '.pass-card');
+        await p.shot(foto('revez-vez'));
+      }
+    }
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.podio)})`, 8000);
+    await sleep(900); // os degraus sobem
+    const podio = JSON.parse(await p.eval(`JSON.stringify((() => {
+      const degraus = [...document.querySelectorAll('.podium-step')].map((d) => {
+        const b = d.querySelector('.podium-block').getBoundingClientRect();
+        return { x: b.x, h: b.height, nome: d.querySelector('.podium-name').textContent,
+          medalha: d.querySelector('.podium-medal').textContent, bloco: d.querySelector('.podium-block').textContent,
+          confete: !!d.querySelector('.podium-avatar .cheer-confetti') };
+      });
+      return { degraus, titulo: document.querySelector('.podium-title').textContent,
+        juntos: document.querySelector('.podium .end-best, .podium .new-record').textContent,
+        figurinhas: document.querySelectorAll('.podium .new-stickers li').length,
+        bichos: document.querySelectorAll('.podium .new-sticker-who > span').length };
+    })())`));
+    const [d1, d2, d3] = podio.degraus;
+    if (podio.degraus.length !== 3) throw new Error(`o pódio tem ${podio.degraus.length} degraus`);
+    if (!podio.titulo.includes('Empate!')) throw new Error(`título: ${podio.titulo}`);
+    if (!(d2.x < d1.x && d1.x < d3.x)) throw new Error('os degraus não estão na ordem 2º, 1º, 3º');
+    if (Math.abs(d1.h - d2.h) > 1 || !(d2.h > d3.h)) throw new Error('quem empatou no 1º não está no degrau mais alto');
+    if (!d1.nome.startsWith('1º lugar') || !d2.nome.startsWith('1º lugar') || !d3.nome.startsWith('3º lugar'))
+      throw new Error(`lugares lidos: ${podio.degraus.map((d) => d.nome).join(' | ')}`);
+    if (d1.medalha !== '🥇' || d2.medalha !== '🥇' || d3.medalha !== '🥉')
+      throw new Error(`medalhas: ${podio.degraus.map((d) => d.medalha).join(' ')}`);
+    if (!d1.confete || !d2.confete || d3.confete) throw new Error('o confete não saiu (só) de quem empatou no 1º');
+    if (!d1.bloco.includes('2 pontos') || !d3.bloco.includes('1 ponto')) throw new Error(`degraus: ${d1.bloco} | ${d3.bloco}`);
+    if (!podio.juntos.includes('5 pontos')) throw new Error(`soma do grupo: ${podio.juntos}`);
+    // a figurinha do primeiro acerto, de cada um: uma entrada, com os 3 bichos
+    if (podio.figurinhas !== 1 || podio.bichos !== 3) throw new Error(`figurinhas no pódio: ${podio.figurinhas}, bichos: ${podio.bichos}`);
+    await cabeNaTela(p, '.podium');
+    await p.shot(foto('revez-podio'));
   },
   // pódio do duelo (2 jogadores, melhor de 5; lento, ~1 min): dois degraus, com as rodadas
   // vencidas, e o texto cabe em cada degrau
@@ -1241,6 +1320,8 @@ const CENARIOS = {
     for (let i = 0; i < 5; i++) {
       await p.waitFor(`document.querySelector('.pass-ready')?.disabled === false || ${podio}`, 10000);
       if (await p.eval(podio)) break;
+      // o cartão da rodada (com o placar das rodadas) cabe na tela, também no Alto contraste
+      if (i > 0) await cabeNaTela(p, '.pass-card');
       await p.tapSel(SEL.pronto);
       await proximoComando(p);
       await errar(p);
@@ -1815,7 +1896,8 @@ const ROTEIRO = [
   ['som', DEITADO, ''], ['som', EM_PE, '-em-pe'],
   ['classico', DEITADO, ''], ['erro', DEITADO, ''], ['pausa', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'],
   ['microfone', DEITADO, ''], ['microfone', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passa', EM_PE, '-em-pe'], ['passaJogo', DEITADO, ''],
-  ['passaPodio', DEITADO, ''], ['passaPodio', EM_PE, '-em-pe'], ['teclado', DEITADO, ''], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
+  ['passaPodio', DEITADO, ''], ['passaPodio', EM_PE, '-em-pe'], ['revezamento', DEITADO, ''], ['revezamento', EM_PE, '-em-pe'],
+  ['teclado', DEITADO, ''], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
   ['ajustes', DEITADO, ''], ['vidas', DEITADO, ''], ['pecas', DEITADO, ''], ['pecas', EM_PE, '-em-pe'],
   ['ritmo', DEITADO, ''], ['ritmo', EM_PE, '-em-pe'], ['maos', DEITADO, ''], ['maos', EM_PE, '-em-pe'],
   ['toques', DEITADO, ''], ['toques', EM_PE, '-em-pe'], ['cartoes', DEITADO, ''], ['cartoes', EM_PE, '-em-pe'],

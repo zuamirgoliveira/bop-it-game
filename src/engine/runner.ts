@@ -4,7 +4,7 @@ import {
 } from './actions';
 import { HELP, Player, Profile, activeProfile, addLearned, loadLearned } from './players';
 import { DRILL_BPM, DRILL_HITS, groupById } from './lessons';
-import { PassSession } from './session';
+import { PassSession, RelaySession } from './session';
 import { MotionTracker } from './motion';
 import { MicMeter } from './mic';
 import { loadNames, loadVoices } from './voices';
@@ -19,8 +19,8 @@ import { getBest, setBest, getSettings } from './storage';
 import { passedRecord, praiseFor } from './cheer';
 import { type StickerId, award, hitStickers, loadStickers, passStickers, speedStickers } from './album';
 
-export type Mode = 'vox' | 'beat' | 'acao' | 'passa';
-/** Conjunto de peças usado no Passa!. */
+export type Mode = 'vox' | 'beat' | 'acao' | 'passa' | 'revez';
+/** Conjunto de peças usado no Passa! e no Revezamento. */
 export type PieceSet = 'vox' | 'acao';
 
 /** Passa!: depois de 24 a 32 batidas de jogo (sorteado), o tablet troca de mão. */
@@ -39,7 +39,12 @@ export const OOPS_MS = 800;
 /** Sem fim: depois de tantos erros por tempo seguidos (ninguém jogando), a partida pausa sozinha. */
 export const IDLE_PAUSE_MISSES = 3;
 
+/**
+ * Estado dos modos de um tablet só, com o cartão da vez e o pódio: o Passa! e o Revezamento
+ * (cada um joga uma partida inteira, na sua vez; os pontos de cada um ficam em `hits`).
+ */
 export interface PassView {
+  kind: 'passa' | 'revez';
   players: Player[];
   /** Quem está (ou vai ficar) com o tablet. */
   current: string;
@@ -48,13 +53,15 @@ export interface PassView {
   out: string[];
   round: number;
   duel: boolean;
-  /** Por que a tela de passagem apareceu. */
-  reason: 'start' | 'pass' | 'out' | 'round' | null;
-  /** Quem acabou de sair (3–4) ou perder a rodada (2). */
+  /** Por que a tela de passagem apareceu (`turn`: a vez de alguém acabou, no Revezamento). */
+  reason: 'start' | 'pass' | 'out' | 'round' | 'turn' | null;
+  /** Quem acabou de sair (3–4) ou perder a rodada (2); no Revezamento, quem acabou de jogar. */
   loser?: string;
   winner?: string;
   /** Classificação final (ids), só no fim da partida. */
   ranking?: string[];
+  /** Revezamento: o lugar de cada um no fim (empate divide o lugar). */
+  places?: Record<string, number>;
   /** `performance.now()` a partir do qual o "Pronto!" aceita toque. */
   readyAt: number;
 }
@@ -83,7 +90,7 @@ export interface Snapshot {
   mode: Mode;
   /** Peças em jogo: no Passa! é o conjunto escolhido; nos outros, o próprio modo. */
   pieceSet: PieceSet;
-  /** Estado do Passa! (null nos modos solo). */
+  /** Estado do Passa! ou do Revezamento (null nos modos solo). */
   pass: PassView | null;
   score: number;
   bpm: number;
@@ -172,6 +179,13 @@ export class Runner {
     motionProgress: 0, motionAvailable: false, micAvailable: false, drill: null,
   };
   private session: PassSession | null = null;
+  /** Revezamento: de quem é a vez e os pontos de cada um. */
+  private relay: RelaySession | null = null;
+  private lastRelay: { players: Player[]; set: PieceSet } | null = null;
+  /** Recorde do grupo no Revezamento: só aparece no pódio (na vez de cada um, o placar não tem recorde). */
+  private relayBest = 0;
+  /** "Pronto!" do Revezamento já tocado (a partida da vez está começando): um segundo toque não recomeça. */
+  private relayStarting = false;
   /** Ordem de liberação das peças da partida (só no Ação). */
   private order: Action[] | null = null;
   /** As peças trocam de lugar a cada `SHUFFLE_EVERY` pontos (predefinição Desafio, modos solo). */
@@ -296,11 +310,16 @@ export class Runner {
     });
   }
 
-  /** Começa uma partida solo (modos e minidesafio): áudio, tela, ajudas de quem joga e contagem. */
+  /**
+   * Começa uma partida de uma pessoa (modos solo, minidesafio e a vez de cada um no Revezamento):
+   * áudio, tela, ajudas de quem joga e contagem.
+   */
   private async begin(
-    me: Profile | null,
+    me: Player | null,
     game: Game,
     o: {
+      /** A vez de alguém no Revezamento (o resto da sessão continua). */
+      relay?: boolean;
       errors: Errors;
       /** As peças trocam de lugar a cada `SHUFFLE_EVERY` pontos (ajuste do perfil; nunca no minidesafio). */
       shuffle: boolean;
@@ -308,7 +327,7 @@ export class Runner {
       order: Action[] | null;
       /** Sensores e microfone que as peças em jogo usam. */
       sensors: { motion: boolean; mic: boolean };
-      snap: Pick<Snapshot, 'mode' | 'pieceSet' | 'best' | 'endless' | 'off' | 'drill'>;
+      snap: Pick<Snapshot, 'mode' | 'pieceSet' | 'best' | 'endless' | 'off' | 'drill'> & Partial<Pick<Snapshot, 'pass' | 'stickers'>>;
     },
   ) {
     await this.ensureAudio();
@@ -329,6 +348,7 @@ export class Runner {
     game.start(this.audio!.now + 0.15);
     this.visual = [];
     this.session = null;
+    if (!o.relay) this.relay = null;
     this.set({
       status: 'countin', pass: null, score: 0, bpm: game.bpm,
       count: 0, beat: -1, level: 1, command: null, ...this.pieces(), layout: null,
@@ -414,6 +434,7 @@ export class Runner {
   restart() {
     if (this.snap.drill) this.startDrill(this.snap.drill.group, { mic: this.micWanted });
     else if (this.snap.mode === 'passa' && this.lastPass) this.startPass(this.lastPass.players, this.lastPass.set, { mic: this.micWanted });
+    else if (this.snap.mode === 'revez' && this.lastRelay) this.startRelay(this.lastRelay.players, this.lastRelay.set, { mic: this.micWanted });
     else this.start(this.snap.mode, { mic: this.micWanted });
   }
 
@@ -437,7 +458,7 @@ export class Runner {
   private passView(p: Partial<PassView>): PassView {
     const ses = this.session!;
     return {
-      players: ses.players, current: ses.player.id, hits: { ...ses.hits }, wins: { ...ses.wins },
+      kind: 'passa', players: ses.players, current: ses.player.id, hits: { ...ses.hits }, wins: { ...ses.wins },
       out: [...ses.out], round: ses.round, duel: ses.duel, reason: null, readyAt: 0, ...p,
     };
   }
@@ -454,6 +475,7 @@ export class Runner {
     this.errors = 'acaba'; // no Passa!, quem erra sai (ou perde a rodada)
     this.shuffle = false; // nem trocam de lugar: o tablet passa de mão em mão
     this.lastPass = { players, set };
+    this.relay = null;
     this.session = new PassSession(players);
     for (const p of players) recordGame(p.id, helpsOf(p, 'acaba'));
     this.newPassGame(set);
@@ -469,8 +491,12 @@ export class Runner {
     this.timer = window.setInterval(this.tick, TICK_MS);
   }
 
-  /** "Pronto!": quem está com o tablet confirma e a música volta (no mesmo BPM). */
+  /**
+   * "Pronto!": quem está com o tablet confirma e a música volta (no mesmo BPM). No Revezamento,
+   * começa a partida de quem está na vez. Chamar dentro do toque.
+   */
   resume() {
+    if (this.relay) return void this.resumeRelay();
     const g = this.game;
     const ses = this.session;
     if (!g || !ses || !this.audio || this.snap.status !== 'passing') return;
@@ -483,6 +509,121 @@ export class Runner {
       status: 'countin', command: null, bpm: g.bpm, count: 0, beat: -1, ...this.pieces(), fail: null, lastHit: null,
       pass: this.passView({ reason: null }),
     });
+  }
+
+  // ---------- Revezamento ----------
+
+  private relayView(p: Partial<PassView>): PassView {
+    const r = this.relay!;
+    return {
+      kind: 'revez', players: r.players, current: r.player.id, hits: { ...r.scores }, wins: {}, out: [], round: 1,
+      duel: false, reason: null, readyAt: 0, ...p,
+    };
+  }
+
+  /**
+   * A partida de quem está na vez, com os ajustes do perfil dele (velocidade, aceleração, peças
+   * desligadas e a ordem de liberação), como nos modos solo.
+   */
+  private relayGame(set: PieceSet) {
+    const tune = tuningOf(this.relay!.player);
+    const order = set === 'acao' ? unlockOrderFor(tune, createUnlockOrder) : null;
+    const base = order ? { ...ACTION_CONFIG, pool: (score: number) => actionModePool(score, order) } : CLASSIC_CONFIG;
+    return { game: new Game(applyTuning(base, tune)), tune, order };
+  }
+
+  /**
+   * Começa o Revezamento (modo-jogo.md, seção 1): cada um joga uma partida inteira, na sua vez,
+   * e o tablet só troca de mão entre as partidas. Chamar dentro do toque. `mic: false` como em `start`.
+   */
+  async startRelay(players: Player[], set: PieceSet, o: { mic?: boolean } = {}) {
+    this.micWanted = o.mic !== false;
+    const audio = await this.ensureAudio();
+    Object.assign(audio.names, await loadNames(audio.ctx, players.map((p) => p.id)));
+    this.requestWakeLock();
+    this.lockOrientation();
+    this.stopTimer();
+    this.clearOops();
+    this.session = null;
+    this.relay = new RelaySession(players);
+    this.lastRelay = { players, set };
+    this.relayBest = getBest('revez');
+    // o tabuleiro de quem começa, parado atrás do cartão "Vez de…"
+    const { game, tune, order } = this.relayGame(set);
+    this.game = game;
+    this.order = order;
+    this.visual = [];
+    this.set({
+      status: 'passing', mode: 'revez', pieceSet: set, score: 0, bpm: game.bpm, count: 0, level: 1, command: null,
+      ...this.pieces(), lastHit: null, streak: 0, stickers: [], fail: null, best: 0, newRecord: false, lives: null,
+      endless: false, off: order ? tune.off : [], oneTap: false, drill: null, layout: null,
+      pass: this.relayView({ reason: 'start' }),
+    });
+    const first = this.relay.player;
+    audio.callName(first.id, `Vez de ${first.name}`, audio.now + 0.3);
+  }
+
+  /** "Pronto!" no Revezamento: a partida de quem está na vez começa, com a contagem. */
+  private async resumeRelay() {
+    const r = this.relay!;
+    if (this.relayStarting || this.snap.status !== 'passing') return;
+    if (performance.now() < (this.snap.pass?.readyAt ?? 0)) return;
+    this.relayStarting = true;
+    try {
+      const set = this.snap.pieceSet;
+      const { game, tune, order } = this.relayGame(set);
+      await this.begin(r.player, game, {
+        relay: true,
+        // como no Passa!, um erro encerra a vez (vidas e sem fim são dos modos solo)
+        errors: 'acaba',
+        shuffle: tune.shuffle,
+        order,
+        sensors: { motion: !!order, mic: !!order && this.micWanted },
+        snap: {
+          mode: 'revez', pieceSet: set, best: 0, endless: false, off: order ? tune.off : [], drill: null,
+          // as figurinhas da partida inteira (de todos) vão para o pódio
+          pass: this.relayView({ reason: null }), stickers: this.snap.stickers,
+        },
+      });
+    } finally {
+      this.relayStarting = false;
+    }
+  }
+
+  /** Revezamento: a vez de quem errou acaba; o próximo recebe o tablet, ou vem o pódio. */
+  private handleRelayFail(e: Extract<GameEvent, { type: 'fail' }>) {
+    const a = this.audio!;
+    const r = this.relay!;
+    this.motion.disarm();
+    this.mic.disarm();
+    a.fail(a.now);
+    navigator.vibrate?.([80, 60, 200]);
+    const fail = { reason: e.reason, expected: e.expected, got: e.got };
+    const out = r.finish(this.game!.score);
+    this.game!.handoff(); // a música para; o tabuleiro fica até o "Pronto!" (a peça certa aparece nele)
+    this.visual = [];
+    if (out.kind === 'next') {
+      a.callName(out.next.id, `Vez de ${out.next.name}`, a.now + FAIL_REVEAL_MS / 1000 + 0.2);
+      this.set({
+        status: 'passing', command: null, fail, streak: 0,
+        pass: this.relayView({ reason: 'turn', loser: out.done.id, readyAt: this.readyIn(FAIL_REVEAL_MS + OUT_DELAY_MS) }),
+      });
+      return;
+    }
+    // fim: o recorde é do grupo, os pontos somados de todos
+    this.stopTimer();
+    const total = r.total;
+    const newRecord = total > 0 && total > this.relayBest;
+    if (newRecord) setBest('revez', total);
+    a.fanfare(a.now + 0.9);
+    const ranking = r.ranking();
+    this.set({
+      status: 'over', command: null, fail, score: total, streak: 0, best: Math.max(total, this.relayBest), newRecord,
+      pass: this.relayView({ winner: ranking[0].id, ranking: ranking.map((p) => p.id), places: r.places() }),
+    });
+    this.wakeLock?.release().catch(() => {});
+    this.wakeLock = null;
+    this.unlockOrientation();
   }
 
   private readyIn(ms: number) {
@@ -727,7 +868,9 @@ export class Runner {
         // comemorações: elogio a cada 5 seguidos (não no minidesafio, que acaba em 5) e o recorde batido
         const streak = this.snap.streak + 1;
         const praise = this.snap.drill ? null : praiseFor(streak);
-        const record = !this.session && !this.snap.drill && !this.snap.endless && passedRecord(this.game.score, this.snap.best);
+        // (no Passa! e no Revezamento, o recorde é do grupo: não há "Novo recorde!" no meio)
+        const record =
+          !this.session && !this.relay && !this.snap.drill && !this.snap.endless && passedRecord(this.game.score, this.snap.best);
         this.set({
           score: this.game.score, command: null, ...this.pieces(),
           ...(grew ? { unlocked: this.game.pool[this.game.pool.length - 1], unlockId: this.snap.unlockId + 1 } : {}),
@@ -764,6 +907,7 @@ export class Runner {
     // relatório: o erro é de quem está com o tablet (no Passa!, o da vez)
     recordFail(this.learnerId, e.reason, e.expected, e.got);
     if (this.session) return this.handlePassFail(e);
+    if (this.relay) return this.handleRelayFail(e);
     if (this.errors === 'sem-fim' || (this.errors === 'vidas' && this.livesLeft > 1)) return this.loseLife(e);
     if (this.errors === 'vidas') this.livesLeft = 0;
     const a = this.audio!;

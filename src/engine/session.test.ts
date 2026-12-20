@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PassSession, ROUNDS_TO_WIN } from './session';
+import { PassSession, ROUNDS_TO_WIN, RelaySession } from './session';
 import type { Player } from './players';
 
 const mk = (n: number): Player[] =>
@@ -61,5 +61,36 @@ describe('PassSession', () => {
     expect(r).toMatchObject({ kind: 'match', winner: { id: 'p0' } });
     expect(s.wins.p0).toBe(ROUNDS_TO_WIN);
     expect(s.wins.p1).toBe(2);
+  });
+});
+
+describe('RelaySession', () => {
+  it('cada um joga na sua vez, na ordem da lista, e o último fecha a partida', () => {
+    const s = new RelaySession(mk(3));
+    expect(s.player.id).toBe('p0');
+    expect(s.finish(4)).toEqual({ kind: 'next', done: s.players[0], next: s.players[1] });
+    expect(s.player.id).toBe('p1');
+    expect(s.finish(7)).toEqual({ kind: 'next', done: s.players[1], next: s.players[2] });
+    expect(s.finish(2)).toEqual({ kind: 'match', done: s.players[2] });
+    expect(s.scores).toEqual({ p0: 4, p1: 7, p2: 2 });
+    expect(s.total).toBe(13);
+  });
+
+  it('classifica pelos pontos; no empate, fica na frente quem jogou antes', () => {
+    const s = new RelaySession(mk(4));
+    for (const n of [3, 9, 3, 1]) s.finish(n);
+    expect(s.ranking().map((p) => p.id)).toEqual(['p1', 'p0', 'p2', 'p3']);
+  });
+
+  it('empate divide o lugar (1º, 1º, 3º), e ninguém fica sem lugar', () => {
+    const a = new RelaySession(mk(3));
+    for (const n of [5, 5, 2]) a.finish(n);
+    expect(a.places()).toEqual({ p0: 1, p1: 1, p2: 3 });
+    const b = new RelaySession(mk(3));
+    for (const n of [6, 1, 1]) b.finish(n);
+    expect(b.places()).toEqual({ p0: 1, p1: 2, p2: 2 });
+    const c = new RelaySession(mk(2));
+    for (const n of [0, 0]) c.finish(n);
+    expect(c.places()).toEqual({ p0: 1, p1: 1 });
   });
 });

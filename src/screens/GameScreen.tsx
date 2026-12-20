@@ -466,9 +466,11 @@ const byId = (pass: PassView, id: string): Player => pass.players.find((p) => p.
 const MEDALS = ['🥇', '🥈', '🥉'];
 
 /**
- * Fim do Passa!: os 3 primeiros em degraus (o 1º no meio, mais alto; o 2º à esquerda; no duelo,
- * só os dois degraus), com o confete saindo de quem venceu, e o 4º numa linha embaixo. No código,
- * a ordem é a da classificação (o leitor de tela lê do 1º ao último); o CSS põe os degraus no lugar.
+ * Fim do Passa! e do Revezamento: os 3 primeiros em degraus (o 1º no meio, mais alto; o 2º à
+ * esquerda; no duelo, só os dois degraus), com o confete saindo de quem venceu, e o 4º numa linha
+ * embaixo. No código, a ordem é a da classificação (o leitor de tela lê do 1º ao último); o CSS põe
+ * os degraus no lugar. No Revezamento, empate divide o lugar (`places`): a medalha e a altura do
+ * degrau são as do lugar, o confete sai de todos os primeiros, e o título diz "Empate!".
  */
 function Podium({
   pass,
@@ -487,29 +489,36 @@ function Podium({
   stickers: StickerGain[];
   onExit: () => void;
 }) {
-  const hits = (id: string) => `${pass.hits[id]} ${pass.hits[id] === 1 ? 'acerto' : 'acertos'}`;
+  // no Passa!, cada acerto conta; no Revezamento, os pontos da partida de cada um
+  const unit = (n: number) => (pass.kind === 'revez' ? (n === 1 ? 'ponto' : 'pontos') : n === 1 ? 'acerto' : 'acertos');
+  const hits = (id: string) => `${pass.hits[id]} ${unit(pass.hits[id])}`;
+  /** Lugar de quem está na posição `i` da classificação (no empate, o mesmo de quem empatou). */
+  const place = (id: string, i: number) => pass.places?.[id] ?? i + 1;
+  const firsts = ranking.filter((id, i) => place(id, i) === 1).map((id) => byId(pass, id).name);
   return (
     <Dialog className="podium" labelledBy="podium-title" describedBy="podium-stickers">
       <div className="card-part card-result">
         <p className="podium-title" id="podium-title">
-          <Icon name="trofeu" /> {byId(pass, ranking[0]).name} venceu!
+          {/* empate: os degraus mostram quem (a mesma altura e a mesma medalha); o título fica curto */}
+          <Icon name="trofeu" /> {firsts.length > 1 ? 'Empate!' : `${firsts[0]} venceu!`}
         </p>
         <ol className="podium-steps">
           {ranking.slice(0, 3).map((id, i) => {
             const p = byId(pass, id);
+            const n = place(id, i);
             return (
-              <li key={id} className={`podium-step p${i + 1}`}>
+              <li key={id} className={`podium-step p${i + 1} lugar-${n}`}>
                 <span className="podium-avatar" aria-hidden="true">
                   {p.avatar}
-                  {i === 0 && <Confetti />}
+                  {n === 1 && <Confetti />}
                 </span>
                 <span className="podium-name">
-                  <span className="sr-only">{i + 1}º lugar: </span>
+                  <span className="sr-only">{n}º lugar: </span>
                   {p.name}
                 </span>
                 <span className="podium-block" style={{ background: tint(p.color) }}>
                   <span className="podium-medal" aria-hidden="true">
-                    {MEDALS[i]}
+                    {MEDALS[n - 1]}
                   </span>
                   {pass.duel && (
                     <span>
@@ -524,22 +533,23 @@ function Podium({
         </ol>
         {ranking.slice(3).map((id, i) => {
           const p = byId(pass, id);
+          const n = place(id, i + 3);
           return (
             <p key={id} className="podium-rest">
-              <span className="sr-only">{i + 4}º lugar: </span>
-              <span aria-hidden="true">{i + 4}º</span> <Emoji>{p.avatar}</Emoji> {p.name} · {hits(id)}
+              <span className="sr-only">{n}º lugar: </span>
+              <span aria-hidden="true">{n}º</span> <Emoji>{p.avatar}</Emoji> {p.name} · {hits(id)}
             </p>
           );
         })}
-        {/* o recorde do Passa! é a soma dos acertos de todos: dito por extenso */}
+        {/* o recorde do grupo é a soma de todos: dito por extenso */}
         {newRecord ? (
           <p className="new-record">
-            <Icon name="festa" /> Novo recorde do grupo: {score} acertos juntos!
+            <Icon name="festa" /> Novo recorde do grupo: {score} {unit(score)}!
             <Confetti />
           </p>
         ) : (
           <p className="end-best">
-            Juntos: {score} {score === 1 ? 'acerto' : 'acertos'}
+            Juntos: {score} {unit(score)}
             {best > 0 && ` · recorde do grupo: ${best}`}
           </p>
         )}
@@ -753,7 +763,10 @@ function LockedSocket({ next, left }: { next: boolean; left: number }) {
   );
 }
 
-/** Tela de passagem do Passa!: quem pega o tablet toca em "Pronto!". */
+/**
+ * Tela de passagem: quem pega o tablet toca em "Pronto!". No Passa!, no meio da partida ou depois
+ * de um erro; no Revezamento, no começo e entre as partidas (com os pontos de quem acabou de jogar).
+ */
 function PassOverlay({ pass, fail }: { pass: PassView; fail: Fail | null }) {
   const next = byId(pass, pass.current);
   const [ready, setReady] = useState(() => performance.now() >= pass.readyAt);
@@ -788,6 +801,19 @@ function PassOverlay({ pass, fail }: { pass: PassView; fail: Fail | null }) {
             <br />
             <strong>
               <Emoji>{loser.avatar}</Emoji> {loser.name} saiu!
+            </strong>
+          </p>
+        )}
+        {pass.reason === 'turn' && loser && (
+          <p className="pass-news" id="pass-news">
+            {failLine}
+            <br />
+            <strong>
+              <Emoji>{loser.avatar}</Emoji> {loser.name}{' '}
+              {/* sem "0 pontos" em destaque, como no fim da partida solo */}
+              {pass.hits[loser.id] > 0
+                ? `fez ${pass.hits[loser.id]} ${pass.hits[loser.id] === 1 ? 'ponto' : 'pontos'}!`
+                : 'vai melhor na próxima!'}
             </strong>
           </p>
         )}

@@ -37,13 +37,17 @@ function initialPlayers(): Player[] {
 }
 
 /**
- * Passa!: escolher as peças e quem vai jogar (a ordem da lista é a ordem da vez).
+ * Passa! e Revezamento: escolher as peças e quem vai jogar (a ordem da lista é a ordem da vez).
  * Os jogadores são perfis: os salvos entram com um toque, e os novos são salvos ao começar.
+ * As peças e a escalação ficam para a próxima vez, nos dois modos.
  */
 export function PassSetupScreen({
+  kind,
   onStart,
   onExit,
 }: {
+  /** `revez`: cada um joga uma partida inteira, na sua vez (o Revezamento). */
+  kind: 'passa' | 'revez';
   onStart: (players: Player[], set: PieceSet) => void;
   onExit: () => void;
 }) {
@@ -97,13 +101,17 @@ export function PassSetupScreen({
           <Icon name="voltar" /> Voltar
         </button>
         <h2>
-          <Icon name="grupo" /> Passa!
+          <Icon name="grupo" /> {kind === 'revez' ? 'Revezamento' : 'Passa!'}
         </h2>
         <span />
       </header>
 
       {/* a lista rola; o "Começar!" fica sempre à vista no rodapé */}
       <div className="pass-body">
+        {/* o Passa! já é conhecido (o brinquedo); o Revezamento se explica numa frase */}
+        {kind === 'revez' && (
+          <p className="pass-intro">Cada um joga uma partida inteira, na sua vez. No fim, quem fez mais pontos vence.</p>
+        )}
         <section className="pass-sets" role="group" aria-label="Peças">
           <button className={`pass-set ${set === 'vox' ? 'on' : ''}`} aria-pressed={set === 'vox'} onClick={() => setSet('vox')}>
             {set === 'vox' && <Check />}

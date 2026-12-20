@@ -3315,6 +3315,14 @@ select {
   text-align: center;
   color: var(--muted);
 }
+/* Revezamento: como se joga, numa frase, no alto da lista */
+.pass-intro {
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
 /* outros perfis salvos: um toque põe na lista */
 .pass-more {
   display: flex;
@@ -3450,7 +3458,9 @@ select {
   font-size: 2.25rem;
   line-height: 1.15;
 }
-.podium-step.p1 .podium-avatar {
+/* a altura e o tamanho seguem o lugar (`lugar-N`), não a posição: no empate do Revezamento,
+   quem divide o 1º lugar fica no degrau mais alto, mesmo à esquerda */
+.podium-step.lugar-1 .podium-avatar {
   font-size: 2.75rem;
 }
 .podium-name {
@@ -3480,16 +3490,20 @@ select {
   animation: podium-rise 0.4s ease-out backwards;
 }
 /* o 3º cabe a medalha e os acertos; o 2º, também as rodadas do duelo */
-.podium-step.p1 .podium-block {
+.podium-step.lugar-1 .podium-block {
   height: 6.25rem;
+}
+.podium-step.lugar-2 .podium-block {
+  height: 5rem;
+}
+.podium-step.lugar-3 .podium-block {
+  height: 3.75rem;
+}
+.podium-step.p1 .podium-block {
   animation-delay: 0.3s;
 }
 .podium-step.p2 .podium-block {
-  height: 5rem;
   animation-delay: 0.15s;
-}
-.podium-step.p3 .podium-block {
-  height: 3.75rem;
 }
 @keyframes podium-rise {
   from { transform: scaleY(0); }
@@ -3612,14 +3626,15 @@ select {
   color: var(--muted);
 }
 
-/* no menu, ao lado do Aprender: o álbum, com quantas figurinhas a pessoa tem */
+/* no menu, ao lado do Aprender: o álbum, com quantas figurinhas a pessoa tem, e o Revezamento */
 .menu-more {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--sp-3);
 }
-.album-btn {
+.album-btn,
+.together-btn {
   background: var(--bg2);
   border: 2px solid var(--line);
   border-radius: var(--r-pill);
@@ -3946,6 +3961,26 @@ select {
 /* o encaixe preto no fundo preto: uma borda cinza mostra o lugar de cada peça */
 .tema-contraste .board.all > .slot {
   box-shadow: inset 0 0 0 2px #8c8c8c;
+}
+/* deitado, com as letras 25% maiores, os cartões dos modos de grupo passavam da altura da tela
+   (o "Pronto!" e os botões do pódio ficavam para baixo, só rolando): o bicho de quem recebe o
+   tablet e as folgas encolhem, e o recorde do grupo, no pódio, cabe numa linha */
+@media (orientation: landscape) and (max-height: 700px) {
+  .tema-contraste .pass-card {
+    padding-block: var(--sp-4);
+  }
+  .tema-contraste .pass-next {
+    width: 5.5rem;
+    height: 5.5rem;
+    font-size: 3.5rem;
+  }
+  .tema-contraste .pass-ready {
+    padding-block: 0.9rem;
+  }
+  .tema-contraste .podium .new-record {
+    margin: 0;
+    font-size: 1.35rem;
+  }
 }
 
 /* Calmo: TEA, sensibilidade sensorial, TDAH. As mesmas cores com menos saturação: cada uma

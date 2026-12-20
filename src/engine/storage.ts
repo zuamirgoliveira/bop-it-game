@@ -59,16 +59,20 @@ export function saveSettings(p: Partial<Settings>) {
   write('bopit.settings', cache);
 }
 
+/** Modos com recorde do grupo (pontos somados de todos), guardado fora dos perfis. */
+const GROUP_MODES = ['passa', 'revez'];
+
 /**
  * Recorde de um modo. Nos modos solo, é do perfil ativo; sem perfil, vale o recorde geral
- * (o de antes dos perfis). No Passa!, é do grupo (acertos somados), nunca de um perfil.
+ * (o de antes dos perfis). No Passa! e no Revezamento, é do grupo (pontos somados), nunca de
+ * um perfil.
  */
 export function getBest(mode: string): number {
-  const p = mode === 'passa' ? null : activeProfile();
+  const p = GROUP_MODES.includes(mode) ? null : activeProfile();
   return p ? (p.best[mode] ?? 0) : (read<Record<string, number>>('bopit.best', {})[mode] ?? 0);
 }
 export function setBest(mode: string, score: number) {
-  const p = mode === 'passa' ? null : activeProfile();
+  const p = GROUP_MODES.includes(mode) ? null : activeProfile();
   if (p) return setProfileBest(p.id, mode, score);
   write('bopit.best', { ...read<Record<string, number>>('bopit.best', {}), [mode]: score });
 }

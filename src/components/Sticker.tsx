@@ -47,8 +47,8 @@ export function StickerArt({ id, got = true }: { id: StickerId; got?: boolean })
 const MANY = 4;
 
 /**
- * "Figurinha nova!": as que a pessoa (ou o grupo, no Passa!) ganhou agora, com o nome de cada
- * uma; no Passa!, com o bicho de quem ganhou (`people`). Vai nos cartões do fim, entre o
+ * "Figurinha nova!": as que a pessoa (ou o grupo, no Passa! e no Revezamento) ganhou agora, com o
+ * nome de cada uma; nos modos de grupo, com o bicho de quem ganhou (`people`). Vai nos cartões do fim, entre o
  * resultado e os botões; deitado, numa coluna à direita (CSS). `id`: para o `aria-describedby`
  * do cartão.
  */
@@ -59,7 +59,7 @@ export function NewStickers({
 }: {
   id?: string;
   gains: { who: string; id: StickerId }[];
-  /** No Passa!: quem é cada id (o bicho aparece; o nome vai para o leitor de tela). */
+  /** Nos modos de grupo: quem é cada id (o bicho aparece; o nome vai para o leitor de tela). */
   people?: (id: string) => { name: string; avatar: string };
 }) {
   if (!gains.length) return null;

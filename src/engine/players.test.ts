@@ -89,6 +89,18 @@ describe('recordes por perfil', () => {
     setActiveId('');
     expect(getBest('passa')).toBe(40);
   });
+
+  it('Revezamento: o recorde também é do grupo, separado do Passa!', () => {
+    const kv = memory({ 'bopit.best': { passa: 30 } });
+    vi.stubGlobal('localStorage', kv);
+    upsertProfiles([ana]);
+    setActiveId('a');
+    expect(getBest('revez')).toBe(0);
+    setBest('revez', 25);
+    setActiveId('');
+    expect(getBest('revez')).toBe(25);
+    expect(getBest('passa')).toBe(30);
+  });
 });
 
 describe('peças que a pessoa já sabe', () => {
