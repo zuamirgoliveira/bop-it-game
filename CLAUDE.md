@@ -102,6 +102,7 @@ docs/modo-jogo.md          # especificação dos 4 modos multijogador (Passa!, R
 docs/proposta-interface.md # estudo de UX, UI e acessibilidade e roteiro da reforma da interface
 docs/andamento-interface.md # andamento da reforma: status de cada item e como retomar
 docs/andamento-correcoes.md # as 4 correções pedidas em 20/12/2026: status de cada uma e como retomar
+docs/migracao-dominio.md   # plano para trocar o domínio sem perder os dados de quem já joga (não executado)
 docs/proposta-logo.md      # a logo: a original, melhorada (aprovada em 20/12/2026); desenhos em docs/logo/
 scripts/make-icons.mjs     # gera os PNGs e o SVG do ícone (desenho procedural, sem dependências)
 scripts/capturas.mjs       # capturas de tela de todas as telas pelo Chrome headless (npm run capturas)
