@@ -9,6 +9,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 - **Este arquivo** é atualizado no mesmo commit do item: status, decisões e próximo passo.
 - Push só quando o dono pedir (push numa branch que não é a `main` não publica nada). A branch tem uma cópia de segurança no GitHub, enviada a pedido do dono em 19/12/2026.
 - **Em 19/12/2026, a pedido do dono, a `main` recebeu os itens 0.1 a 3.4** (até o commit `42ff96a`, com o estudo da logo) e foi publicada; a versão anterior em produção era a `c98e809`. O que vem depois espera de novo a validação do dono.
+- **Em 20/12/2026, a pedido do dono, a `main` recebeu os itens 3.5 (partes 1 a 3), 3.6 (partes 1 e 2, o Revezamento e o Cooperativo), a correção do minidesafio (2.7) e o 3.7** (até o commit `53e1e09`, mais este registro) e foi publicada; a versão anterior em produção era a `42ff96a`. O que vem depois espera de novo a validação do dono.
 
 ## Como retomar
 
@@ -20,7 +21,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-**Os itens que não dependem do dono estão feitos** (até o 3.7). Falta o dono: validar a branch no tablet (lista em [Pendências](#pendências-que-dependem-do-dono)) antes de ela ir para a `main`; decidir o personagem (3.5, parte 4) e a logo (3.8); e, com a tela dividida do Cooperativo validada, liberar o Duelo (3.6, parte 3).
+**Os itens que não dependem do dono estão feitos** (até o 3.7) e, a pedido dele, já estão na `main` (20/12/2026). Falta o dono: validar no tablet o que já está em produção (lista em [Pendências](#pendências-que-dependem-do-dono)); decidir o personagem (3.5, parte 4) e a logo (3.8); e, com a tela dividida do Cooperativo validada, liberar o Duelo (3.6, parte 3).
 
 Item 3.5: partes 1 a 3 feitas (comemorações na partida, pódio do Passa! com degraus, álbum de figurinhas). A parte 4, o personagem opcional (proposta, 8.1: um tamborzinho com olhos que "fala" o comando, balança no ritmo, comemora e se espanta; parado no Calmo), **fica para o dono decidir**, junto com a logo (3.8): é identidade do jogo, como a logo que o dono deixou para o fim, e muda a cara da partida (o desenho e onde ele fica, sem tirar lugar das peças).
 
