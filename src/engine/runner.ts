@@ -172,6 +172,8 @@ export interface Snapshot {
   fail: { reason: FailReason; expected?: Action; got?: Action } | null;
   best: number;
   newRecord: boolean;
+  /** O recorde novo é o primeiro (não havia recorde antes): o fim diz "Primeiro recorde!", não "Novo recorde!". */
+  firstRecord: boolean;
   /** Progresso (0–1) do gesto de movimento em andamento. */
   motionProgress: number;
   /** O aparelho entrega dados de movimento? (senão, cartões viram botões) */
@@ -206,7 +208,7 @@ export class Runner {
     status: 'idle', mode: 'vox', pieceSet: 'vox', pass: null, score: 0, bpm: KIDS_CONFIG.startBpm,
     count: 0, beat: -1, timeBar: true, demo: false, level: 1, speedupId: 0, command: null, pool: CLASSIC_POOL, nextPiece: null, unlocked: null, unlockId: 0,
     commandId: 0, glow: true, lives: null, endless: false, oneTap: false, keys: {}, blind: false, off: [], layout: null, layoutId: 0,
-    lastHit: null, hitId: 0, streak: 0, praise: null, praiseId: 0, recordId: 0, stickers: [], fail: null, best: 0, newRecord: false,
+    lastHit: null, hitId: 0, streak: 0, praise: null, praiseId: 0, recordId: 0, stickers: [], fail: null, best: 0, newRecord: false, firstRecord: false,
     motionProgress: 0, motionAvailable: false, micAvailable: false, drill: null, coop: null, notYours: null, notYoursId: 0,
   };
   private session: PassSession | null = null;
@@ -411,7 +413,7 @@ export class Runner {
     this.set({
       status: 'countin', pass: null, score: 0, bpm: game.bpm,
       count: 0, beat: -1, level: 1, command: null, ...this.pieces(), layout: null,
-      lastHit: null, streak: 0, stickers: [], fail: null, newRecord: false, coop: null, notYours: null,
+      lastHit: null, streak: 0, stickers: [], fail: null, newRecord: false, firstRecord: false, coop: null, notYours: null,
       lives: this.livesLeft ? { left: this.livesLeft, max: LIVES } : null,
       ...o.snap,
     });
@@ -589,7 +591,7 @@ export class Runner {
     this.newPassGame(set);
     this.set({
       status: 'passing', mode: 'passa', pieceSet: set, score: 0, bpm: this.game!.bpm, count: 0, level: 1, command: null,
-      ...this.pieces(), lastHit: null, streak: 0, stickers: [], fail: null, best: getBest('passa'), newRecord: false, lives: null, endless: false,
+      ...this.pieces(), lastHit: null, streak: 0, stickers: [], fail: null, best: getBest('passa'), newRecord: false, firstRecord: false, lives: null, endless: false,
       off: [], oneTap: false, drill: null, layout: null, coop: null, notYours: null,
       pass: this.passView({ reason: 'start', readyAt: 0 }),
     });
@@ -664,7 +666,7 @@ export class Runner {
     this.visual = [];
     this.set({
       status: 'passing', mode: 'revez', pieceSet: set, score: 0, bpm: game.bpm, count: 0, level: 1, command: null,
-      ...this.pieces(), lastHit: null, streak: 0, stickers: [], fail: null, best: 0, newRecord: false, lives: null,
+      ...this.pieces(), lastHit: null, streak: 0, stickers: [], fail: null, best: 0, newRecord: false, firstRecord: false, lives: null,
       endless: false, off: order ? tune.off : [], oneTap: false, drill: null, layout: null, coop: null, notYours: null,
       pass: this.relayView({ reason: 'start' }),
     });
@@ -727,7 +729,7 @@ export class Runner {
     a.fanfare(a.now + 0.9);
     const ranking = r.ranking();
     this.set({
-      status: 'over', command: null, fail, score: total, streak: 0, best: Math.max(total, this.relayBest), newRecord,
+      status: 'over', command: null, fail, score: total, streak: 0, best: Math.max(total, this.relayBest), newRecord, firstRecord: newRecord && this.relayBest === 0,
       pass: this.relayView({ winner: ranking[0].id, ranking: ranking.map((p) => p.id), places: r.places() }),
     });
     this.wakeLock?.release().catch(() => {});
@@ -1093,7 +1095,7 @@ export class Runner {
     this.set({
       status: 'over', command: null, score, streak: 0,
       fail: { reason: e.reason, expected: e.expected, got: e.got },
-      best: Math.max(score, this.snap.best), newRecord,
+      best: Math.max(score, this.snap.best), newRecord, firstRecord: newRecord && this.snap.best === 0,
       lives: this.snap.lives && { ...this.snap.lives, left: 0 },
     });
     this.wakeLock?.release().catch(() => {});
@@ -1199,7 +1201,7 @@ export class Runner {
     if (newRecord) setBest('passa', total);
     a.fanfare(a.now + 0.9);
     this.set({
-      status: 'over', command: null, fail, score: total, streak: 0, best: Math.max(total, this.snap.best), newRecord,
+      status: 'over', command: null, fail, score: total, streak: 0, best: Math.max(total, this.snap.best), newRecord, firstRecord: newRecord && this.snap.best === 0,
       pass: this.passView({ winner: r.winner.id, ranking: ses.ranking(r.winner).map((p) => p.id) }),
     });
     // álbum: a "Turma de 4" para todos (com 4 pessoas) e o "Campeão" para quem venceu

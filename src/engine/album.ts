@@ -130,14 +130,18 @@ export function pastStickers(f: PastFacts): StickerId[] {
   return IDS.filter((s) => out.includes(s));
 }
 
-/** As figurinhas guardadas, mais as de antes do álbum (que ficam coladas na primeira leitura). */
-function haveIds(id: string, kv?: KV): string[] {
+/**
+ * As figurinhas guardadas, mais as de antes do álbum (que ficam coladas na primeira leitura).
+ * `now` são as que estão sendo ganhas agora: os dados que as provam já foram gravados (a estrela, a
+ * 15ª peça), e contá-las como "de antes" esconderia o "Figurinha nova!".
+ */
+function haveIds(id: string, kv?: KV, now: StickerId[] = []): string[] {
   const have = loadStickerIds(id, kv);
   const past = pastStickers({
     best: loadBests(id, kv),
     learned: loadLearned(id, kv).length,
     stars: loadStars(id, kv).length,
-  }).filter((s) => !have.includes(s));
+  }).filter((s) => !have.includes(s) && !now.includes(s));
   if (!past.length) return have;
   const all = [...have, ...past];
   saveStickerIds(id, all, kv);
@@ -152,7 +156,7 @@ export function loadStickers(id: string, kv?: KV): StickerId[] {
 
 /** Cola no álbum as figurinhas que a pessoa ainda não tem; devolve só as novas, na ordem do álbum. */
 export function award(id: string, ids: StickerId[], kv?: KV): StickerId[] {
-  const have = haveIds(id, kv);
+  const have = haveIds(id, kv, ids);
   const fresh = IDS.filter((s) => ids.includes(s) && !have.includes(s));
   if (fresh.length) saveStickerIds(id, [...have, ...fresh], kv);
   return fresh;

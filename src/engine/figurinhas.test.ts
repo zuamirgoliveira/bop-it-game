@@ -161,11 +161,15 @@ describe('o que depende do que já havia', () => {
     expect(album()).toContain('sabeTodas');
   });
 
-  it('a 1ª partida de uma conta zerada diz "Novo recorde!", mas não dá "Recorde batido" (decisão do dono)', async () => {
+  it('a 1ª partida de uma conta zerada diz "Primeiro recorde!" e não dá "Recorde batido" (decisão do dono, 20/12/2026)', async () => {
     zerada();
     await partida(r, 'vox', 3);
-    expect(r.getSnapshot().newRecord).toBe(true);
+    expect(r.getSnapshot()).toMatchObject({ newRecord: true, firstRecord: true });
     expect(album()).not.toContain('recorde');
+    // a 2ª, passando os 3, já é "Novo recorde!" e dá a figurinha
+    await partida(r, 'vox', 5);
+    expect(r.getSnapshot()).toMatchObject({ newRecord: true, firstRecord: false });
+    expect(album()).toContain('recorde');
   });
 });
 

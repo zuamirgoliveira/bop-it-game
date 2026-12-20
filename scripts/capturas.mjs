@@ -1233,7 +1233,7 @@ const CENARIOS = {
       if (i > 0) await cabeNaTela(p, '.pass-card');
       await p.tapSel(SEL.pronto);
       await proximoComando(p);
-      // o primeiro acerta uma vez: o pódio vem com "Novo recorde do grupo", a linha mais comprida
+      // o primeiro acerta uma vez: o pódio vem com "Primeiro recorde do grupo", a linha mais comprida
       if (i === 0) {
         await jogar(p);
         await proximoComando(p);
@@ -2073,8 +2073,8 @@ const CENARIOS = {
     await p.waitFor(`!!document.querySelector('.end-card.blind')`, 4000).catch(() => falha('o cartão do fim não veio'));
     await sleep(400);
     const fala = await p.eval(`window.__falas.join(' | ')`);
-    // o perfil não tinha recorde: os 3 pontos são o recorde novo
-    const fim = /(Você bateu|Você puxou)\. Era (Bate|Gira|Puxa)! 3 pontos\. Novo recorde! Para jogar de novo, toque no meio da tela\./;
+    // o perfil não tinha recorde: os 3 pontos são o primeiro recorde
+    const fim = /(Você bateu|Você puxou)\. Era (Bate|Gira|Puxa)! 3 pontos\. Primeiro recorde! Para jogar de novo, toque no meio da tela\./;
     if (!fim.test(fala)) falha(`o fim falou "${fala}"`);
     const meio = await p.eval(`document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('button')?.textContent ?? ''`);
     if (!meio.includes('Jogar de novo')) falha(`no meio da tela está "${meio}"`);

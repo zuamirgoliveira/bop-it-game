@@ -190,7 +190,7 @@ export function GameScreen({
     if (!zones || !endShown || !s.fail) return;
     const score = s.score > 0 ? `${s.score} ${s.score === 1 ? 'ponto' : 'pontos'}.` : 'Tente de novo!';
     runner.audio?.say(
-      `${failText(s.fail)} ${score}${s.newRecord ? ' Novo recorde!' : ''} Para jogar de novo, toque no meio da tela.`,
+      `${failText(s.fail)} ${score}${s.newRecord ? (s.firstRecord ? ' Primeiro recorde!' : ' Novo recorde!') : ''} Para jogar de novo, toque no meio da tela.`,
     );
   }, [zones, endShown]);
   // a pausa também (o Pausar tocado sem querer, o app em segundo plano): na hora, se a tela está
@@ -525,6 +525,7 @@ export function GameScreen({
             score={s.score}
             best={s.best}
             newRecord={s.newRecord}
+            firstRecord={s.firstRecord}
             stickers={s.stickers}
             onExit={onExit}
           />
@@ -601,6 +602,7 @@ export function GameScreen({
           score={s.score}
           best={s.best}
           newRecord={s.newRecord}
+          firstRecord={s.firstRecord}
           stickers={s.stickers}
           onExit={onExit}
         />
@@ -625,7 +627,7 @@ export function GameScreen({
               )}
               {s.newRecord ? (
                 <p className="new-record">
-                  <Icon name="festa" /> Novo recorde!
+                  <Icon name="festa" /> {s.firstRecord ? 'Primeiro recorde!' : 'Novo recorde!'}
                   <Confetti />
                 </p>
               ) : s.score > 0 && s.best === s.score ? (
@@ -711,6 +713,7 @@ function CoopEnd({
   score,
   best,
   newRecord,
+  firstRecord,
   stickers,
   onExit,
 }: {
@@ -719,6 +722,7 @@ function CoopEnd({
   score: number;
   best: number;
   newRecord: boolean;
+  firstRecord: boolean;
   stickers: StickerGain[];
   onExit: () => void;
 }) {
@@ -746,7 +750,7 @@ function CoopEnd({
             )}
             {newRecord ? (
               <p className="new-record">
-                <Icon name="festa" /> Novo recorde do time!
+                <Icon name="festa" /> {firstRecord ? 'Primeiro recorde do time!' : 'Novo recorde do time!'}
                 <Confetti />
               </p>
             ) : score > 0 && best === score ? (
@@ -809,6 +813,7 @@ function Podium({
   score,
   best,
   newRecord,
+  firstRecord,
   stickers,
   onExit,
 }: {
@@ -817,6 +822,7 @@ function Podium({
   score: number;
   best: number;
   newRecord: boolean;
+  firstRecord: boolean;
   stickers: StickerGain[];
   onExit: () => void;
 }) {
@@ -875,7 +881,7 @@ function Podium({
         {/* o recorde do grupo é a soma de todos: dito por extenso */}
         {newRecord ? (
           <p className="new-record">
-            <Icon name="festa" /> Novo recorde do grupo: {score} {unit(score)}!
+            <Icon name="festa" /> {firstRecord ? 'Primeiro' : 'Novo'} recorde do grupo: {score} {unit(score)}!
             <Confetti />
           </p>
         ) : (

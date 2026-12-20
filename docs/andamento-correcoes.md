@@ -2,16 +2,16 @@
 
 Registro de 4 pontos levantados pelo dono depois de jogar a versão em produção. Serve para retomar de onde parou, por qualquer pessoa ou sessão: cada ponto tem o que foi pedido, o que já se sabe, o que foi feito e o próximo passo.
 
-**Regras:** as mesmas de [andamento-interface.md](andamento-interface.md) (branch `feat/interface-acessivel`; `npx tsc -b`, `npm test` e `npm run build` antes de cada commit; este arquivo atualizado no mesmo commit). Só o ponto 1 tem autorização para ir à `main` agora; os outros esperam a validação do dono.
+**Regras:** as mesmas de [andamento-interface.md](andamento-interface.md) (branch `feat/interface-acessivel`; `npx tsc -b`, `npm test` e `npm run build` antes de cada commit; este arquivo atualizado no mesmo commit). O ponto 1 foi à `main` primeiro; os pontos 2 a 4 foram em seguida, também a pedido do dono (20/12/2026), antes da validação do C3 e do C4 no tablet.
 
 **Como retomar:** ler a tabela, depois a seção do primeiro ponto que não está **feito**. `git log --oneline --grep="(C1)"` (C1 a C4) acha os commits de cada ponto.
 
 | Ponto | O que é | Status |
 |---|---|---|
 | C1 | Ocultar o "Jogar junto" do menu, merge na `main` e push | feito |
-| C2 | Figurinhas: inconsistência para quem já tinha placar; simular cada uma das 12 | feito (falta o dono decidir o "Recorde batido" da 1ª partida) |
-| C3 | Grita! com voz gravada: o som corta no meio e o comando seguinte fica sem som | correção candidata feita; falta validar no tablet |
-| C4 | Passa! com 3 jogadores (um com Tempo extra Bastante): perde a sincronia quando o Grita! é liberado | investigado (mesma causa provável do C3); falta validar no tablet |
+| C2 | Figurinhas: inconsistência para quem já tinha placar; simular cada uma das 12 | feito (dono escolheu o "Primeiro recorde!") |
+| C3 | Grita! com voz gravada: o som corta no meio e o comando seguinte fica sem som | correção candidata na `main`; falta validar no tablet |
+| C4 | Passa! com 3 jogadores (um com Tempo extra Bastante): perde a sincronia quando o Grita! é liberado | investigado (mesma causa provável do C3); correção do C3 na `main`; falta validar no tablet |
 
 ## C1. Ocultar o "Jogar junto"
 
@@ -31,9 +31,11 @@ A `main` recebeu este commit e foi publicada em 20/12/2026, a pedido do dono (a 
 1. **Conta com placar abria o álbum vazio**, mesmo com recorde de 41 no Ação, as 15 peças sabidas e 15 estrelas: o álbum só contava o que acontecesse depois dele. Para ganhar a "Primeira estrela", a pessoa precisava refazer uma lição; o "Recorde batido" exige passar o recorde antigo (41 no Ação é difícil).
 2. **Conta zerada: a 1ª partida mostra "Novo recorde!" com fanfarra, mas não dá "Recorde batido"** (a regra é "passe o seu recorde", e antes não havia recorde). A figurinha só vem na 2ª partida, se passar a 1ª.
 
-**Feito:** figurinhas de antes do álbum (`pastStickers` em [album.ts](../src/engine/album.ts)): na primeira leitura do álbum, a conta ganha (e fica com elas coladas, sem aparecerem como novas no fim da partida) as que os dados guardados provam: Primeiro acerto (recorde maior que 0 num modo solo), Primeira estrela (uma ⭐), 10 e 25 seguidos (com até 3 vidas, um recorde de N tem uma sequência de pelo menos N/3: 30 e 75 pontos), Peça nova (10 no Ação), Todas liberadas (120 no Ação) e Sabe as 15. Ficam de fora as que nada guardado prova: Velocidade 5 (dependia da aceleração escolhida na época), Recorde batido, Desafio cumprido, Turma de 4 e Campeão. Só na branch: espera a validação do dono.
+**Feito:** figurinhas de antes do álbum (`pastStickers` em [album.ts](../src/engine/album.ts)): na primeira leitura do álbum, a conta ganha (e fica com elas coladas, sem aparecerem como novas no fim da partida) as que os dados guardados provam: Primeiro acerto (recorde maior que 0 num modo solo), Primeira estrela (uma ⭐), 10 e 25 seguidos (com até 3 vidas, um recorde de N tem uma sequência de pelo menos N/3: 30 e 75 pontos), Peça nova (10 no Ação), Todas liberadas (120 no Ação) e Sabe as 15. Ficam de fora as que nada guardado prova: Velocidade 5 (dependia da aceleração escolhida na época), Recorde batido, Desafio cumprido, Turma de 4 e Campeão. As que estão sendo ganhas agora não contam como "de antes" (`haveIds` com `now`): a estrela e a 15ª peça são gravadas antes da figurinha, e sem isso a "Primeira estrela" do Aprender deixava de aparecer como nova (a captura `album` pegou).
 
-**Decisão do dono (pendente):** o ponto 2. Opções: (a) a 1ª partida também dá "Recorde batido" (fica fácil: toda conta ganha duas figurinhas na 1ª partida); (b) manter a regra e, sem recorde anterior, o fim dizer "Primeiro recorde!" em vez de "Novo recorde!"; (c) deixar como está. Recomendação: (b). A simulação tem um teste que descreve o comportamento de hoje (`a 1ª partida de uma conta zerada diz "Novo recorde!"…`): mude-o junto.
+**Decisão do dono (20/12/2026), ponto 2:** a opção (b). A regra do "Recorde batido" fica (passar um recorde que já existia), e sem recorde anterior o fim diz **"Primeiro recorde!"** em vez de "Novo recorde!" (`snap.firstRecord`); nos modos de grupo, "Primeiro recorde do grupo" e "Primeiro recorde do time". A fanfarra e o confete ficam. Sem olhar, a voz também diz "Primeiro recorde!". As opções descartadas: (a) a 1ª partida dar a figurinha (fácil demais) e (c) deixar como estava.
+
+Os pontos 2 a 4 foram à `main` e publicados em 20/12/2026, a pedido do dono.
 
 **Se o dono tiver visto outra inconsistência:** perguntar qual tela e quais dados (perfil, recordes); a simulação aceita qualquer conta inicial (`comPlacar`, `veterana`).
 

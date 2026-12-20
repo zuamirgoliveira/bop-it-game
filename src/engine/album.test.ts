@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { KV } from './players';
-import { saveProfiles } from './players';
+import { ALL_ACTIONS } from './actions';
+import { addLearned, addStar, saveProfiles } from './players';
 import { STICKERS, award, hitStickers, loadStickers, passStickers, speedStickers } from './album';
 
 /** localStorage de mentira, em memória. */
@@ -63,6 +64,15 @@ describe('álbum guardado', () => {
     award('', ['primeiro'], kv);
     expect(loadStickers('ana', kv)).toEqual(['campeao']);
     expect(loadStickers('', kv)).toEqual(['primeiro']);
+  });
+
+  it('a 1ª estrela e a 15ª peça, gravadas antes da figurinha, ainda vêm como novas (não são "de antes")', () => {
+    const kv = memory();
+    addStar('', 'bop', kv);
+    expect(award('', ['estrela'], kv)).toEqual(['estrela']);
+    for (const a of ALL_ACTIONS) addLearned('', a, kv);
+    expect(award('', ['sabeTodas'], kv)).toEqual(['sabeTodas']);
+    expect(award('', ['estrela', 'sabeTodas'], kv)).toEqual([]);
   });
 
   it('ignora lixo e figurinhas que não existem mais', () => {
