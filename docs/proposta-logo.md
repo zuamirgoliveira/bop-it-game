@@ -1,52 +1,76 @@
-# Proposta de logo do Bate! (estudo pausado)
+# Logo do Bate!: a original, melhorada
 
-**Situação:** estudo pausado em 19/12/2026, a pedido do dono. A logo nova fica para o fim da reforma da interface ou para quando ele pedir de novo. Nada foi aplicado no app: o menu, as boas-vindas e o ícone continuam os de hoje.
+**Situação:** aprovada pelo dono em 20/12/2026 e aplicada no app (item 3.8): a palavra no menu e nas boas-vindas e o ícone do app, na versão `v3`.
 
-O quadro [Proposta de logo do Bate!](https://claude.ai/artifact/6wQ1wbuayuUsNVRVKbj6SJ), privado do dono, mostra a logo de hoje, as três direções e a direção A nos quatro temas.
+O quadro [Logo do Bate!: a original, melhorada](https://claude.ai/artifact/Qjr6js1eCGQGp3UCqCJEMa) é privado do dono. Ele mostra a original ao lado da proposta, o ícone nos tamanhos de uso e a palavra nos temas.
 
-![A logo de hoje, as três direções e a direção A nos quatro temas](logo/estudo.png)
+![A original e a proposta, o ícone nos tamanhos de uso e a palavra nos temas](logo/melhorada.png)
 
-## A logo de hoje
+## A essência, nas palavras do dono
 
-- **Onde está:** o `<h1 className="logo">BA<span>TE!</span></h1>` do Menu e das boas-vindas (`.logo` no `styles.css`). O ícone do app está em `public/icon-v2.svg`, e os PNGs saem de `scripts/make-icons.mjs`.
-- **O que não combina mais com o jogo:**
-  - a sombra é chapada e não tem o contorno das peças novas;
-  - "BATE!" está em maiúsculas, mas o comando e a peça dizem "Bate!" (proposta da interface, 8.3: a palavra tem a mesma forma em todo lugar);
-  - as letras se sobrepõem, e a sombra de uma aparece dentro da outra (no miolo do B);
-  - as cores dividem a palavra sem motivo: "BA" amarelo e "TE!" vermelho;
-  - o ícone tem uma estrela de explosão, que não existe no jogo.
+- **"BA" e "TE!" em duas cores:** são as sílabas, e ficam fáceis de ler para crianças que estão sendo alfabetizadas.
+- **O botão batido, com o amarelo explodindo:** dá a impressão de batida.
 
-## As três direções
+A melhoria não podia perder nenhuma das duas.
 
-As três usam a Fredoka 700, a fonte do comando, e letras de brinquedo como as peças: contorno e uma base que afunda. As cores vêm dos tokens, então a logo muda junto com o tema.
+## Avaliação da original
 
-| Direção | Palavra | Ícone do app | A favor | Contra |
-|---|---|---|---|---|
-| **A · Botão no !** (recomendada) | "Bate" em amarelo; o ponto do "!" é o botão Bate!, com a base, o reflexo e o brilho da peça | "B!" com o botão | mantém o amarelo e o vermelho de hoje, e quem já joga reconhece; junta o nome e a peça principal; o ícone é próprio e se lê bem até em 32 px | o ícone tem uma letra, o que dá mais trabalho no gerador de PNG |
-| **B · Primeiro comando** | o botão no encaixe e "Bate!" em vermelho, como o comando aparece na partida | o botão no encaixe | é a mais direta para quem ainda não lê | o vermelho sobre o roxo tem menos contraste (4,8:1, contra 11:1 do amarelo); um botão vermelho é comum em outros apps |
-| **C · Três peças** | cada letra na cor de uma peça clássica (Bate!, Gira!, Puxa!) | as três peças | é a mais colorida | o ícone fica carregado no tamanho pequeno; é a mais infantil |
+**O que ficou:**
+- a letra bastão (maiúscula), que a criança aprende primeiro;
+- as sílabas em duas cores. O amarelo é bem mais claro que o vermelho, então elas continuam diferentes sem cor e no daltonismo verde-vermelho (o quadro tem as duas simulações);
+- a fonte arredondada e pesada (Fredoka);
+- o botão vermelho na explosão amarela, sobre o roxo do jogo.
 
-## A direção A em detalhe
+**O que melhorou:**
+- **Letras separadas.** Antes, com −0,03em de espaço, as letras se sobrepunham (o B no A, o A no T) e as da mesma cor viravam uma forma só. Agora elas usam o espaço normal da fonte, e o contorno separa uma letra da outra.
+- **Letras de brinquedo, como as peças.** Antes, a sombra era chapada e não tinha contorno, e o tema Claro precisava de um remendo. Agora cada letra tem contorno, uma base que afunda e o alto mais claro, e o mesmo desenho vale nos quatro temas.
+- **Vermelho com mais contraste.** O TE! usa o vermelho da peça Bate! (`--c-bop`): 4,8:1 no roxo, contra 4,3:1 do `--red` de antes.
+- **O botão do jogo no ícone.** O círculo vermelho com "!" branco é o símbolo de erro e de alerta, e o disco chapado parecia uma placa. Agora o ícone mostra a peça Bate! que a criança toca, afundada. O "!" ficou só no nome.
 
-- **Palavra:** "Bate" em maiúsculas e minúsculas, como no comando. As letras são amarelas (`--yellow`, #ffc41a) com a base #a67f11. O contorno usa a cor `--outline`, com 16 unidades num corpo de 200.
-- **O "!":** a haste é afilada (larga em cima) para ler como exclamação. O ponto é o botão vermelho (`--c-bop`). Com uma haste curta, o "!" parecia um bonequinho; foi por isso que ela ficou longa.
-- **Nos temas:**
-  - Alto contraste: o contorno fica branco e tudo cresce 25%;
-  - Calmo: as cores ficam menos saturadas (#e9ca86 e #c96d63);
-  - Claro: o contorno escuro separa as letras do creme.
-- **Ícone:** "B!" sobre o roxo #1b1033. No ícone maskable, a área segura (um círculo de 80%) pede o desenho a 75%, como hoje.
-- **No app, quando for aprovada:**
-  - um componente `<Logo />` em SVG com a Fredoka, que já está empacotada, dentro do `<h1>` e com o nome acessível "Bate!";
-  - a versão do ícone passa de v2 para v3 (seção "Trocar o ícone" do `CLAUDE.md`);
-  - o gerador de PNG, que não tem dependências, precisa desenhar o B: com o contorno da letra em polígonos ou com formas simples.
+## A palavra
 
-## Para o dono decidir
+- **Onde:** o componente `Logo` ([src/components/Logo.tsx](../src/components/Logo.tsx)) desenha um SVG dentro do `<h1 class="logo">`, com o nome acessível "Bate!". Ele aparece no Menu e nas boas-vindas. A fonte é a Fredoka 700, já empacotada.
+- **O desenho:** num corpo de 200, são três camadas da mesma palavra:
+  - a base, 22 abaixo, com contorno;
+  - o lado, 11 abaixo, sem contorno;
+  - a face, com contorno.
 
-- A direção: A, B ou C. Dá também para misturar, por exemplo a palavra de uma com o ícone de outra.
-- "Bate!", igual ao comando, ou "BATE!", em letra bastão, que muitas crianças leem primeiro.
-- Se o botão do "!" afunda uma vez ao abrir o menu. No tema Calmo e com as animações reduzidas, ele ficaria parado.
+  O contorno é o `--outline`, com 18 de espessura (9 aparecem fora da letra). A base usa a cor da sílaba a 65%, como o `--c-shade` das peças. A face clareia no alto: o amarelo misturado a 60% com branco e o vermelho a 78%, chegando à cor da sílaba a 38% da altura.
+- **Cores:** BA usa `--yellow` e TE! usa `--c-bop`. Elas mudam com o tema:
+  - no Alto contraste, o contorno fica branco;
+  - no Calmo, as cores ficam menos saturadas;
+  - no Claro, o contorno escuro separa as letras do creme.
+- **Tamanho:** o corpo é o de antes, `clamp(4rem, 14vmin, 9rem)`. A palavra ficou um pouco mais larga e mais baixa que a antiga.
+- **Cuidados:**
+  - `text-rendering: geometricPrecision`: sem ele, o Chrome desenha o texto uns 7% mais largo quando o SVG encolhe, e o "!" saía do quadro;
+  - o `viewBox` (`3 44 549 198`) é a tinta da palavra na Fredoka, medida no Chrome, com folga de 8 em cima e embaixo e de 12 dos lados;
+  - `overflow: visible` evita que uma fonte de reserva, mais larga, corte o "!".
 
-## Como retomar
+  O cenário `menu` das capturas confere a fonte carregada e o fim do "!" dentro do quadro: na Fredoka, ele acaba em 537, e o quadro, em 552.
 
-- **O que falta no quadro:** a prancheta "A no tablet", com o menu deitado já com a logo nova, o ícone na tela inicial do Android e a abertura do app instalado.
-- **Desenhos:** [logo/estudo.cjs](logo/estudo.cjs) desenha as três direções e os ícones em SVG. Ele foi medido na Fredoka pelo Chrome. Ao rodar `node docs/logo/estudo.cjs`, ele escreve a página `docs/logo/estudo.html`, de onde saiu a imagem acima.
+## O ícone
+
+- **O desenho:**
+  - **O botão:** é a peça Bate! (`BOP_ART`, em Pieces.tsx), 3 vezes maior, com contorno, base escura, reflexo e brilho. Ele aparece batido, 4 unidades acima do centro da base (solto, ficaria 10 acima).
+  - **A explosão:** fica atrás do botão. Tem 12 pontas de tamanhos e ângulos diferentes, em amarelo (`#ffc41a`), com um miolo laranja (`#ff8a1f`).
+  - **O fundo:** é o roxo do jogo, `#1b1033`.
+- **Arquivos:**
+  - [scripts/make-icons.mjs](../scripts/make-icons.mjs) desenha os PNGs e o SVG a partir das mesmas formas (círculos, um arco e polígonos), sem dependências;
+  - os PNGs de 192 e 512 levam o desenho a 95%, e o maskable leva a 75%, para caber na área segura (um círculo de 80%);
+  - o SVG da aba (`public/icon-v3.svg`) tem o quadrado de cantos redondos.
+
+  Conferido: o PNG e o SVG desenhado pelo Chrome só diferem no antisserrilhado das bordas.
+- **Versão `v3`:** o Android só troca o ícone do app instalado quando o manifest muda. Depois do deploy, é preciso reabrir o app duas vezes.
+
+## O estudo anterior (recusado)
+
+Em 19/12/2026, um estudo propôs três direções novas:
+- **A:** o botão no "!";
+- **B:** o primeiro comando;
+- **C:** três peças.
+
+Elas escreviam "Bate!" em maiúsculas e minúsculas e tiravam a explosão. Em 20/12/2026, o dono recusou as três, porque elas perdiam a essência da original. Os desenhos ficaram em [logo/estudo.cjs](logo/estudo.cjs) e [logo/estudo.png](logo/estudo.png).
+
+## Desenhos
+
+[logo/melhorada.mjs](logo/melhorada.mjs) desenha a página de comparação. Na raiz do projeto, `node docs/logo/melhorada.mjs` escreve `docs/logo/melhorada.html`, que fica fora do git. A imagem acima saiu dessa página, fotografada pelo Chrome sem cabeça.

@@ -71,6 +71,16 @@ const PECA = {
 const CENARIOS = {
   async menu(p, foto) {
     await p.shot(foto('menu'));
+    // a logo (3.8): a palavra em SVG, na Fredoka, com o "!" dentro do quadro (o viewBox acaba
+    // em 552; na Fredoka, o "!" acaba em 537; numa fonte de reserva, passaria de 580)
+    const logo = await p.eval(`(() => {
+      const t = document.querySelector('.logo svg[aria-label="Bate!"] text.face');
+      if (!t) return 'sem a logo em SVG';
+      if (!document.fonts.check('700 20px Fredoka')) return 'a Fredoka não carregou';
+      const fim = t.getEndPositionOfChar(t.getNumberOfChars() - 1).x;
+      return fim <= 552 ? '' : 'o ! da logo passa do quadro (' + fim.toFixed(1) + ')';
+    })()`);
+    if (logo) throw new Error(logo);
   },
   // menu de quem já jogou: recordes salvos
   async recordes(p, foto) {

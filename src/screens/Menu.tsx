@@ -15,6 +15,7 @@ import { useDialogLayer } from '../components/Dialog';
 import { TogetherDialog, type TogetherKind } from '../components/TogetherDialog';
 import { Icon } from '../components/Icon';
 import { tint } from '../look';
+import { Logo } from '../components/Logo';
 
 export function Menu({
   onPlay,
@@ -88,9 +89,7 @@ export function Menu({
         <Icon name="ajustes" />
       </button>
 
-      <h1 className="logo">
-        BA<span>TE!</span>
-      </h1>
+      <Logo />
 
       <div className="modes">
         <button className="mode vox" onClick={() => onPlay('vox')}>

@@ -190,18 +190,50 @@ select {
   gap: 2.5rem;
   padding: 1rem;
 }
+/* o nome do jogo (Logo.tsx): letras de brinquedo, como as peças, com as cores dos tokens */
 .logo {
-  font-family: var(--font-display);
-  font-size: clamp(4rem, 14vmin, 9rem);
   margin: 0;
-  font-weight: 900;
-  letter-spacing: -0.03em;
-  color: var(--yellow);
-  text-shadow: 0 6px 0 color-mix(in srgb, var(--yellow) 72%, #000);
+  font-size: clamp(4rem, 14vmin, 9rem); /* o corpo da letra */
+  line-height: 1;
 }
-.logo span {
-  color: var(--red);
-  text-shadow: 0 6px 0 color-mix(in srgb, var(--red) 60%, #000);
+.logo svg {
+  display: block;
+  width: 2.745em; /* o viewBox (549 × 198) num corpo de 200 */
+  height: 0.99em;
+  overflow: visible; /* uma fonte de reserva, mais larga, não corta o ! */
+}
+.logo text {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 200px; /* unidades do viewBox */
+  /* sem isso, o Chrome desenha o texto uns 7% mais largo quando a palavra encolhe */
+  text-rendering: geometricPrecision;
+  stroke: var(--outline);
+  stroke-width: 18px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.logo .lado {
+  stroke: none;
+}
+/* a base que afunda: a cor da sílaba, mais escura (como --c-shade nas peças) */
+.logo :is(.base, .lado) .ba {
+  fill: color-mix(in srgb, var(--yellow) 65%, #000);
+}
+.logo :is(.base, .lado) .te {
+  fill: color-mix(in srgb, var(--c-bop) 65%, #000);
+}
+.logo .ba-top {
+  stop-color: color-mix(in srgb, var(--yellow) 60%, #fff);
+}
+.logo .ba-c {
+  stop-color: var(--yellow);
+}
+.logo .te-top {
+  stop-color: color-mix(in srgb, var(--c-bop) 78%, #fff);
+}
+.logo .te-c {
+  stop-color: var(--c-bop);
 }
 /* boas-vindas (primeira abertura) */
 .welcome {
@@ -4668,11 +4700,6 @@ select {
   --c-answer-t: #107300;
   --c-saw-t: #963d35;
   --c-shout-t: #6f5e00;
-}
-/* o nome do jogo: amarelo com contorno escuro, como as peças */
-.tema-claro .logo {
-  -webkit-text-stroke: 0.025em var(--ink);
-  text-shadow: 0 6px 0 var(--ink);
 }
 /* os poços (o trilho do Puxa!, os encaixes do Ação) ficam um tom abaixo do fundo, em vez de
    quase pretos */

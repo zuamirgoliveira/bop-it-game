@@ -2,6 +2,7 @@ import { Profile, newProfile, setActiveId, upsertProfiles } from '../engine/play
 import { ProfileEditor } from '../components/ProfileEditor';
 import { useDialogLayer } from '../components/Dialog';
 import { Icon } from '../components/Icon';
+import { Logo } from '../components/Logo';
 
 /**
  * Primeira abertura do app: quem vai jogar (cria um perfil ou joga sem) e, em seguida,
@@ -19,9 +20,7 @@ export function WelcomeScreen({ onDone }: { onDone: () => void }) {
 
   return (
     <main className="welcome">
-      <h1 className="logo">
-        BA<span>TE!</span>
-      </h1>
+      <Logo />
       <p className="welcome-hello">Olá! Vamos aprender a jogar?</p>
       <h2 className="welcome-ask">Quem vai jogar?</h2>
       <div className="welcome-actions">

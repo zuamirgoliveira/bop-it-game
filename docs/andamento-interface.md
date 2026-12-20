@@ -21,9 +21,9 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-**Os itens que não dependem do dono estão feitos** (até o 3.7) e, a pedido dele, já estão na `main` (20/12/2026). Falta o dono: validar no tablet o que já está em produção (lista em [Pendências](#pendências-que-dependem-do-dono)); decidir o personagem (3.5, parte 4) e a logo (3.8); e, com a tela dividida do Cooperativo validada, liberar o Duelo (3.6, parte 3).
+**Os itens que não dependem do dono estão feitos** (até o 3.7) e, a pedido dele, já estão na `main` (20/12/2026). A logo (3.8) também está feita: a original, melhorada, aprovada pelo dono no mesmo dia. Falta o dono: validar no tablet o que já está em produção (lista em [Pendências](#pendências-que-dependem-do-dono)); decidir o personagem (3.5, parte 4); e, com a tela dividida do Cooperativo validada, liberar o Duelo (3.6, parte 3).
 
-Item 3.5: partes 1 a 3 feitas (comemorações na partida, pódio do Passa! com degraus, álbum de figurinhas). A parte 4, o personagem opcional (proposta, 8.1: um tamborzinho com olhos que "fala" o comando, balança no ritmo, comemora e se espanta; parado no Calmo), **fica para o dono decidir**, junto com a logo (3.8): é identidade do jogo, como a logo que o dono deixou para o fim, e muda a cara da partida (o desenho e onde ele fica, sem tirar lugar das peças).
+Item 3.5: partes 1 a 3 feitas (comemorações na partida, pódio do Passa! com degraus, álbum de figurinhas). A parte 4, o personagem opcional (proposta, 8.1: um tamborzinho com olhos que "fala" o comando, balança no ritmo, comemora e se espanta; parado no Calmo), **fica para o dono decidir**: é identidade do jogo, como a logo (3.8), e muda a cara da partida (o desenho e onde ele fica, sem tirar lugar das peças).
 
 Item 3.6: partes 1 e 2 feitas (o Revezamento e o Cooperativo; o botão do menu virou "Jogar junto", com a escolha entre os dois; ver as decisões). A parte 3, o Duelo ([modo-jogo.md](modo-jogo.md), seção 4), **espera o dono validar no tablet a tela dividida do Cooperativo**: o tamanho das peças na metade da tela, a palma da mão perto da divisa e dois dedos ao mesmo tempo (modo-jogo.md, "Riscos").
 
@@ -31,7 +31,7 @@ Item 3.7 (proposta, 7.13): partes 1 a 3 feitas (teclas e acionadores por perfil 
 
 Toda comemoração nova respeita o tema Calmo (sem confete nem brilho: regra no bloco do Calmo, no fim do `styles.css`) e as animações reduzidas (bloco `.anim-reduzidas`), e usa os tokens (`--on-bg` para traço sobre o fundo, `--accent` para o amarelo como texto), para valer em todos os temas; o confete pronto é o `<Confetti>` do GameScreen. `TEMA=<id> node scripts/capturas.mjs` revisa um tema na suíte inteira.
 
-A logo nova (3.8) tem um estudo pausado em [proposta-logo.md](proposta-logo.md): três direções, com a A recomendada, e um quadro privado do dono. Por decisão do dono (19/12/2026), ela fica para o fim da reforma ou para quando ele pedir; até lá, o menu e o ícone continuam os de hoje.
+A logo (3.8) é a original, melhorada ([proposta-logo.md](proposta-logo.md)): o dono recusou as três direções do estudo de 19/12/2026, explicou a essência da original (as sílabas BA e TE em duas cores, o botão batido na explosão amarela) e aprovou a versão melhorada em 20/12/2026.
 
 ## Itens
 
@@ -89,7 +89,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 3.5 | Comemorações, figurinhas e personagem opcional | feito (partes 1 a 3); personagem: decisão do dono |
 | 3.6 | Modos Revezamento, Cooperativo e Duelo | em andamento (partes 1 e 2, Revezamento e Cooperativo: feitas; Duelo: depois de validar a tela dividida no tablet) |
 | 3.7 | Acionadores, menus narrados, jogar sem olhar, Libras | feito (partes 1 a 3: teclas e acionadores, menus narrados, jogar sem olhar); Libras: fora do código |
-| 3.8 | Logo nova: o nome do jogo no menu e o ícone do app ([estudo](proposta-logo.md)) | estudo pausado; fica por último (decisão do dono) |
+| 3.8 | Logo nova: o nome do jogo no menu e o ícone do app ([proposta](proposta-logo.md)) | feito (a original, melhorada; aprovada pelo dono em 20/12/2026) |
 
 ## Decisões tomadas no caminho
 
@@ -476,9 +476,21 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Validar no tablet:** com uma pessoa cega (ou de olhos vendados) e o TalkBack pausado: se ela acha as faixas pela contagem; se a fala do fim chega inteira (a voz do Android tem atraso); se tocar "no meio da tela" acerta o botão; o atalho de pausar o TalkBack.
   - **Capturas:** cenário novo `semOlhar`, deitado e em pé (a voz do Android é anotada em vez de falada): "sem olhar" no resumo do perfil e a opção escolhida em "Peças e gestos"; no Clássico, as três faixas na ordem, da mesma largura, com mais da metade da altura da tela e cabendo nela; a faixa pedida com a borda grossa, e as outras não; um toque na contagem não conta; três acertos com um toque; a pausa falada, com o "Continuar" no meio da tela, e o toque no meio continua; a faixa errada mostra "Era esta!" e encerra; o fim falado ("Você bateu. Era Gira! 3 pontos. Novo recorde! Para jogar de novo, toque no meio da tela."), com o "Jogar de novo" no meio da tela, e o toque no meio recomeça. Passou também com `TEMA=contraste`, `calmo` e `claro`. A suíte inteira, o `acaoLonga` e a galeria passaram.
 
+- 3.8: a logo, a original melhorada ([proposta-logo.md](proposta-logo.md); quadro privado do dono).
+  - **O caminho:** o estudo de 19/12/2026 propôs três direções novas, com "Bate!" em maiúsculas e minúsculas e sem a explosão. O dono recusou as três e explicou a essência da original: "BA" e "TE!" em duas cores são as sílabas, para quem está se alfabetizando; o botão batido com o amarelo explodindo dá a impressão de batida. A proposta nova manteve as duas coisas e mudou a execução. O dono a aprovou como estava no quadro, com o ícone sem o "!" e a explosão com o miolo laranja.
+  - **A palavra:** o componente `Logo` (SVG com a Fredoka) no Menu e nas boas-vindas, com o nome acessível "Bate!". Mudou o seguinte:
+    - as letras têm o espaço normal da fonte (antes, −0,03em: elas se sobrepunham) e cada uma tem contorno, base que afunda e o alto mais claro, como as peças;
+    - o TE! passou ao vermelho da peça Bate! (`--c-bop`, 4,8:1 no roxo);
+    - as cores vêm dos tokens, então o mesmo desenho vale nos quatro temas, e saiu a regra de remendo do Claro.
+  - **O ícone (`v3`):** a peça Bate! do jogo, batida, sobre a explosão amarela de 12 pontas com o miolo laranja. Sem o "!", que num círculo vermelho é o símbolo de erro. O `make-icons.mjs` agora desenha também o SVG, a partir das mesmas formas dos PNGs.
+  - **Um cuidado:** sem `text-rendering: geometricPrecision`, o Chrome desenha o texto do SVG uns 7% mais largo quando a palavra encolhe, e o "!" saía do quadro. O primeiro quadro mostrado ao dono teve isso, logo corrigido.
+  - **Efeito para quem joga:** a criança reconhece cada letra (nenhuma encosta na outra sem o contorno entre elas) e vê as duas sílabas em duas cores, como antes. Na tela inicial, o ícone é o botão que ela toca no jogo. Quem já joga reconhece as cores e a explosão de sempre.
+  - **Validar no tablet:** o ícone novo na tela inicial do app instalado (o Android troca o ícone quando o manifest muda; reabrir o app duas vezes depois do deploy) e a logo no menu, nos quatro temas.
+  - **Capturas:** o cenário `menu` confere a logo em SVG, com a Fredoka carregada e o "!" dentro do quadro (na Fredoka, o "!" acaba em 537, e o quadro, em 552). A suíte inteira, o `acaoLonga` e a galeria passaram.
+
 ## Pendências que dependem do dono
 
 - **Vozes padrão empacotadas** (proposta, 7.10): muda o princípio de não ter arquivos de som.
-- **Personagem opcional** (3.5, parte 4; proposta, 8.1): fica para ver junto com a logo (3.8). Falta escolher o desenho e onde ele fica na partida.
-- **Validação no tablet** de cada fase antes de ir para a `main`. Pontos que só o aparelho confirma: a trava de orientação (1.8); o Voltar e a pausa ao trocar de app, no navegador e no app instalado (1.9); se os pontos da batida acendem junto com o som (2.5: dependem do ajuste de atraso, como o julgamento de cedo e tarde); a tela dividida do Cooperativo (3.6, parte 2: o tamanho das peças, a palma da mão perto da divisa, dois dedos ao mesmo tempo, a leitura do outro lado da mesa), que decide se o Duelo pode vir; as teclas de um acionador ou teclado Bluetooth e o toque duplo do TalkBack nas peças (3.7, parte 1); a fala dos menus narrados ao segurar um botão (3.7, parte 2); as três faixas do jogar sem olhar, com uma pessoa cega e o TalkBack pausado, e a fala do fim e da pausa (3.7, parte 3).
+- **Personagem opcional** (3.5, parte 4; proposta, 8.1): falta escolher o desenho e onde ele fica na partida. A logo (3.8), com que ele ia ser visto, já está feita.
+- **Validação no tablet** de cada fase antes de ir para a `main`. Pontos que só o aparelho confirma: a trava de orientação (1.8); o Voltar e a pausa ao trocar de app, no navegador e no app instalado (1.9); se os pontos da batida acendem junto com o som (2.5: dependem do ajuste de atraso, como o julgamento de cedo e tarde); a tela dividida do Cooperativo (3.6, parte 2: o tamanho das peças, a palma da mão perto da divisa, dois dedos ao mesmo tempo, a leitura do outro lado da mesa), que decide se o Duelo pode vir; as teclas de um acionador ou teclado Bluetooth e o toque duplo do TalkBack nas peças (3.7, parte 1); a fala dos menus narrados ao segurar um botão (3.7, parte 2); as três faixas do jogar sem olhar, com uma pessoa cega e o TalkBack pausado, e a fala do fim e da pausa (3.7, parte 3); o ícone novo na tela inicial do app instalado (3.8: o Android só o troca quando o manifest muda, e o app precisa ser reaberto duas vezes depois do deploy) e a logo no menu, nos quatro temas.
 - **Testes com pessoas** do público (proposta, seção 11).
