@@ -20,7 +20,11 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 3.5 em andamento. Parte 1 feita: comemorações na partida (o elogio a cada 5 acertos seguidos, o confete a cada 10 pontos, "faltam 3" perto do recorde e "Novo recorde!" ao passar dele). Parte 2 feita: o pódio do Passa! com degraus e confete. Parte 3 feita: o álbum de figurinhas, por perfil e sem punição. **Próximo: parte 4**, o personagem opcional (proposta, 8.1): um personagem original e simples, um tamborzinho com olhos, que "fala" o comando, balança no ritmo, comemora o acerto e se espanta no erro; no tema Calmo, fica parado. Como é opcional e muda a cara da partida, o desenho e onde ele fica (sem tirar lugar das peças) vão para o dono escolher antes de entrar no jogo. Toda comemoração nova respeita o tema Calmo (sem confete nem brilho: regra no bloco do Calmo, no fim do `styles.css`) e as animações reduzidas (bloco `.anim-reduzidas`), e usa os tokens (`--on-bg` para traço sobre o fundo, `--accent` para o amarelo como texto), para valer em todos os temas; o confete pronto é o `<Confetti>` do GameScreen. `TEMA=<id> node scripts/capturas.mjs` revisa um tema na suíte inteira.
+Item 3.5: partes 1 a 3 feitas (comemorações na partida, pódio do Passa! com degraus, álbum de figurinhas). A parte 4, o personagem opcional (proposta, 8.1: um tamborzinho com olhos que "fala" o comando, balança no ritmo, comemora e se espanta; parado no Calmo), **fica para o dono decidir**, junto com a logo (3.8): é identidade do jogo, como a logo que o dono deixou para o fim, e muda a cara da partida (o desenho e onde ele fica, sem tirar lugar das peças).
+
+**Próximo: 3.6, parte 1, o Revezamento** ([modo-jogo.md](modo-jogo.md), seção 1): cada pessoa joga uma partida inteira, na sua vez, com os ajustes do seu perfil (velocidade, Tempo extra, ajudas); entre as vezes, o cartão "Vez de <nome>" com "Pronto!"; no fim, o pódio. Reaproveitar o que o Passa! já tem: a escolha das peças e dos jogadores (PassSetupScreen), o cartão da passagem e o pódio. A entrada é um botão "Jogar junto" embaixo dos cartões do menu (modo-jogo.md, "Entrada no menu"). Depois, a parte 2, o Cooperativo (tablet deitado, tela dividida, só peças de toque); o Duelo fica para depois de validar a tela dividida do Cooperativo no tablet (modo-jogo.md).
+
+Toda comemoração nova respeita o tema Calmo (sem confete nem brilho: regra no bloco do Calmo, no fim do `styles.css`) e as animações reduzidas (bloco `.anim-reduzidas`), e usa os tokens (`--on-bg` para traço sobre o fundo, `--accent` para o amarelo como texto), para valer em todos os temas; o confete pronto é o `<Confetti>` do GameScreen. `TEMA=<id> node scripts/capturas.mjs` revisa um tema na suíte inteira.
 
 A logo nova (3.8) tem um estudo pausado em [proposta-logo.md](proposta-logo.md): três direções, com a A recomendada, e um quadro privado do dono. Por decisão do dono (19/12/2026), ela fica para o fim da reforma ou para quando ele pedir; até lá, o menu e o ícone continuam os de hoje.
 
@@ -77,7 +81,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 3.2 | Fontes empacotadas e ícones SVG | feito |
 | 3.3 | Peças redesenhadas em SVG e tabuleiro de encaixes | feito |
 | 3.4 | Temas Alto contraste, Calmo e Claro; animações reduzidas | feito |
-| 3.5 | Comemorações, figurinhas e personagem opcional | em andamento (partes 1, 2 e 3 feitas) |
+| 3.5 | Comemorações, figurinhas e personagem opcional | feito (partes 1 a 3); personagem: decisão do dono |
 | 3.6 | Modos Revezamento, Cooperativo e Duelo | pendente |
 | 3.7 | Acionadores, menus narrados, jogar sem olhar, Libras | pendente |
 | 3.8 | Logo nova: o nome do jogo no menu e o ícone do app ([estudo](proposta-logo.md)) | estudo pausado; fica por último (decisão do dono) |
@@ -387,5 +391,6 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 ## Pendências que dependem do dono
 
 - **Vozes padrão empacotadas** (proposta, 7.10): muda o princípio de não ter arquivos de som.
+- **Personagem opcional** (3.5, parte 4; proposta, 8.1): fica para ver junto com a logo (3.8). Falta escolher o desenho e onde ele fica na partida.
 - **Validação no tablet** de cada fase antes de ir para a `main`. Pontos que só o aparelho confirma: a trava de orientação (1.8); o Voltar e a pausa ao trocar de app, no navegador e no app instalado (1.9); se os pontos da batida acendem junto com o som (2.5: dependem do ajuste de atraso, como o julgamento de cedo e tarde).
 - **Testes com pessoas** do público (proposta, seção 11).
