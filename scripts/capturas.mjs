@@ -442,6 +442,9 @@ const CENARIOS = {
       if (!(await jogar(p))) throw new Error('comando sem gesto conhecido');
     }
     await p.waitFor(`!!document.querySelector('.drill-card .drill-title')`, 3000);
+    // comemorações (3.5): confete na vitória; o elogio dos 5 seguidos não vem no minidesafio
+    if (!(await p.eval(`!!document.querySelector('.drill-title .cheer-confetti')`))) throw new Error('desafio cumprido sem confete');
+    if (await p.eval(`!!document.querySelector('.callout .speedup.praise, .callout .praise-word')`)) throw new Error('elogio no minidesafio');
     const best = await p.eval(`localStorage.getItem('bopit.best')`);
     if (best && JSON.parse(best).vox) throw new Error(`o minidesafio virou recorde: ${best}`);
     await sleep(400);
@@ -738,6 +741,72 @@ const CENARIOS = {
     if (paradas.length) throw new Error(`não trocaram de lugar: ${paradas.join(', ')}`);
     await cabeNaTela(p, '.piece, .callout');
     await p.shot(foto('desafio-troca'));
+  },
+  // Comemorações (3.5, parte 1): o elogio a cada 5 acertos seguidos (sozinho, ou com o "Mais
+  // rápido!" quando chegam juntos), o confete a cada 10, "faltam 3" perto do recorde e "Novo
+  // recorde!" quando o placar passa dele, com o troféu acompanhando o placar; no fim, o recorde
+  // novo com confete. O tema Calmo e as animações reduzidas escondem o confete.
+  async comemora(p, foto) {
+    // aceleração devagar: o Clássico acelera a cada 10, então aos 5 o elogio vem sozinho
+    await p.eval(`localStorage.setItem('bopit.profiles', JSON.stringify([{ id: 'bia', name: 'Bia', avatar: '🐸', color: '#2ec4b6',
+      help: 'nenhuma', best: { vox: 12 }, tune: { accel: 'devagar' }, learned: ['bop', 'twist', 'pull'] }]));
+      localStorage.setItem('bopit.profile', 'bia')`);
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`);
+    await sleep(300);
+    await p.tapSel(SEL.classico);
+    const placar = `(() => { const s = document.querySelector('.score');
+      return s ? Number([...s.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim()) : -1; })()`;
+    const texto = (sel) => p.eval(`document.querySelector(${JSON.stringify(sel)})?.textContent ?? ''`);
+    const existe = (sel) => p.eval(`!!document.querySelector(${JSON.stringify(sel)})`);
+    const falado = () => texto('.game > [aria-live="polite"]');
+    for (let n = 1; n <= 13; n++) {
+      await proximoComando(p);
+      await sleep(120);
+      if (!(await jogar(p))) throw new Error('comando sem peça na tela');
+      await p.waitFor(`${placar} === ${n}`, 3000);
+      await sleep(150);
+      const faltam = await texto('.best .to-record');
+      const esperado = { 9: 'faltam 3', 10: 'faltam 2', 11: 'falta 1' }[n] ?? '';
+      if (faltam !== esperado) throw new Error(`com ${n} pontos e recorde 12, embaixo do troféu: "${faltam}" (devia ser "${esperado}")`);
+      const confete = await existe('.score .cheer-confetti');
+      if (confete !== (n === 10 || n === 13)) throw new Error(`confete ${confete ? 'com' : 'sem'} ${n} pontos`);
+      const faixa = await texto('.callout .speedup');
+      if (n === 5) {
+        if (!(await existe('.callout .speedup.praise')) || !faixa.includes('Boa!')) throw new Error(`5 seguidos sem o elogio sozinho (faixa: "${faixa}")`);
+        if (!(await falado()).includes('Boa!')) throw new Error('o leitor de tela não ouve o elogio');
+        await cabeNaTela(p, '.callout .speedup, .best, .score');
+        await p.shot(foto('comemora-elogio'));
+      }
+      if (n === 9 && !(await falado()).includes('Faltam 3 para o recorde')) throw new Error('o leitor de tela não ouve o "faltam 3"');
+      if (n === 10) {
+        // o segundo elogio e a aceleração chegam juntos: uma faixa só, a do "Mais rápido!"
+        if (!faixa.includes('Isso!') || !faixa.includes('Mais rápido!')) throw new Error(`aos 10, faixa: "${faixa}"`);
+        await cabeNaTela(p, '.callout .speedup, .best, .best .to-record, .score');
+        await p.shot(foto('comemora-confete'));
+        for (const cls of ['tema-calmo', 'anim-reduzidas']) {
+          const d = await p.eval(`(() => { const h = document.documentElement; const tinha = h.classList.contains('${cls}');
+            h.classList.add('${cls}'); const d = getComputedStyle(document.querySelector('.cheer-confetti')).display;
+            if (!tinha) h.classList.remove('${cls}'); return d; })()`);
+          if (d !== 'none') throw new Error(`o confete aparece com ${cls}`);
+        }
+      }
+      if (n === 13) {
+        if (!(await existe('.callout .speedup.record'))) throw new Error(`passou do recorde sem a faixa "Novo recorde!" (faixa: "${faixa}")`);
+        if (!(await texto('.best.live')).includes('13')) throw new Error('o troféu não acompanhou o placar');
+        if (!(await falado()).includes('Novo recorde!')) throw new Error('o leitor de tela não ouve o "Novo recorde!"');
+        await cabeNaTela(p, '.callout .speedup, .best, .score');
+        await p.shot(foto('comemora-recorde'));
+      }
+    }
+    // erra de propósito: o cartão do fim comemora o recorde novo, com confete
+    await proximoComando(p);
+    await sleep(120);
+    await errar(p);
+    await p.waitFor(`!!document.querySelector('.end-card .new-record')`, 5000);
+    if (!(await existe('.new-record .cheer-confetti'))) throw new Error('recorde novo sem confete no fim');
+    await sleep(250);
+    await p.shot(foto('comemora-fim'));
   },
   // Tema e animações (3.4): o diálogo dos Ajustes vale na hora e fica gravado; no Alto
   // contraste, tudo maior, as telas principais continuam cabendo; o Aprender fica do tamanho
@@ -1586,6 +1655,7 @@ const ROTEIRO = [
   ['ritmo', DEITADO, ''], ['ritmo', EM_PE, '-em-pe'], ['maos', DEITADO, ''], ['maos', EM_PE, '-em-pe'],
   ['toques', DEITADO, ''], ['toques', EM_PE, '-em-pe'], ['cartoes', DEITADO, ''], ['cartoes', EM_PE, '-em-pe'],
   ['desafioTroca', DEITADO, ''], ['desafioTroca', EM_PE, '-em-pe'],
+  ['comemora', DEITADO, ''], ['comemora', EM_PE, '-em-pe'],
   ['temas', DEITADO, ''], ['temas', EM_PE, '-em-pe'],
   ['calmo', DEITADO, ''], ['calmo', EM_PE, '-em-pe'],
   ['claro', DEITADO, ''], ['claro', EM_PE, '-em-pe'],

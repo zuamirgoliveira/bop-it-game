@@ -2,6 +2,7 @@ import { RefObject, useEffect, useLayoutEffect, useRef, useState, useSyncExterna
 import { ACTIONS, ALL_ACTIONS, Action, CLASSIC_POOL, UNLOCK_EVERY } from '../engine/actions';
 import { FAIL_REVEAL_MS, Mode, PassView, Snapshot, runner } from '../engine/runner';
 import { afterGroup, groupById } from '../engine/lessons';
+import { confettiAt, passedRecord, toRecord } from '../engine/cheer';
 import { Player, activeProfile } from '../engine/players';
 import { BopButton, PullLever, TwistKnob } from '../components/Pieces';
 import {
@@ -128,6 +129,15 @@ export function GameScreen({
   // minidesafio do Aprender: o grupo do Clássico usa o tabuleiro de sempre; os outros, o deles
   const drill = s.drill;
   const drillGroup = drill ? groupById(drill.group) : null;
+  // comemorações (cheer.ts): o elogio a cada 5 seguidos e o recorde batido ficam um compasso
+  const praised = useRecent(s.praiseId, compasso);
+  const recorded = useRecent(s.recordId, compasso);
+  // recorde no alto: só nos modos solo com recorde (no Passa! ele é do grupo; o sem fim não tem)
+  const solo = !s.pass && !drill && !s.endless;
+  const beyond = solo && s.best > 0 && s.score > s.best;
+  const near = solo ? toRecord(s.score, s.best) : null;
+  // confete a cada 10 pontos e quando o placar passa o recorde (nunca no minidesafio)
+  const confetti = hitOn && !drill && (confettiAt(s.score) || (solo && passedRecord(s.score, s.best)));
 
   return (
     <main className="game">
@@ -188,9 +198,20 @@ export function GameScreen({
               <Icon name="trocar" /> As peças trocaram de lugar!
               {fast && <small>· mais rápido</small>}
             </span>
+          ) : recorded ? (
+            <span className="speedup record" key={`r${s.recordId}`}>
+              <Icon name="trofeu" /> Novo recorde!
+              {fast && <small>· mais rápido</small>}
+            </span>
           ) : fast ? (
+            // no Clássico, o elogio e a aceleração chegam juntos (a cada 5 acertos): uma faixa só
             <span className="speedup" key={`s${s.speedupId}`}>
-              <Icon name="rapido" /> Mais rápido! <small>Velocidade {s.level}</small>
+              <Icon name="rapido" /> {praised && s.praise ? <b className="praise-word">{s.praise}</b> : null} Mais rápido!{' '}
+              <small>Velocidade {s.level}</small>
+            </span>
+          ) : praised && s.praise ? (
+            <span className="speedup praise" key={`p${s.praiseId}`}>
+              <Icon name="estrela" /> {s.praise}
             </span>
           ) : null}
         </div>
@@ -216,14 +237,21 @@ export function GameScreen({
                     +1
                   </span>
                 )}
+                {confetti && <Confetti key={`c${s.hitId}`} />}
               </div>
-              {/* o lugar fica, para o placar não mudar de posição; "🏆 0" não aparece */}
-              <div className="best">
+              {/* o lugar fica, para o placar não mudar de posição; "🏆 0" não aparece. Passou do
+                  recorde: o troféu acompanha o placar, em amarelo; perto dele, "faltam 3" embaixo */}
+              <div className={`best ${beyond ? 'live' : ''}`}>
                 {s.best > 0 && (
                   <>
                     <Icon name="trofeu" />
-                    <span className="sr-only">Recorde:</span> {s.best}
+                    <span className="sr-only">Recorde:</span> {beyond ? s.score : s.best}
                   </>
+                )}
+                {near && (
+                  <small className="to-record" aria-hidden="true">
+                    {near === 1 ? 'falta 1' : `faltam ${near}`}
+                  </small>
                 )}
               </div>
             </>
@@ -248,6 +276,9 @@ export function GameScreen({
         {s.status === 'playing' && s.score > 0 && s.score % 5 === 0 && <span key={s.score}>{s.score} pontos. </span>}
         {newId && <span key={`u${s.unlockId}`}>Peça nova: {ACTIONS[newId].word} </span>}
         {moved && <span key={`m${shown.id}`}>As peças trocaram de lugar! </span>}
+        {recorded && <span key={`r${s.recordId}`}>Novo recorde! </span>}
+        {praised && s.praise && !recorded && <span key={`p${s.praiseId}`}>{s.praise} </span>}
+        {near === 3 && <span>Faltam 3 para o recorde. </span>}
         {fast && <span key={s.speedupId}>Mais rápido!</span>}
       </div>
 
@@ -419,6 +450,7 @@ export function GameScreen({
               {s.newRecord ? (
                 <p className="new-record">
                   <Icon name="festa" /> Novo recorde!
+                  <Confetti />
                 </p>
               ) : s.score > 0 && s.best === s.score ? (
                 <p className="end-best">Igualou seu recorde!</p>
@@ -489,6 +521,7 @@ function DrillEnd({
       <Dialog className="end-card drill-card" labelledBy="drill-title" describedBy="drill-sub">
         <p className="drill-title" id="drill-title">
           <Icon name="desafio" /> Desafio cumprido!
+          <Confetti />
         </p>
         <p className="end-best" id="drill-sub">
           {drill.goal} seguidos, sem errar.
@@ -705,18 +738,45 @@ function PassOverlay({ pass, fail }: { pass: PassView; fail: Fail | null }) {
 
 /**
  * Verdadeiro durante `ms` depois que `id` muda: avisos que duram um compasso.
- * O valor de `id` na montagem não acende (é de uma partida anterior).
+ * O valor de `id` na montagem não acende (é de uma partida anterior). Só a troca de `id` acende:
+ * quando o andamento muda (`ms` acompanha o BPM), o aviso de antes não volta.
  */
 function useRecent(id: number, ms: number) {
   const first = useRef(id);
+  const dur = useRef(ms);
+  dur.current = ms;
   const [on, setOn] = useState(false);
   useEffect(() => {
     if (id === first.current) return;
     setOn(true);
-    const t = window.setTimeout(() => setOn(false), ms);
+    const t = window.setTimeout(() => setOn(false), dur.current);
     return () => clearTimeout(t);
-  }, [id, ms]);
+  }, [id]);
   return on;
+}
+
+/** Cores do confete: as de algumas peças (tokens, para seguir o tema). */
+const CONFETTI_COLORS = ['var(--c-bop)', 'var(--c-twist)', 'var(--c-pull)', 'var(--c-selfie)'];
+
+/**
+ * Confete curto (menos de 1 s, sem piscar) que sai do centro do elemento pai, que precisa ter
+ * `position: relative`. O tema Calmo e as animações reduzidas o escondem (styles.css).
+ */
+function Confetti() {
+  return (
+    <span className="cheer-confetti" aria-hidden="true">
+      {Array.from({ length: 16 }, (_, i) => (
+        <i
+          key={i}
+          style={{
+            ['--a' as string]: `${i * 22.5 + (i % 2) * 8}deg`,
+            ['--d' as string]: `${2.4 + (i % 3) * 0.7}rem`,
+            background: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+          }}
+        />
+      ))}
+    </span>
+  );
 }
 
 /**

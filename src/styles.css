@@ -1161,6 +1161,8 @@ select {
   font-size: var(--fs-score);
   font-weight: 900;
   position: relative;
+  /* o confete passa por trás do número, que continua legível */
+  isolation: isolate;
 }
 /* acerto: o placar dá um pulinho e um "+1" na cor da peça sobe e some */
 .score.bump-0 { animation: bump-a 0.25s ease-out; }
@@ -1182,10 +1184,50 @@ select {
   to { opacity: 0; translate: 0 -1rem; }
 }
 .best {
+  position: relative;
   color: var(--muted);
   font-size: 1.2rem;
   /* o lugar do recorde existe mesmo sem recorde: o "+1" sobe ali, sem sair da tela */
   min-width: 2.5rem;
+}
+/* passou do recorde: o troféu acompanha o placar, em amarelo */
+.best.live {
+  color: var(--accent);
+  font-weight: 800;
+}
+/* perto do recorde: "faltam 3" embaixo do troféu, sem empurrar o placar */
+.best .to-record {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+}
+/* confete das comemorações (a cada 10 pontos, recorde): sai do centro do pai, abre e some em
+   menos de 1 s, sem piscar, por trás do texto (o pai tem `isolation: isolate`). O tema Calmo e
+   as animações reduzidas o escondem */
+.cheer-confetti {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: -1;
+  pointer-events: none;
+}
+.cheer-confetti i {
+  position: absolute;
+  width: 0.6rem;
+  height: 0.38rem;
+  margin: -0.19rem 0 0 -0.3rem;
+  border-radius: 2px;
+  opacity: 0;
+  animation: cheer-confetti 0.9s ease-out forwards;
+}
+@keyframes cheer-confetti {
+  from { opacity: 1; transform: rotate(var(--a)) translateY(0) rotate(0deg); }
+  70% { opacity: 1; }
+  to { opacity: 0; transform: rotate(var(--a)) translateY(calc(-1 * var(--d))) rotate(200deg); }
 }
 /* Área do comando: a 1ª linha (comando, contagem) fica sempre no mesmo lugar; logo
    abaixo, a linha do ritmo; a última (dica de sensor ou "Mais rápido!") aparece
@@ -1372,6 +1414,11 @@ select {
   font-size: 1rem;
   font-weight: 700;
   margin-left: 0.3rem;
+}
+/* o elogio a cada 5 acertos seguidos ("Boa!"): sozinho, na faixa amarela com a estrela; com a
+   aceleração, na frente do "Mais rápido!" */
+.speedup .praise-word {
+  font-weight: 900;
 }
 /* acerto: a peça dá um pulo com brilho. Duas animações iguais, alternadas
    a cada acerto, para recomeçar mesmo quando a classe só troca de nome. */
@@ -2455,6 +2502,8 @@ select {
   margin: 0.5rem 0;
 }
 .new-record {
+  position: relative;
+  isolation: isolate;
   font-size: 1.8rem;
   color: var(--accent);
   margin: 0 0 1rem;
@@ -2536,6 +2585,8 @@ select {
   animation: pop 0.2s ease-out;
 }
 .drill-title {
+  position: relative;
+  isolation: isolate;
   font-family: var(--font-display);
   margin: 0 0 0.25rem;
   font-size: 2.25rem;
@@ -3055,10 +3106,11 @@ select {
   60% { rotate: -4deg; filter: drop-shadow(0 0 14px var(--focus)); }
   80% { rotate: 2deg; }
 }
-/* faixas "Peça nova!" e "As peças trocaram de lugar!": brancas, para não confundir com o
-   amarelo do "Mais rápido!" */
+/* faixas "Peça nova!", "As peças trocaram de lugar!" e "Novo recorde!": brancas, para não
+   confundir com o amarelo do "Mais rápido!" */
 .speedup.unlock,
-.speedup.moved {
+.speedup.moved,
+.speedup.record {
   background: #fff;
 }
 
@@ -3657,7 +3709,8 @@ select {
 /* plaquinhas brancas sobre o creme: uma borda escura as separa do fundo */
 .tema-claro .slot.reveal > .piece::after,
 .tema-claro .speedup.unlock,
-.tema-claro .speedup.moved {
+.tema-claro .speedup.moved,
+.tema-claro .speedup.record {
   box-shadow: 0 0 0 2px var(--ink);
 }
 /* as setas ▼ do Puxa! ficam no trilho, agora claro: na cor escura da ação (a do texto) */
@@ -3691,6 +3744,8 @@ select {
 .anim-reduzidas .slot.hit-0 > .bop .bop-wave,
 .anim-reduzidas .slot.hit-1 > .bop .bop-wave { animation-name: wave-glow; }
 .anim-reduzidas .plus-one { animation-name: fade-out; }
+/* sem o confete das comemorações: a faixa e o troféu amarelo já comemoram */
+.anim-reduzidas .cheer-confetti { display: none; }
 /* peça nova: acende sem balançar */
 .anim-reduzidas .slot.woke:not(.hit-0):not(.hit-1) > * { animation-name: wake-glow; }
 /* o botão de gravar continua mostrando que está gravando, sem pulsar */
@@ -3756,9 +3811,11 @@ select {
 }
 /* dentro das peças: sem a onda de luz do Bate!, o flash da lente do Selfie!, o rastro aceso do
    Puxa!, o confete do Estoura! e o clarão do Limpa!. O gesto continua com o retorno dele (o
-   botão afunda, o balão estoura, o vidro fica limpo) */
+   botão afunda, o balão estoura, o vidro fica limpo). Fora delas, sem o confete das
+   comemorações (placar, recorde) */
 .tema-calmo .bop-wave,
 .tema-calmo .confetti,
+.tema-calmo .cheer-confetti,
 .tema-calmo .window.shine::after {
   display: none;
 }

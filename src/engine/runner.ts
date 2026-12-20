@@ -16,6 +16,7 @@ import {
 } from './game';
 import { Errors, Glow, LIVES, applyTuning, tuningOf, unlockOrderFor } from './tuning';
 import { getBest, setBest, getSettings } from './storage';
+import { passedRecord, praiseFor } from './cheer';
 
 export type Mode = 'vox' | 'beat' | 'acao' | 'passa';
 /** Conjunto de peças usado no Passa!. */
@@ -119,6 +120,13 @@ export interface Snapshot {
   layoutId: number;
   lastHit: Action | null;
   hitId: number;
+  /** Acertos seguidos, sem erro no meio (o elogio vem a cada 5: `praiseFor` em cheer.ts). */
+  streak: number;
+  /** O último elogio ("Boa!") e um contador que muda a cada elogio: a faixa fica um compasso. */
+  praise: string | null;
+  praiseId: number;
+  /** Muda quando o placar passa o recorde guardado (modos solo, com recorde, sem o sem fim). */
+  recordId: number;
   fail: { reason: FailReason; expected?: Action; got?: Action } | null;
   best: number;
   newRecord: boolean;
@@ -151,7 +159,7 @@ export class Runner {
     status: 'idle', mode: 'vox', pieceSet: 'vox', pass: null, score: 0, bpm: KIDS_CONFIG.startBpm,
     count: 0, beat: -1, timeBar: true, demo: false, level: 1, speedupId: 0, command: null, pool: CLASSIC_POOL, nextPiece: null, unlocked: null, unlockId: 0,
     commandId: 0, glow: true, lives: null, endless: false, oneTap: false, off: [], layout: null, layoutId: 0,
-    lastHit: null, hitId: 0, fail: null, best: 0, newRecord: false,
+    lastHit: null, hitId: 0, streak: 0, praise: null, praiseId: 0, recordId: 0, fail: null, best: 0, newRecord: false,
     motionProgress: 0, motionAvailable: false, micAvailable: false, drill: null,
   };
   private session: PassSession | null = null;
@@ -313,7 +321,7 @@ export class Runner {
     this.set({
       status: 'countin', pass: null, score: 0, bpm: game.bpm,
       count: 0, beat: -1, level: 1, command: null, ...this.pieces(), layout: null,
-      lastHit: null, fail: null, newRecord: false,
+      lastHit: null, streak: 0, fail: null, newRecord: false,
       lives: this.livesLeft ? { left: this.livesLeft, max: LIVES } : null,
       ...o.snap,
     });
@@ -426,7 +434,7 @@ export class Runner {
     this.newPassGame(set);
     this.set({
       status: 'passing', mode: 'passa', pieceSet: set, score: 0, bpm: this.game!.bpm, count: 0, level: 1, command: null,
-      ...this.pieces(), lastHit: null, fail: null, best: getBest('passa'), newRecord: false, lives: null, endless: false,
+      ...this.pieces(), lastHit: null, streak: 0, fail: null, best: getBest('passa'), newRecord: false, lives: null, endless: false,
       off: [], oneTap: false, drill: null, layout: null,
       pass: this.passView({ reason: 'start', readyAt: 0 }),
     });
@@ -588,7 +596,8 @@ export class Runner {
         this.session.pass();
         const waitMeasure = Math.max(0, (this.game!.pauseEnd - heard) * 1000);
         this.set({
-          status: 'passing', command: null,
+          // o elogio é de quem está com o tablet: a sequência recomeça com a vez
+          status: 'passing', command: null, streak: 0,
           pass: this.passView({ reason: 'pass', readyAt: this.readyIn(Math.max(READY_DELAY_MS, waitMeasure)) }),
         });
       }
@@ -690,11 +699,17 @@ export class Runner {
         // Desafio: a cada 20 pontos as peças trocam de lugar, e o comando seguinte dá tempo de achá-las
         const moved = this.shuffle && this.game.score % SHUFFLE_EVERY === 0;
         if (moved) this.game.extendNext(SHUFFLE_EXTRA_BEATS);
+        // comemorações: elogio a cada 5 seguidos (não no minidesafio, que acaba em 5) e o recorde batido
+        const streak = this.snap.streak + 1;
+        const praise = this.snap.drill ? null : praiseFor(streak);
+        const record = !this.session && !this.snap.drill && !this.snap.endless && passedRecord(this.game.score, this.snap.best);
         this.set({
           score: this.game.score, command: null, ...this.pieces(),
           ...(grew ? { unlocked: this.game.pool[this.game.pool.length - 1], unlockId: this.snap.unlockId + 1 } : {}),
           ...(moved ? { layout: this.newLayout(), layoutId: this.snap.layoutId + 1 } : {}),
-          lastHit: action, hitId: this.snap.hitId + 1,
+          lastHit: action, hitId: this.snap.hitId + 1, streak,
+          ...(praise ? { praise, praiseId: this.snap.praiseId + 1 } : {}),
+          ...(record ? { recordId: this.snap.recordId + 1 } : {}),
           ...(this.session ? { pass: this.passView({ reason: null }) } : {}),
         });
         if (this.snap.drill && this.game.score >= this.snap.drill.goal) return this.winDrill();
@@ -727,7 +742,7 @@ export class Runner {
       a.fanfare(a.now + 0.9);
     }
     this.set({
-      status: 'over', command: null, score,
+      status: 'over', command: null, score, streak: 0,
       fail: { reason: e.reason, expected: e.expected, got: e.got },
       best: Math.max(score, this.snap.best), newRecord,
       lives: this.snap.lives && { ...this.snap.lives, left: 0 },
@@ -769,7 +784,7 @@ export class Runner {
     const slower = g.slowDown();
     this.visual = [];
     this.set({
-      status: 'oops', command: null, fail: { reason: e.reason, expected: e.expected, got: e.got },
+      status: 'oops', command: null, streak: 0, fail: { reason: e.reason, expected: e.expected, got: e.got },
       bpm: g.bpm, level: slower ? Math.max(1, this.snap.level - 1) : this.snap.level,
       lives: this.snap.lives && { ...this.snap.lives, left: this.livesLeft },
     });
@@ -811,7 +826,7 @@ export class Runner {
     if (r.kind === 'out') {
       this.game!.handoff(); // segue no mesmo ritmo com o próximo
       this.set({
-        status: 'passing', command: null, fail,
+        status: 'passing', command: null, fail, streak: 0,
         pass: this.passView({ reason: 'out', loser: r.out.id, readyAt: this.readyIn(FAIL_REVEAL_MS + OUT_DELAY_MS) }),
       });
       return;
@@ -819,7 +834,7 @@ export class Runner {
     if (r.kind === 'round') {
       this.newPassGame(this.snap.pieceSet);
       this.set({
-        status: 'passing', command: null, fail, score: 0, bpm: this.game!.bpm, level: 1, ...this.pieces(),
+        status: 'passing', command: null, fail, score: 0, streak: 0, bpm: this.game!.bpm, level: 1, ...this.pieces(),
         pass: this.passView({
           reason: 'round', loser: r.loser.id, winner: r.winner.id, readyAt: this.readyIn(FAIL_REVEAL_MS + OUT_DELAY_MS),
         }),
@@ -833,7 +848,7 @@ export class Runner {
     if (newRecord) setBest('passa', total);
     a.fanfare(a.now + 0.9);
     this.set({
-      status: 'over', command: null, fail, score: total, best: Math.max(total, this.snap.best), newRecord,
+      status: 'over', command: null, fail, score: total, streak: 0, best: Math.max(total, this.snap.best), newRecord,
       pass: this.passView({ winner: r.winner.id, ranking: ses.ranking(r.winner).map((p) => p.id) }),
     });
     this.wakeLock?.release().catch(() => {});

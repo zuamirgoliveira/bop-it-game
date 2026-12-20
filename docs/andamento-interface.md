@@ -8,6 +8,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 - **Commits:** um por item (ou grupo pequeno de itens), sempre com o app funcionando: `npx tsc -b`, `npm test` e `npm run build` passando. A mensagem cita o código do item, por exemplo `feat: contagem 4-3-2-1 na tela (1.5)`.
 - **Este arquivo** é atualizado no mesmo commit do item: status, decisões e próximo passo.
 - Push só quando o dono pedir (push numa branch que não é a `main` não publica nada). A branch tem uma cópia de segurança no GitHub, enviada a pedido do dono em 19/12/2026.
+- **Em 19/12/2026, a pedido do dono, a `main` recebeu os itens 0.1 a 3.4** (até o commit `42ff96a`, com o estudo da logo) e foi publicada; a versão anterior em produção era a `c98e809`. O que vem depois espera de novo a validação do dono.
 
 ## Como retomar
 
@@ -19,7 +20,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 3.4 feito, em 3 partes: o diálogo Tema e animações (nos Ajustes), o tema Alto contraste e a opção Animações normais ou reduzidas (parte 1), o tema Calmo (parte 2) e o tema Claro (parte 3). **Próximo: item 3.5**, comemorações, figurinhas e personagem opcional (proposta: comemorações em 7.6, álbum de figurinhas em 7.11, personagem em 8.1). A comemoração nova respeita o tema Calmo (sem confete nem brilho: regra no bloco do Calmo, no fim do `styles.css`) e as animações reduzidas (bloco `.anim-reduzidas`), e usa os tokens (`--on-bg` para traço sobre o fundo, `--accent` para o amarelo como texto), para valer em todos os temas. `TEMA=<id> node scripts/capturas.mjs` revisa um tema na suíte inteira.
+Item 3.5 em andamento. Parte 1 feita: comemorações na partida (o elogio a cada 5 acertos seguidos, o confete a cada 10 pontos, "faltam 3" perto do recorde e "Novo recorde!" ao passar dele). **Próximo: parte 2**, o pódio do Passa! com degraus (o 1º mais alto) e confete, que o item 1.11 deixou para cá (proposta, 7.8). Depois, a parte 3, o álbum de figurinhas por perfil, sem punição (proposta, 7.11), e a parte 4, o personagem opcional, um tamborzinho, parado no Calmo (proposta, 8.1). Toda comemoração nova respeita o tema Calmo (sem confete nem brilho: regra no bloco do Calmo, no fim do `styles.css`) e as animações reduzidas (bloco `.anim-reduzidas`), e usa os tokens (`--on-bg` para traço sobre o fundo, `--accent` para o amarelo como texto), para valer em todos os temas; o confete pronto é o `<Confetti>` do GameScreen. `TEMA=<id> node scripts/capturas.mjs` revisa um tema na suíte inteira.
 
 A logo nova (3.8) tem um estudo pausado em [proposta-logo.md](proposta-logo.md): três direções, com a A recomendada, e um quadro privado do dono. Por decisão do dono (19/12/2026), ela fica para o fim da reforma ou para quando ele pedir; até lá, o menu e o ícone continuam os de hoje.
 
@@ -76,7 +77,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 3.2 | Fontes empacotadas e ícones SVG | feito |
 | 3.3 | Peças redesenhadas em SVG e tabuleiro de encaixes | feito |
 | 3.4 | Temas Alto contraste, Calmo e Claro; animações reduzidas | feito |
-| 3.5 | Comemorações, figurinhas e personagem opcional | pendente |
+| 3.5 | Comemorações, figurinhas e personagem opcional | em andamento (parte 1 feita) |
 | 3.6 | Modos Revezamento, Cooperativo e Duelo | pendente |
 | 3.7 | Acionadores, menus narrados, jogar sem olhar, Libras | pendente |
 | 3.8 | Logo nova: o nome do jogo no menu e o ícone do app ([estudo](proposta-logo.md)) | estudo pausado; fica por último (decisão do dono) |
@@ -347,6 +348,19 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Para o dono confirmar:** se o Claro fica (a proposta o deixou opcional); o creme em vez de branco puro; o anel de foco roxo-escuro no Claro.
   - **Validar no tablet:** se o creme não fica amarelado demais na tela do aparelho; se as peças claras (Peteleco!, Limpa!, Nina!, Grita!) se destacam bem do encaixe só com o contorno.
   - **Capturas:** cenário `claro`, deitado e em pé: escolhe o Claro no diálogo e confere, depois de recarregar, o fundo creme (também na barra do Android), o comando no tom escuro da ação e as setas escuras do Gira!, sem nada sair da tela no menu, no Clássico, no Ação e no Aprender. A suíte inteira com `TEMA=claro` passou, e a revisão das telas achou três defeitos, já corrigidos: as bolinhas do "Acertar o ritmo" sumiam no creme, as setas do Puxa! ficavam amarelas sobre o trilho claro e as células das peças desligadas mostravam um encaixe bege. A suíte de sempre, o `acaoLonga` e a galeria passaram; no Padrão, só o diálogo do tema mudou (a opção nova).
+
+- 3.5, parte 1: comemorações na partida (proposta, 7.6 e 7.11).
+  - **Elogio:** a cada 5 acertos seguidos, sem erro no meio, uma palavra curta na faixa de avisos embaixo do comando, numa ordem que varia: "Boa!", "Isso!", "Uau!", "Muito bem!", "Demais!", "Show!" (nunca a mesma duas vezes seguidas). No Clássico, o elogio e a aceleração chegam juntos (os dois a cada 5 acertos): fica uma faixa só, "Isso! Mais rápido! Velocidade 2". Sozinho (no Ação, por exemplo, que acelera a cada 10), vai na faixa amarela com uma estrela. A sequência recomeça depois de um erro (com vidas ou sem fim) e, no Passa!, a cada vez: o elogio é de quem está com o tablet. No minidesafio do Aprender não há elogio (ele acaba nos 5).
+  - **Elogio só escrito:** a proposta pedia também o elogio falado, quando houvesse voz gravada. Ficou de fora: o próximo comando vem logo depois do acerto, e a voz do elogio cairia em cima dele, que é o que a pessoa precisa ouvir. O leitor de tela lê o elogio (região educada, sem interromper).
+  - **Confete:** a cada 10 pontos e quando o placar passa o recorde, um confete curto (0,9 s) sai do placar, por trás do número, que continua legível; também no "Novo recorde!" do cartão do fim e no "Desafio cumprido!" do Aprender. Não pisca (WCAG 2.3.1). Some no tema Calmo e com animações reduzidas (a faixa e o troféu amarelo já comemoram).
+  - **Recorde:** faltando 3 pontos ou menos (e se o recorde for de 5 ou mais), "faltam 3" aparece embaixo do troféu, em amarelo, e conta até "falta 1"; o leitor de tela ouve "Faltam 3 para o recorde" uma vez. Ao passar dele, a faixa branca "🏆 Novo recorde!" fica um compasso, e o troféu acompanha o placar, em amarelo, até o fim da partida. Só nos modos solo com recorde: no Passa!, o recorde é do grupo e aparece no pódio; o sem fim e o minidesafio não têm recorde.
+  - **Prioridade da faixa:** dica de sensor, "Peça nova!", "As peças trocaram de lugar!", "Novo recorde!", e por último o elogio e o "Mais rápido!". Quando o recorde coincide com uma peça nova ou com a troca de lugar, a faixa não ganha mais um pedaço (ficaria comprida demais para a tela): o troféu amarelo e o confete comemoram.
+  - **Como:** `cheer.ts` (novo) tem as regras (`praiseFor`, `confettiAt`, `toRecord`, `passedRecord`) e os testes; o runner conta `streak` e marca `praise`/`praiseId` e `recordId` no snapshot; o GameScreen desenha as faixas, o confete (`<Confetti>`) e o "faltam N".
+  - **Defeito corrigido:** depois de uma aceleração, qualquer mudança de andamento acendia de novo as faixas antigas (`useRecent` tinha a duração do compasso como dependência). Com vidas ou sem fim, o "Ops!", que desacelera, vinha com "Mais rápido!" embaixo; no Desafio do Clássico, a faixa "As peças trocaram de lugar!" voltava na aceleração seguinte, sem troca nenhuma, no lugar do "Mais rápido!". Agora só a troca do id acende a faixa.
+  - **Efeito para quem joga:** as regras, os prazos e a velocidade não mudam. Crianças ganham um retorno que motiva a cada 5 acertos e um alvo próximo ("faltam 3") em vez de só um número; adultos e idosos veem quanto falta para o recorde sem fazer a conta. Quem se incomoda com estímulo (tema Calmo, animações reduzidas) fica com as palavras, sem o confete.
+  - **Para o dono confirmar:** as palavras do elogio; o elogio só escrito; o "faltam 3" a partir de recordes de 5 pontos (abaixo disso, ele apareceria logo no começo de toda partida).
+  - **Validar no tablet:** se o elogio e o confete chamam a atenção sem atrapalhar o comando seguinte, em especial no Clássico acelerado.
+  - **Capturas:** cenário novo `comemora`, deitado e em pé: um perfil com recorde 12 e aceleração devagar joga o Clássico e confere o elogio sozinho aos 5, o elogio com o "Mais rápido!" e o confete aos 10, "faltam 3", "faltam 2" e "falta 1" embaixo do troféu, "Novo recorde!" com o troféu acompanhando o placar aos 13, o que o leitor de tela ouve, e que o confete some no Calmo e com animações reduzidas; no fim, o recorde novo com confete. O cenário `desafio` confere o confete do "Desafio cumprido!" e que não há elogio no minidesafio. A suíte inteira, o `acaoLonga` e a galeria passaram; no resto da suíte, só mudaram a faixa do Clássico aos 5 pontos ("Boa! Mais rápido!") e o confete no "Novo recorde!" do fim.
 
 ## Pendências que dependem do dono
 
