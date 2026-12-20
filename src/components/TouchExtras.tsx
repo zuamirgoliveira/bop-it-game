@@ -4,6 +4,7 @@ import { ACTIONS } from '../engine/actions';
 import type { Action } from '../engine/actions';
 import { GestureDesc, pieceA11y } from './a11y';
 import { GestureHint } from './GestureHint';
+import { useFlip } from './flip';
 
 /** Moldura do tablet desenhado nos cartões de sensor; a tela tem a cor da peça. */
 function Tablet({ x, y, w, h, children }: { x: number; y: number; w: number; h: number; children: ReactNode }) {
@@ -364,6 +365,7 @@ export function GolfArt({ back = 0, swing = false }: { back?: number; swing?: bo
 export function GolfClub({ onAct, active, demo }: PieceProps) {
   const st = useRef({ x0: 0 });
   const [back, setBack] = useState(0);
+  const k = useFlip(); // na metade girada do Cooperativo, "para a esquerda" é para a direita na tela
   const [swing, setSwing] = useState(false);
   const end = () => {
     if (back >= GOLF_PX) {
@@ -383,7 +385,7 @@ export function GolfClub({ onAct, active, demo }: PieceProps) {
       }}
       onPointerMove={(e) => {
         if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-        setBack(Math.max(0, Math.min(100, st.current.x0 - e.clientX)));
+        setBack(Math.max(0, Math.min(100, (st.current.x0 - e.clientX) * k)));
       }}
       onPointerUp={end}
       onPointerCancel={() => setBack(0)}
@@ -432,6 +434,7 @@ export function FlickArt({ shot = 0 }: { shot?: number }) {
 export function FlickPad({ onAct, active, demo }: PieceProps) {
   const st = useRef({ y0: 0, t0: 0, fired: false });
   const [shot, setShot] = useState(0);
+  const k = useFlip(); // na metade girada do Cooperativo, "para cima" é para baixo na tela
   return (
     <div
       className={`piece flick ${active ? 'active' : ''}`}
@@ -449,7 +452,7 @@ export function FlickPad({ onAct, active, demo }: PieceProps) {
           s.t0 = e.timeStamp;
           return;
         }
-        if (s.y0 - e.clientY >= FLICK_PX) {
+        if ((s.y0 - e.clientY) * k >= FLICK_PX) {
           s.fired = true;
           setShot((n) => n + 1);
           onAct();

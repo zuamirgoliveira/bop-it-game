@@ -58,6 +58,8 @@ const SEL = {
   sair: 'texto=Sair da partida',
   pausado: '.pause-card',
 };
+// Placar do time no Cooperativo, lido na página (o texto do placar traz "Pontos: " e o "+1").
+const PONTOS = `+(/\\d+/.exec(document.querySelector('.coop-half.side-0 .score')?.textContent ?? '')?.[0] ?? -1)`;
 // Onde fazer o gesto de cada ação.
 const PECA = {
   bop: '.piece.bop', twist: '.piece.twist .knob', pull: '.piece.pull .handle', selfie: '.camera',
@@ -1248,7 +1250,11 @@ const CENARIOS = {
   // confete para os dois; o terceiro fica com o 3º lugar
   async revezamento(p, foto) {
     const pronto = `document.querySelector('.pass-ready')?.disabled === false`;
+    // "Jogar junto" abre a escolha entre o Revezamento e o Cooperativo
     await p.tapSel('.together-btn');
+    await p.waitFor(`!!document.querySelector('.together-card')`, 3000);
+    await sleep(300);
+    await p.tapSel('texto=Revezamento');
     await p.waitFor(`document.querySelector('.pass-setup h2')?.textContent.includes('Revezamento')`, 3000);
     await sleep(300);
     await cabeNaTela(p, '.pass-intro');
@@ -1312,6 +1318,153 @@ const CENARIOS = {
     if (podio.figurinhas !== 1 || podio.bichos !== 3) throw new Error(`figurinhas no pódio: ${podio.figurinhas}, bichos: ${podio.bichos}`);
     await cabeNaTela(p, '.podium');
     await p.shot(foto('revez-podio'));
+  },
+  // Cooperativo (2 pessoas, o tablet deitado na mesa): a escolha do "Jogar junto", a tela dividida
+  // (a metade de cima girada, 5 encaixes de cada lado), a vez de cada um, o toque na vez do outro
+  // (não conta), o gesto na metade girada, a pausa, o erro do dono da vez e o fim do time, nas duas
+  // metades (a de cima só para os olhos)
+  async cooperativo(p, foto) {
+    await p.tapSel('.together-btn');
+    await p.waitFor(`!!document.querySelector('.together-card')`, 3000);
+    await sleep(300);
+    await cabeNaTela(p, '.together-card');
+    await p.shot(foto('jogar-junto'));
+    await p.tapSel('texto=Cooperativo');
+    await p.waitFor(`document.querySelector('.pass-setup h2')?.textContent.includes('Cooperativo')`, 3000);
+    await sleep(300);
+    const config = await p.eval(`({ jogadores: document.querySelectorAll('.pass-player').length,
+      pecas: !!document.querySelector('.pass-sets'), novo: !!document.querySelector('.pass-add') })`);
+    if (config.jogadores !== 2 || config.pecas || config.novo) throw new Error(`escolha do Cooperativo: ${JSON.stringify(config)}`);
+    await cabeNaTela(p, '.pass-intro');
+    await p.shot(foto('coop-config'));
+    // trocar alguém: no Cooperativo, o ✕ aparece com a lista cheia, e o "Começar!" espera os 2 de novo
+    await p.tapSel('.pass-player:nth-child(2) .pass-remove');
+    await sleep(200);
+    const um = await p.eval(`({ n: document.querySelectorAll('.pass-player').length,
+      parado: document.querySelector('.pass-foot .big').disabled, novo: !!document.querySelector('.pass-add') })`);
+    if (um.n !== 1 || !um.parado || !um.novo) throw new Error(`tirar um jogador do Cooperativo: ${JSON.stringify(um)}`);
+    await p.tapSel(SEL.maisJogador);
+    await sleep(200);
+    if (await p.eval(`document.querySelector('.pass-foot .big').disabled || document.querySelectorAll('.pass-player').length !== 2`))
+      throw new Error('o "Começar!" não voltou com os 2 jogadores');
+    await p.tapSel(SEL.comecar);
+    await p.waitFor(`!!document.querySelector('.game.coop')`, 5000);
+
+    // 1º comando: sempre o Bate!, que é do lado de baixo (Jogador 1)
+    await proximoComando(p);
+    const tela = JSON.parse(await p.eval(`JSON.stringify((() => {
+      const meia = (i) => document.querySelector('.coop-half.side-' + i);
+      const lado = (i) => [...meia(i).querySelectorAll('.coop-board > .slot')].map((s) => ({
+        peca: s.dataset.piece, livre: !s.classList.contains('locked') }));
+      return { giro: [0, 1].map((i) => getComputedStyle(meia(i)).rotate), lados: [lado(0), lado(1)],
+        cmd: [0, 1].map((i) => meia(i).querySelector('.callout .cmd')?.className ?? ''),
+        vez: [0, 1].map((i) => meia(i).querySelector('.coop-wait')?.textContent ?? '') };
+    })())`));
+    if (tela.giro[0] !== 'none' || tela.giro[1] !== '180deg') throw new Error(`giro das metades: ${tela.giro.join(' | ')}`);
+    const [baixo, cima] = tela.lados;
+    const nomes = (l, livre) => l.filter((s) => livre === undefined || s.livre === livre).map((s) => s.peca).join(',');
+    if (baixo.length !== 5 || cima.length !== 5) throw new Error(`encaixes: ${baixo.length} embaixo, ${cima.length} em cima`);
+    if (nomes(baixo, true) !== 'bop,pull' || nomes(cima, true) !== 'twist')
+      throw new Error(`peças liberadas: embaixo ${nomes(baixo, true)}, em cima ${nomes(cima, true)}`);
+    const todas = new Set([...baixo, ...cima].map((s) => s.peca));
+    if (todas.size !== 10 || ['drink', 'cradle', 'answer', 'saw', 'shout'].some((a) => todas.has(a)))
+      throw new Error(`as peças do time não são as 10 de toque: ${[...todas].join(',')}`);
+    if (!tela.cmd[0].includes('cmd-bop') || tela.cmd[1]) throw new Error(`comando nas metades: ${tela.cmd.join(' | ')}`);
+    if (tela.vez[0] || !tela.vez[1].includes('Vez de') || !tela.vez[1].includes('Jogador 1'))
+      throw new Error(`"Vez de" nas metades: ${tela.vez.join(' | ')}`);
+    await coopTabuleiroOk(p);
+    await cabeNaTela(p, '.coop-strip, .coop-wait');
+    await p.shot(foto('coop-jogo'));
+    await jogar(p);
+
+    // 2º: o Gira!, do lado de cima. O Bate! (de baixo) na vez do outro não conta: um balão diz de quem é a vez
+    await proximoComando(p);
+    const vez2 = await p.eval(`document.querySelector('.coop-half.side-0 .coop-wait')?.textContent ?? ''`);
+    if (!vez2.includes('Jogador 2')) throw new Error(`na metade de baixo, na vez do Gira!: ${vez2}`);
+    await p.tapSel(PECA.bop);
+    await sleep(150);
+    const balao = await p.eval(`({ texto: document.querySelector('.slot-bop .coop-not-yours')?.textContent ?? '',
+      erro: !!document.querySelector('.slot.reveal'), pontos: ${PONTOS} })`);
+    if (!balao.texto.includes('Vez de Jogador 2') || balao.erro || balao.pontos !== 1)
+      throw new Error(`toque na vez do outro: ${JSON.stringify(balao)}`);
+    await cabeNaTela(p, '.coop-not-yours');
+    await p.shot(foto('coop-vez-do-outro'));
+    // o Gira! na metade girada (o gesto, espelhado, gira o disco no mesmo sentido)
+    await jogar(p);
+    await proximoComando(p);
+    const pontos2 = await p.eval(`document.querySelector('.coop-half.side-1 .score').textContent`);
+    if (!pontos2.includes('2')) throw new Error(`o Gira! da metade de cima não valeu: placar ${pontos2}`);
+    // 3º: o Puxa!, embaixo
+    await jogar(p);
+
+    // a pausa, pela metade de cima, e a volta
+    await sleep(200);
+    await p.tapSel('.coop-half.side-1 .coop-pause');
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.pausado)})`, 3000);
+    await p.tapSel(SEL.continuar);
+
+    // o erro de quem tinha que responder: a peça errada do próprio lado (com o Gira!, o único lá
+    // em cima, deixa o tempo acabar). A frase com "Você" só na metade de quem errou
+    await proximoComando(p);
+    const pedida = await p.eval(`[...document.querySelector('.callout .cmd').classList].find((c) => c.startsWith('cmd-')).slice(4)`);
+    if (pedida === 'bop') {
+      const r = await p.rect(PECA.pull);
+      const [cx, cy] = [r.x + r.w / 2, r.y + r.h / 2];
+      await p.arrastar([[cx, cy], [cx, cy + 25], [cx, cy + 50], [cx, cy + 80]], 160);
+    } else if (pedida === 'pull') await p.tapSel(PECA.bop);
+    await p.waitFor(`!!document.querySelector('.coop-end')`, 12000);
+    await sleep(600);
+    await p.shot(foto('coop-fim'));
+    const fim = JSON.parse(await p.eval(`JSON.stringify((() => {
+      const meia = (i) => document.querySelector('.coop-end-half.side-' + i);
+      return [0, 1].map((i) => ({ giro: getComputedStyle(meia(i)).rotate, oculta: meia(i).getAttribute('aria-hidden'),
+        frase: meia(i).querySelector('.fail').textContent, texto: meia(i).textContent,
+        tab: [...meia(i).querySelectorAll('button')].map((b) => b.tabIndex).join(','),
+        figurinhas: meia(i).querySelectorAll('.new-stickers li').length,
+        cabe: meia(i).scrollHeight <= meia(i).clientHeight + 1 && meia(i).scrollWidth <= meia(i).clientWidth + 1,
+        bichos: meia(i).querySelectorAll('.new-sticker-who > span').length }));
+    })())`));
+    const dono = pedida === 'twist' ? 1 : 0;
+    if (fim[0].giro !== 'none' || fim[1].giro !== '180deg') throw new Error(`giro do fim: ${fim[0].giro} | ${fim[1].giro}`);
+    if (fim[0].oculta !== null || fim[1].oculta !== 'true') throw new Error('a cópia de cima do fim não está escondida do leitor de tela');
+    if (fim[0].tab !== '0,0' || fim[1].tab !== '-1,-1') throw new Error(`botões do fim no Tab: ${fim[0].tab} | ${fim[1].tab}`);
+    for (const f of fim) {
+      if (!f.cabe) throw new Error('o fim do time não cabe na metade da tela');
+      if (!f.texto.includes('3 pontos')) throw new Error(`placar do time no fim: ${f.texto}`);
+      // o primeiro acerto de cada um: uma figurinha, com os 2 bichos
+      if (f.figurinhas !== 1 || f.bichos !== 2) throw new Error(`figurinhas no fim: ${f.figurinhas}, bichos: ${f.bichos}`);
+    }
+    if (pedida === 'twist') {
+      if (!fim.every((f) => f.frase.startsWith('Demorou!'))) throw new Error(`frases do tempo esgotado: ${fim.map((f) => f.frase).join(' | ')}`);
+    } else if (!fim[dono].frase.startsWith('Você') || !fim[1 - dono].frase.startsWith('Era'))
+      throw new Error(`frases do erro: ${fim.map((f) => f.frase).join(' | ')}`);
+    await cabeNaTela(p, '.coop-end-half');
+    // "Jogar de novo" (a cópia de baixo) recomeça o Cooperativo
+    await p.tapSel('.coop-end-half.side-0 .big');
+    await p.waitFor(`!document.querySelector('.coop-end') && !!document.querySelector('.game.coop')`, 4000);
+  },
+  // Cooperativo, partida longa (sob pedido, ~3 min): 76 acertos (a 10ª peça entra aos 70 e é pedida
+  // logo depois); na metade girada, cada gesto (deslizar, arrastar, esfregar) precisa valer
+  async coopLongo(p) {
+    await p.tapSel('.together-btn');
+    await sleep(300);
+    await p.tapSel('texto=Cooperativo');
+    await sleep(400);
+    await p.tapSel(SEL.comecar);
+    await p.waitFor(`!!document.querySelector('.game.coop')`, 5000);
+    const lados = [new Set(), new Set()];
+    for (let n = 1; n <= 76; n++) {
+      await proximoComando(p);
+      const lado = await p.eval(`document.querySelector('.callout .cmd').closest('.coop-half').classList.contains('side-1') ? 1 : 0`);
+      const acao = await jogar(p);
+      lados[lado].add(acao);
+      try {
+        await p.waitFor(`${PONTOS} >= ${n}`, 6000);
+      } catch {
+        throw new Error(`o gesto de ${acao} (${lado ? 'metade de cima, girada' : 'metade de baixo'}) não valeu, no acerto ${n}`);
+      }
+    }
+    console.log(`   embaixo: ${[...lados[0]].join(', ')} · em cima (girada): ${[...lados[1]].join(', ')}`);
   },
   // pódio do duelo (2 jogadores, melhor de 5; lento, ~1 min): dois degraus, com as rodadas
   // vencidas, e o texto cabe em cada degrau
@@ -1900,6 +2053,7 @@ const ROTEIRO = [
   ['classico', DEITADO, ''], ['erro', DEITADO, ''], ['pausa', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'],
   ['microfone', DEITADO, ''], ['microfone', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passa', EM_PE, '-em-pe'], ['passaJogo', DEITADO, ''],
   ['passaPodio', DEITADO, ''], ['passaPodio', EM_PE, '-em-pe'], ['revezamento', DEITADO, ''], ['revezamento', EM_PE, '-em-pe'],
+  ['cooperativo', DEITADO, ''], ['cooperativo', EM_PE, '-em-pe'],
   ['teclado', DEITADO, ''], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
   ['ajustes', DEITADO, ''], ['vidas', DEITADO, ''], ['pecas', DEITADO, ''], ['pecas', EM_PE, '-em-pe'],
   ['ritmo', DEITADO, ''], ['ritmo', EM_PE, '-em-pe'], ['maos', DEITADO, ''], ['maos', EM_PE, '-em-pe'],
@@ -1913,7 +2067,7 @@ const ROTEIRO = [
 ];
 
 // Cenários lentos: só rodam quando pedidos pelo nome (ex.: node scripts/capturas.mjs acaoLonga).
-const SOB_PEDIDO = [['acaoLonga', DEITADO, ''], ['passaDuelo', DEITADO, ''], ['passaDuelo', EM_PE, '-em-pe'],
+const SOB_PEDIDO = [['acaoLonga', DEITADO, ''], ['coopLongo', DEITADO, ''], ['passaDuelo', DEITADO, ''], ['passaDuelo', EM_PE, '-em-pe'],
   ['albumMuitas', DEITADO, ''], ['albumMuitas', EM_PE, '-em-pe']];
 
 // ---------- processos ----------
@@ -2116,6 +2270,33 @@ async function tabuleiroOk(p) {
   if (erro) throw new Error(erro);
 }
 
+/** Cooperativo: os 10 encaixes (5 em cada metade) cabem na tela, têm o mesmo tamanho (pelo menos
+    96 px), e cada peça fica dentro do seu. As medidas de layout (offset*) não mudam com o giro. */
+async function coopTabuleiroOk(p) {
+  await cabeNaTela(p, '.coop-board > .slot');
+  const erro = await p.eval(`(() => {
+    const slots = [...document.querySelectorAll('.coop-board > .slot')];
+    if (slots.length !== 10) return 'o tabuleiro do time tem ' + slots.length + ' encaixes';
+    const r0 = slots[0].getBoundingClientRect();
+    if (r0.width < 96) return 'encaixe pequeno: ' + Math.round(r0.width) + ' px';
+    const dentro = (f, pai) => f.offsetLeft >= -1 && f.offsetTop >= -1 &&
+      f.offsetLeft + f.offsetWidth <= pai.clientWidth + 1 && f.offsetTop + f.offsetHeight <= pai.clientHeight + 1;
+    for (const s of slots) {
+      const r = s.getBoundingClientRect();
+      if (Math.abs(r.width - r0.width) > 1 || Math.abs(r.height - r0.height) > 1) return 'encaixes de tamanhos diferentes: ' + s.className;
+      const peca = s.querySelector(':scope > .piece');
+      if (!peca) continue;
+      const medidas = (f, pai) => ' (' + [f.offsetLeft, f.offsetTop, f.offsetWidth, f.offsetHeight].join(',') + ' em ' + pai.clientWidth + '×' + pai.clientHeight + ')';
+      if (peca.offsetParent !== s || !dentro(peca, s)) return 'peça para fora do encaixe: ' + s.className + medidas(peca, s);
+      for (const f of peca.children)
+        if (f instanceof HTMLElement && !f.matches('.sr-only, .gesture-hand') && !dentro(f, peca))
+          return 'desenho ou rótulo para fora do encaixe: ' + s.className + ' > ' + f.className + medidas(f, peca);
+    }
+    return '';
+  })()`);
+  if (erro) throw new Error(erro);
+}
+
 /** Espera um comando que ainda não foi visto (cada comando novo é um elemento novo). */
 async function proximoComando(p) {
   const c = `document.querySelector(${JSON.stringify(SEL.comando)})`;
@@ -2142,14 +2323,17 @@ async function jogar(p, soltar = true) {
   if (!acao || !PECA[acao]) return null;
   const r = await p.rect(PECA[acao]);
   const [cx, cy] = [r.x + r.w / 2, r.y + r.h / 2];
+  // Cooperativo: na metade de cima, girada 180°, o gesto é espelhado em volta do centro da peça
+  const girada = await p.eval(`!!document.querySelector(${JSON.stringify(PECA[acao])}).closest('.coop-half.side-1')`);
+  const arrastar = (pts, ms, solta) => p.arrastar(girada ? pts.map(([x, y]) => [2 * cx - x, 2 * cy - y]) : pts, ms, solta);
   if (acao === 'twist') {
     const raio = Math.min(r.w, r.h) * 0.35;
     const pts = [];
     for (let a = -90; a <= -10; a += 8) pts.push([cx + raio * Math.cos((a * Math.PI) / 180), cy + raio * Math.sin((a * Math.PI) / 180)]);
-    await p.arrastar(pts, 200, soltar);
-  } else if (acao === 'pull') await p.arrastar([[cx, cy], [cx, cy + 25], [cx, cy + 50], [cx, cy + 80]], 160, soltar);
-  else if (acao === 'golf') await p.arrastar([[cx + 30, cy], [cx, cy], [cx - 30, cy], [cx - 60, cy]], 200);
-  else if (acao === 'flick') await p.arrastar([[cx, cy + 25], [cx, cy], [cx, cy - 30]], 60);
+    await arrastar(pts, 200, soltar);
+  } else if (acao === 'pull') await arrastar([[cx, cy], [cx, cy + 25], [cx, cy + 50], [cx, cy + 80]], 160, soltar);
+  else if (acao === 'golf') await arrastar([[cx + 30, cy], [cx, cy], [cx - 30, cy], [cx - 60, cy]], 200);
+  else if (acao === 'flick') await arrastar([[cx, cy + 25], [cx, cy], [cx, cy - 30]], 60);
   else if (acao === 'hammer' || acao === 'pop') {
     const n = acao === 'pop' ? 3 : 2;
     for (let i = 0; i < n; i++) {
@@ -2160,7 +2344,7 @@ async function jogar(p, soltar = true) {
   else if (acao === 'scrub') {
     const pts = [];
     for (let i = 0; i < 7; i++) pts.push([r.x + 4, r.y + (r.h * (i + 0.5)) / 7], [r.x + r.w - 4, r.y + (r.h * (i + 0.5)) / 7]);
-    await p.arrastar(pts, 500, soltar);
+    await arrastar(pts, 500, soltar);
   } else await p.tap(cx, cy, 40, soltar);
   return acao;
 }

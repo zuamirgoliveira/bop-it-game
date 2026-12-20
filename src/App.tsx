@@ -28,8 +28,8 @@ export function App() {
   const [screen, setScreen] = useState<Screen>(() => (isFirstOpen() ? 'welcome' : 'menu'));
   /** Peça em que o Aprender abre (vinda do "Treinar" do fim de jogo, do minidesafio ou das boas-vindas). */
   const [learn, setLearn] = useState<Action>();
-  /** O modo da tela de escolha dos jogadores: o Passa! ou o Revezamento. */
-  const [passKind, setPassKind] = useState<'passa' | 'revez'>('passa');
+  /** O modo da tela de escolha dos jogadores: o Passa!, o Revezamento ou o Cooperativo. */
+  const [passKind, setPassKind] = useState<'passa' | 'revez' | 'coop'>('passa');
   const current = useRef<Screen>(screen);
   /** Camada do botão Voltar: existe enquanto a tela não é o menu. */
   const layer = useRef<Layer | null>(null);
@@ -140,9 +140,11 @@ export function App() {
           kind={passKind}
           onExit={() => go('menu')}
           onStart={(players, set) =>
-            withMic(set === 'acao', (mic) => {
+            // o Cooperativo só tem peças de toque: nem pergunta sobre o microfone
+            withMic(passKind !== 'coop' && set === 'acao', (mic) => {
               // dentro do toque: libera o áudio
-              if (passKind === 'revez') runner.startRelay(players, set, { mic });
+              if (passKind === 'coop') runner.startCoop([players[0], players[1]]);
+              else if (passKind === 'revez') runner.startRelay(players, set, { mic });
               else runner.startPass(players, set, { mic });
               runner.immersive();
               go('game');
@@ -177,8 +179,8 @@ export function App() {
           setPassKind('passa');
           go('passSetup');
         }}
-        onTogether={() => {
-          setPassKind('revez');
+        onTogether={(k) => {
+          setPassKind(k);
           go('passSetup');
         }}
         onAdult={() => go('adult')}

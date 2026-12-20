@@ -12,6 +12,7 @@ import { LookDialog } from '../components/LookDialog';
 import { ProfilePicker } from '../components/ProfilePicker';
 import { ProfileEditor } from '../components/ProfileEditor';
 import { useDialogLayer } from '../components/Dialog';
+import { TogetherDialog, type TogetherKind } from '../components/TogetherDialog';
 import { Icon } from '../components/Icon';
 import { tint } from '../look';
 
@@ -25,8 +26,8 @@ export function Menu({
 }: {
   onPlay: (m: Mode) => void;
   onPass: () => void;
-  /** Revezamento (modo-jogo.md, "Entrada no menu"; vira "Jogar junto" quando houver outro modo). */
-  onTogether: () => void;
+  /** "Jogar junto" (modo-jogo.md, "Entrada no menu"): o Revezamento ou o Cooperativo. */
+  onTogether: (k: TogetherKind) => void;
   /** Área dos adultos (dos Ajustes, segurando 3 s). */
   onAdult: () => void;
   onTutorial: () => void;
@@ -38,6 +39,7 @@ export function Menu({
   const look = useDialogLayer<true>();
   const picker = useDialogLayer<true>();
   const editor = useDialogLayer<{ profile: Profile; isNew: boolean }>();
+  const together = useDialogLayer<true>();
   /** Vai para outra tela: ela abre a camada dela antes de o diálogo fechar a sua. */
   const leaveTo = (go: () => void) => () => {
     go();
@@ -121,7 +123,7 @@ export function Menu({
         </button>
       </div>
 
-      {/* o Aprender, o álbum de figurinhas (os números só aparecem depois da primeira) e o Revezamento */}
+      {/* o Aprender, o álbum de figurinhas (os números só aparecem depois da primeira) e o "Jogar junto" */}
       <div className="menu-more">
         <button className="learn-btn" onClick={onTutorial}>
           <Icon name="aprender" /> Aprender os movimentos
@@ -141,9 +143,9 @@ export function Menu({
             </span>
           )}
         </button>
-        {/* os outros modos de jogar junto (o Passa! tem cartão próprio); por enquanto, só o Revezamento */}
-        <button className="together-btn" onClick={onTogether}>
-          <Icon name="grupo" /> Revezamento
+        {/* os outros modos de jogar junto (o Passa! tem cartão próprio): Revezamento e Cooperativo */}
+        <button className="together-btn" onClick={() => together.show(true)}>
+          <Icon name="grupo" /> Jogar junto
         </button>
       </div>
 
@@ -165,6 +167,16 @@ export function Menu({
         />
       )}
       {look.value && <LookDialog onClose={look.hide} />}
+      {together.value && (
+        <TogetherDialog
+          onClose={together.hide}
+          onPick={(k) => {
+            // a tela de jogadores abre a camada dela antes de o diálogo fechar a sua
+            onTogether(k);
+            together.hide();
+          }}
+        />
+      )}
       {picker.value && (
         <ProfilePicker
           profiles={profiles}

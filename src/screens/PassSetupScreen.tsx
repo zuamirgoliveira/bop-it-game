@@ -19,11 +19,11 @@ function loadSet(): PieceSet {
 }
 
 /**
- * Quem jogou da última vez. Na primeira, o perfil ativo e os outros salvos; se ainda
- * faltar gente, jogadores novos (viram perfis ao começar).
+ * Quem jogou da última vez (no Cooperativo, os 2 primeiros). Na primeira, o perfil ativo e os
+ * outros salvos; se ainda faltar gente, jogadores novos (viram perfis ao começar).
  */
-function initialPlayers(): Player[] {
-  const list: Player[] = loadRoster();
+function initialPlayers(max: number): Player[] {
+  const list: Player[] = loadRoster().slice(0, max);
   const saved = loadProfiles();
   if (!list.length) {
     const me = activeProfile();
@@ -37,26 +37,36 @@ function initialPlayers(): Player[] {
 }
 
 /**
- * Passa! e Revezamento: escolher as peças e quem vai jogar (a ordem da lista é a ordem da vez).
- * Os jogadores são perfis: os salvos entram com um toque, e os novos são salvos ao começar.
- * As peças e a escalação ficam para a próxima vez, nos dois modos.
+ * Passa!, Revezamento e Cooperativo: escolher as peças e quem vai jogar (a ordem da lista é a ordem
+ * da vez; no Cooperativo, o 1º fica do lado de cá do tablet). Os jogadores são perfis: os salvos
+ * entram com um toque, e os novos são salvos ao começar. As peças e a escalação ficam para a
+ * próxima vez, nos três modos.
  */
 export function PassSetupScreen({
   kind,
   onStart,
   onExit,
 }: {
-  /** `revez`: cada um joga uma partida inteira, na sua vez (o Revezamento). */
-  kind: 'passa' | 'revez';
+  /**
+   * `revez`: cada um joga uma partida inteira, na sua vez (o Revezamento). `coop`: 2 pessoas, uma
+   * partida só, cada uma com as suas peças (o Cooperativo, só com as peças de toque: sem escolha).
+   */
+  kind: 'passa' | 'revez' | 'coop';
   onStart: (players: Player[], set: PieceSet) => void;
   onExit: () => void;
 }) {
-  const [players, setPlayers] = useState<Player[]>(initialPlayers);
+  const coop = kind === 'coop';
+  const max = coop ? 2 : MAX_PLAYERS;
+  const [players, setPlayers] = useState<Player[]>(() => initialPlayers(max));
   const [set, setSet] = useState<PieceSet>(loadSet);
   const [saved] = useState(loadProfiles);
   /** Perfis salvos que ainda não estão na lista. */
   const others = saved.filter((s) => !players.some((p) => p.id === s.id));
-  const full = players.length >= MAX_PLAYERS;
+  const full = players.length >= max;
+  // no Cooperativo, a lista já começa cheia: para trocar alguém por outro perfil, tira-se um da lista
+  // (o "Começar!" espera ter os 2 de novo), como no Passa! com 4
+  const ready = players.length >= MIN_PLAYERS;
+  const removable = players.length > (coop ? 1 : MIN_PLAYERS);
   const list = useRef<HTMLOListElement>(null);
   /** Põe alguém no fim da lista e rola até ele, para se ver que entrou. */
   const add = (p: Player) => {
@@ -83,15 +93,18 @@ export function PassSetupScreen({
 
   const start = () => {
     const clean = players.map((p, i) => ({ ...p, name: p.name.trim() || `Jogador ${i + 1}` }));
-    // os jogadores viram (ou atualizam) perfis, e a escalação fica para a próxima vez
+    // os jogadores viram (ou atualizam) perfis, e a escalação fica para a próxima vez (no
+    // Cooperativo, os 2 vão para a frente da lista, e quem mais jogava o Passa! continua nela)
     upsertProfiles(clean);
-    saveRoster(clean.map((p) => p.id));
-    try {
-      localStorage.setItem(SET_KEY, set);
-    } catch {
-      /* sem armazenamento */
-    }
-    onStart(clean, set); // dentro do toque: libera o áudio
+    const ids = clean.map((p) => p.id);
+    saveRoster(coop ? [...ids, ...loadRoster().map((p) => p.id).filter((id) => !ids.includes(id))].slice(0, MAX_PLAYERS) : ids);
+    if (!coop)
+      try {
+        localStorage.setItem(SET_KEY, set);
+      } catch {
+        /* sem armazenamento */
+      }
+    onStart(clean, coop ? 'acao' : set); // dentro do toque: libera o áudio
   };
 
   return (
@@ -101,27 +114,36 @@ export function PassSetupScreen({
           <Icon name="voltar" /> Voltar
         </button>
         <h2>
-          <Icon name="grupo" /> {kind === 'revez' ? 'Revezamento' : 'Passa!'}
+          <Icon name="grupo" /> {coop ? 'Cooperativo' : kind === 'revez' ? 'Revezamento' : 'Passa!'}
         </h2>
         <span />
       </header>
 
       {/* a lista rola; o "Começar!" fica sempre à vista no rodapé */}
       <div className="pass-body">
-        {/* o Passa! já é conhecido (o brinquedo); o Revezamento se explica numa frase */}
+        {/* o Passa! já é conhecido (o brinquedo); os outros se explicam numa frase */}
         {kind === 'revez' && (
           <p className="pass-intro">Cada um joga uma partida inteira, na sua vez. No fim, quem fez mais pontos vence.</p>
         )}
-        <section className="pass-sets" role="group" aria-label="Peças">
-          <button className={`pass-set ${set === 'vox' ? 'on' : ''}`} aria-pressed={set === 'vox'} onClick={() => setSet('vox')}>
-            {set === 'vox' && <Check />}
-            <Icon name="classico" /> Clássico <small>3 peças</small>
-          </button>
-          <button className={`pass-set ${set === 'acao' ? 'on' : ''}`} aria-pressed={set === 'acao'} onClick={() => setSet('acao')}>
-            {set === 'acao' && <Check />}
-            <Icon name="acao" /> Ação <small>todas as peças</small>
-          </button>
-        </section>
+        {coop && (
+          <p className="pass-intro">
+            O tablet fica deitado na mesa, entre os dois. Cada um cuida das suas peças, e o time joga junto. O 1º fica
+            deste lado; o 2º, do outro.
+          </p>
+        )}
+        {/* no Cooperativo, só as peças de toque (o tablet fica na mesa): não há o que escolher */}
+        {!coop && (
+          <section className="pass-sets" role="group" aria-label="Peças">
+            <button className={`pass-set ${set === 'vox' ? 'on' : ''}`} aria-pressed={set === 'vox'} onClick={() => setSet('vox')}>
+              {set === 'vox' && <Check />}
+              <Icon name="classico" /> Clássico <small>3 peças</small>
+            </button>
+            <button className={`pass-set ${set === 'acao' ? 'on' : ''}`} aria-pressed={set === 'acao'} onClick={() => setSet('acao')}>
+              {set === 'acao' && <Check />}
+              <Icon name="acao" /> Ação <small>todas as peças</small>
+            </button>
+          </section>
+        )}
 
         {/* perfis salvos: entram na lista com um toque, sem redigitar o nome */}
         {others.length > 0 && !full && (
@@ -155,7 +177,7 @@ export function PassSetupScreen({
                   <button onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Subir ${p.name}`}>▲</button>
                   <button onClick={() => move(i, 1)} disabled={i === players.length - 1} aria-label={`Descer ${p.name}`}>▼</button>
                 </div>
-                {players.length > MIN_PLAYERS && (
+                {removable && (
                   <button className="pass-remove" onClick={() => setPlayers((ps) => ps.filter((x) => x.id !== p.id))}
                     aria-label={`Remover ${p.name}`}>
                     <Icon name="fechar" />
@@ -179,7 +201,7 @@ export function PassSetupScreen({
             <Icon name="mais" /> Novo jogador
           </button>
         )}
-        <button className="big" onClick={start}>
+        <button className="big" onClick={start} disabled={!ready}>
           Começar!
         </button>
       </footer>

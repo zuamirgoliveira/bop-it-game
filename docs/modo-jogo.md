@@ -9,7 +9,7 @@ Este documento descreve os 4 modos multijogador planejados para o **Bate!** e co
 | 🔄 Passa! | tablet passado de mão em mão | todas | uma só partida, jogadores alternam ao ouvir "Passa!"; quem erra sai | médio |
 | ⚔️ Duelo | tablet deitado na mesa | só toque | os dois respondem ao mesmo comando, o mais rápido pontua | alto |
 
-**Situação (dezembro de 2026):** o Passa! e o Revezamento estão no jogo (o Revezamento ainda sem as 3 rodadas, e com as diferenças registradas em [andamento-interface.md](andamento-interface.md), item 3.6); o Cooperativo e o Duelo seguem só especificados. O `CLAUDE.md` descreve o que foi implementado.
+**Situação (dezembro de 2026):** o Passa!, o Revezamento e o Cooperativo estão no jogo (o Revezamento ainda sem as 3 rodadas; as diferenças em relação a este documento estão registradas em [andamento-interface.md](andamento-interface.md), item 3.6); o Duelo segue só especificado, à espera da validação da tela dividida do Cooperativo no tablet. O `CLAUDE.md` descreve o que foi implementado.
 
 **Ordem de implementação:** **Passa! primeiro** (decisão do dono do projeto: é o primeiro modo multijogador a ser lançado). Depois, a sugestão é Revezamento → Cooperativo → Duelo. Cada modo reaproveita o anterior, e o risco técnico cresce nessa ordem. O Duelo só depois de validar no tablet o tamanho das peças na tela dividida (o Cooperativo já testa isso).
 

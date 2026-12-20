@@ -1,6 +1,7 @@
-import { RefObject, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ReactNode, RefObject, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ACTIONS, ALL_ACTIONS, Action, CLASSIC_POOL, UNLOCK_EVERY } from '../engine/actions';
-import { FAIL_REVEAL_MS, Mode, PassView, Snapshot, StickerGain, runner } from '../engine/runner';
+import { CoopView, FAIL_REVEAL_MS, Mode, PassView, Snapshot, StickerGain, runner } from '../engine/runner';
+import { type Side, sideOf } from '../engine/coop';
 import { afterGroup, groupById } from '../engine/lessons';
 import { confettiAt, passedRecord, toRecord } from '../engine/cheer';
 import { Player, activeProfile } from '../engine/players';
@@ -15,6 +16,7 @@ import { Icon } from '../components/Icon';
 import { PieceIcon } from '../components/PieceIcon';
 import { reducedMotion, tint } from '../look';
 import { NewStickers } from '../components/Sticker';
+import { Flip } from '../components/flip';
 
 type Fail = NonNullable<Snapshot['fail']>;
 
@@ -37,8 +39,11 @@ const DID: Record<Action, string> = {
   shout: 'Você gritou.',
 };
 
-/** Frase do erro, que ensina em vez de só dizer que errou. */
-function FailLine({ fail }: { fail: Fail }) {
+/**
+ * Frase do erro, que ensina em vez de só dizer que errou. `other`: no Cooperativo, na metade de
+ * quem não errou, sem o "Você…" (e sem dizer quem foi: o modo não cria culpado).
+ */
+function FailLine({ fail, other = false }: { fail: Fail; other?: boolean }) {
   if (fail.reason === 'early' || !fail.expected)
     return (
       <>
@@ -46,10 +51,10 @@ function FailLine({ fail }: { fail: Fail }) {
       </>
     );
   const exp = ACTIONS[fail.expected];
-  const before = fail.reason === 'wrong' && fail.got ? DID[fail.got] : 'Demorou!';
+  const before = fail.reason === 'wrong' && fail.got ? (other ? null : DID[fail.got]) : 'Demorou!';
   return (
     <>
-      {before} Era{' '}
+      {before && `${before} `}Era{' '}
       <strong className={`cmd-${fail.expected}`}>
         <PieceIcon action={fail.expected} /> {exp.word}
       </strong>
@@ -143,6 +148,290 @@ export function GameScreen({
   const near = solo ? toRecord(s.score, s.best) : null;
   // confete a cada 10 pontos e quando o placar passa o recorde (nunca no minidesafio)
   const confetti = hitOn && !drill && (confettiAt(s.score) || (solo && passedRecord(s.score, s.best)));
+  // Cooperativo: de que lado é a peça pedida; a peça tocada na vez do outro ganha um balão (não conta)
+  const coop = s.coop;
+  const cmdSide = coop && s.command ? sideOf(s.command, coop.sides) : null;
+  const notYours = useRecent(s.notYoursId, NOT_YOURS_MS) ? s.notYours : null;
+
+  /** O encaixe de uma ação: a peça, o brilho da pedida, a mão animada e o retorno do acerto e do erro. */
+  const slot = (a: Action, oneTap: boolean, extra?: ReactNode) => {
+    // `active` é o brilho da peça pedida, que o perfil pode limitar ou desligar
+    const p = { onAct: () => input(a), active: s.command === a && s.glow, demo: s.command === a && showHand };
+    return (
+      <div
+        key={a}
+        className={`slot slot-${a} ${fresh && s.unlocked === a ? 'woke' : ''} ${hitOn && s.lastHit === a ? hitCls : ''} ${failCls(a)}`}
+        data-piece={a}
+        onPointerDownCapture={(e) => {
+          // a mão some quando quem responde tenta (no Cooperativo, o toque do outro lado não conta)
+          if (cmdSide === null || sideOf(a, coop!.sides) === cmdSide) setTried(s.commandId);
+          // modo um toque: encostar na peça já é o gesto inteiro (o gesto de verdade nem começa)
+          if (!oneTap) return;
+          e.stopPropagation();
+          e.preventDefault();
+          p.onAct();
+        }}
+      >
+        {pieceFor(a, p, s.command === a ? s.motionProgress : 0, s)}
+        {extra}
+      </div>
+    );
+  };
+  /** Modo Ação: peça ainda não liberada é um encaixe vazio com cadeado. */
+  const lockedSlot = (a: Action) => (
+    <div key={a} className="slot locked" data-piece={a}>
+      <LockedSocket next={a === s.nextPiece} left={left} />
+    </div>
+  );
+
+  /**
+   * A área do comando: a contagem, o comando, o ritmo e a faixa de avisos. No Cooperativo, cada
+   * metade tem a sua: na de quem responde, o comando e a barra de prazo; na outra, "Vez de
+   * <nome>" (`wait`), e o erro sem o "Você…" (`other`: não foi quem está deste lado).
+   */
+  const calloutBody = ({ bar, wait = null, other = false }: { bar: boolean; wait?: Player | null; other?: boolean }) => (
+    <>
+      {/* errou sem encerrar: o que aconteceu e quantas vidas restam, até a contagem */}
+      {oops && (
+        <span className="oops" key={`o${s.commandId}`}>
+          <span className="oops-line">
+            Ops! <FailLine fail={oops} other={other} />
+          </span>
+          <span className="oops-more">{s.lives ? <Hearts {...s.lives} /> : 'Vamos de novo!'}</span>
+        </span>
+      )}
+      {/* contagem de entrada: um número por batida, no instante em que ela é ouvida */}
+      {s.status === 'countin' &&
+        (s.count > 0 ? (
+          <span className="count" key={`n${s.count}`}>
+            {s.count}
+          </span>
+        ) : (
+          <span className="ready">Prepare-se…</span>
+        ))}
+      {cmd &&
+        s.command &&
+        (wait ? (
+          <span className="coop-wait" key={`w${s.commandId}`} style={{ background: tint(wait.color) }}>
+            Vez de <Emoji>{wait.avatar}</Emoji> {wait.name}
+          </span>
+        ) : (
+          <span className={`cmd cmd-${s.command}`} key={s.commandId}>
+            <PieceIcon action={s.command} />
+            {cmd.word}
+          </span>
+        ))}
+      {/* a batida (enquanto a música toca) e o prazo do comando, logo abaixo dele */}
+      {(s.status === 'countin' || s.status === 'playing') && (
+        <Rhythm beat={s.beat} command={s.command} commandId={s.commandId} bar={bar} />
+      )}
+      {cmd?.hint ? (
+        <span className="cmd-hint">{sensorOk ? cmd.hint : 'Toque no cartão!'}</span>
+      ) : newId ? (
+        // no Ação, a peça nova e a aceleração chegam no mesmo acerto: uma faixa só
+        <span className="speedup unlock" key={`u${s.unlockId}`}>
+          <Icon name="novidade" /> Peça nova: <PieceIcon action={newId} /> {ACTIONS[newId].word}
+          {moved && <small>· trocaram de lugar</small>}
+          {fast && <small>· mais rápido</small>}
+        </span>
+      ) : moved ? (
+        <span className="speedup moved" key={`m${shown.id}`}>
+          <Icon name="trocar" /> As peças trocaram de lugar!
+          {fast && <small>· mais rápido</small>}
+        </span>
+      ) : recorded ? (
+        <span className="speedup record" key={`r${s.recordId}`}>
+          <Icon name="trofeu" /> Novo recorde!
+          {fast && <small>· mais rápido</small>}
+        </span>
+      ) : fast ? (
+        // no Clássico, o elogio e a aceleração chegam juntos (a cada 5 acertos): uma faixa só
+        <span className="speedup" key={`s${s.speedupId}`}>
+          <Icon name="rapido" /> {praised && s.praise ? <b className="praise-word">{s.praise}</b> : null} Mais rápido!{' '}
+          <small>Velocidade {s.level}</small>
+        </span>
+      ) : praised && s.praise ? (
+        <span className="speedup praise" key={`p${s.praiseId}`}>
+          <Icon name="estrela" /> {s.praise}
+        </span>
+      ) : null}
+    </>
+  );
+
+  /** Vidas e placar (no minidesafio, um ponto por acerto até a meta), do lado direito do cabeçalho. */
+  const scoreBlock = (
+    <>
+      {s.lives && <Lives {...s.lives} />}
+      {drill ? (
+        // minidesafio: um ponto por acerto, até a meta (sem pontuação nem recorde)
+        <div className="drill-dots">
+          <span className="sr-only">
+            Desafio: {s.score} de {drill.goal}
+          </span>
+          {Array.from({ length: drill.goal }, (_, i) => (
+            <span key={i} className={i < s.score ? 'on' : ''} aria-hidden="true" />
+          ))}
+        </div>
+      ) : (
+        <>
+          <div className={`score ${hitOn ? `bump-${s.hitId % 2}` : ''}`}>
+            <span className="sr-only">Pontos: </span>
+            {s.score}
+            {hitOn && (
+              <span className={`plus-one cmd-${s.lastHit}`} key={s.hitId} aria-hidden="true">
+                +1
+              </span>
+            )}
+            {confetti && <Confetti key={`c${s.hitId}`} />}
+          </div>
+          {/* o lugar fica, para o placar não mudar de posição; "🏆 0" não aparece. Passou do
+              recorde: o troféu acompanha o placar, em amarelo; perto dele, "faltam 3" embaixo */}
+          <div className={`best ${beyond ? 'live' : ''}`}>
+            {s.best > 0 && (
+              <>
+                <Icon name="trofeu" />
+                <span className="sr-only">Recorde:</span> {beyond ? s.score : s.best}
+              </>
+            )}
+            {near && (
+              <small className="to-record" aria-hidden="true">
+                {near === 1 ? 'falta 1' : `faltam ${near}`}
+              </small>
+            )}
+          </div>
+        </>
+      )}
+    </>
+  );
+
+  /** Leitor de tela: o comando na hora em que aparece (no Cooperativo, com a vez); o placar a cada 5 pontos. */
+  const live = (
+    <>
+      <div className="sr-only" aria-live="assertive">
+        {cmd && (
+          <span key={s.commandId}>
+            {cmd.word} {cmd.hint ? (sensorOk ? cmd.hint : 'Toque no cartão!') : ''}
+            {coop && cmdSide !== null && `Vez de ${coop.players[cmdSide].name}.`}
+          </span>
+        )}
+        {oops && (
+          <span key={`o${s.commandId}`}>
+            Ops! <FailLine fail={oops} /> {s.lives ? `Vidas: ${s.lives.left}.` : ''}
+          </span>
+        )}
+      </div>
+      <div className="sr-only" aria-live="polite">
+        {s.status === 'playing' && s.score > 0 && s.score % 5 === 0 && <span key={s.score}>{s.score} pontos. </span>}
+        {newId && <span key={`u${s.unlockId}`}>Peça nova: {ACTIONS[newId].word} </span>}
+        {moved && <span key={`m${shown.id}`}>As peças trocaram de lugar! </span>}
+        {recorded && <span key={`r${s.recordId}`}>Novo recorde! </span>}
+        {praised && s.praise && !recorded && <span key={`p${s.praiseId}`}>{s.praise} </span>}
+        {near === 3 && <span>Faltam 3 para o recorde. </span>}
+        {fast && <span key={s.speedupId}>Mais rápido!</span>}
+      </div>
+    </>
+  );
+
+  const pauseCard = s.status === 'paused' && (
+    <Dialog className="pause-card" labelledBy="pause-title">
+      <h2 id="pause-title">
+        <Icon name="pausar" /> Pausado
+      </h2>
+      <button className="big" data-autofocus onClick={() => runner.continuePlay()}>
+        <Icon name="jogar" /> Continuar
+      </button>
+      <button className="btn2" onClick={() => runner.restart()}>
+        <Icon name="denovo" /> Recomeçar
+      </button>
+      <button className="btn2" onClick={onExit}>
+        {drill ? (
+          <>
+            <Icon name="aprender" /> Sair do desafio
+          </>
+        ) : (
+          <>
+            <Icon name="inicio" /> Sair da partida
+          </>
+        )}
+      </button>
+    </Dialog>
+  );
+
+  /**
+   * Cooperativo: a metade de cada um. A de cima (lado 1) fica girada 180°, de frente para quem
+   * está do outro lado da mesa. Cada metade tem o seu cabeçalho, junto da divisa (Pausar, quem
+   * joga ali, o comando ou "Vez de <nome>", o placar do time), e as 5 peças do dono, do lado de
+   * quem joga. Um toque e a barra de prazo são os de cada um.
+   */
+  const coopHalf = (c: CoopView, side: Side) => {
+    const owner = c.players[side];
+    const mine = cmdSide === side;
+    // o erro é de quem tinha que responder: o dono da peça pedida
+    const erred = !oops?.expected || sideOf(oops.expected, c.sides) === side;
+    return (
+      <section key={side} className={`coop-half side-${side}`} aria-label={`Peças de ${owner.name}`}>
+        <div className="coop-strip">
+          <div className="hud-side left">
+            <button className="btn2 pause-btn coop-pause" aria-label="Pausar" onClick={() => runner.pause()}>
+              <Icon name="pausar" />
+            </button>
+            <div className="turn" style={{ background: tint(owner.color) }}>
+              <Emoji>{owner.avatar}</Emoji> {owner.name}
+            </div>
+          </div>
+          <div className="callout" aria-hidden="true">
+            {calloutBody({
+              bar: mine && c.timeBar[side],
+              wait: cmdSide !== null && !mine ? c.players[cmdSide] : null,
+              other: !erred,
+            })}
+          </div>
+          <div className="hud-side right">{scoreBlock}</div>
+        </div>
+        <Flip.Provider value={side === 1}>
+          <OneTap.Provider value={c.oneTap[side]}>
+            <div className="board all coop-board">
+              {c.sides[side].map((a) =>
+                s.pool.includes(a)
+                  ? slot(
+                      a,
+                      c.oneTap[side],
+                      notYours === a && (
+                        <span className="coop-not-yours" key={s.notYoursId} aria-hidden="true">
+                          Vez de {c.players[side === 0 ? 1 : 0].name}!
+                        </span>
+                      ),
+                    )
+                  : lockedSlot(a),
+              )}
+            </div>
+          </OneTap.Provider>
+        </Flip.Provider>
+      </section>
+    );
+  };
+
+  if (coop)
+    return (
+      <main className="game coop">
+        {coopHalf(coop, 0)}
+        {coopHalf(coop, 1)}
+        <div className="coop-divider" aria-hidden="true" />
+        {live}
+        {pauseCard}
+        {s.status === 'over' && s.fail && revealed && (
+          <CoopEnd
+            coop={coop}
+            fail={s.fail}
+            score={s.score}
+            best={s.best}
+            newRecord={s.newRecord}
+            stickers={s.stickers}
+            onExit={onExit}
+          />
+        )}
+      </main>
+    );
 
   return (
     <main className="game">
@@ -161,131 +450,12 @@ export function GameScreen({
           ) : null}
         </div>
         <div className="callout" aria-hidden="true">
-          {/* contagem de entrada: um número por batida, no instante em que ela é ouvida */}
-          {/* errou sem encerrar: o que aconteceu e quantas vidas restam, até a contagem */}
-          {oops && (
-            <span className="oops" key={`o${s.commandId}`}>
-              <span className="oops-line">
-                Ops! <FailLine fail={oops} />
-              </span>
-              <span className="oops-more">{s.lives ? <Hearts {...s.lives} /> : 'Vamos de novo!'}</span>
-            </span>
-          )}
-          {s.status === 'countin' &&
-            (s.count > 0 ? (
-              <span className="count" key={`n${s.count}`}>
-                {s.count}
-              </span>
-            ) : (
-              <span className="ready">Prepare-se…</span>
-            ))}
-          {cmd && s.command && (
-            <span className={`cmd cmd-${s.command}`} key={s.commandId}>
-              <PieceIcon action={s.command} />
-              {cmd.word}
-            </span>
-          )}
-          {/* a batida (enquanto a música toca) e o prazo do comando, logo abaixo dele */}
-          {(s.status === 'countin' || s.status === 'playing') && (
-            <Rhythm beat={s.beat} command={s.command} commandId={s.commandId} bar={s.timeBar} />
-          )}
-          {cmd?.hint ? (
-            <span className="cmd-hint">{sensorOk ? cmd.hint : 'Toque no cartão!'}</span>
-          ) : newId ? (
-            // no Ação, a peça nova e a aceleração chegam no mesmo acerto: uma faixa só
-            <span className="speedup unlock" key={`u${s.unlockId}`}>
-              <Icon name="novidade" /> Peça nova: <PieceIcon action={newId} /> {ACTIONS[newId].word}
-              {moved && <small>· trocaram de lugar</small>}
-              {fast && <small>· mais rápido</small>}
-            </span>
-          ) : moved ? (
-            <span className="speedup moved" key={`m${shown.id}`}>
-              <Icon name="trocar" /> As peças trocaram de lugar!
-              {fast && <small>· mais rápido</small>}
-            </span>
-          ) : recorded ? (
-            <span className="speedup record" key={`r${s.recordId}`}>
-              <Icon name="trofeu" /> Novo recorde!
-              {fast && <small>· mais rápido</small>}
-            </span>
-          ) : fast ? (
-            // no Clássico, o elogio e a aceleração chegam juntos (a cada 5 acertos): uma faixa só
-            <span className="speedup" key={`s${s.speedupId}`}>
-              <Icon name="rapido" /> {praised && s.praise ? <b className="praise-word">{s.praise}</b> : null} Mais rápido!{' '}
-              <small>Velocidade {s.level}</small>
-            </span>
-          ) : praised && s.praise ? (
-            <span className="speedup praise" key={`p${s.praiseId}`}>
-              <Icon name="estrela" /> {s.praise}
-            </span>
-          ) : null}
+          {calloutBody({ bar: s.timeBar })}
         </div>
-        <div className="hud-side right">
-          {s.lives && <Lives {...s.lives} />}
-          {drill ? (
-            // minidesafio: um ponto por acerto, até a meta (sem pontuação nem recorde)
-            <div className="drill-dots">
-              <span className="sr-only">
-                Desafio: {s.score} de {drill.goal}
-              </span>
-              {Array.from({ length: drill.goal }, (_, i) => (
-                <span key={i} className={i < s.score ? 'on' : ''} aria-hidden="true" />
-              ))}
-            </div>
-          ) : (
-            <>
-              <div className={`score ${hitOn ? `bump-${s.hitId % 2}` : ''}`}>
-                <span className="sr-only">Pontos: </span>
-                {s.score}
-                {hitOn && (
-                  <span className={`plus-one cmd-${s.lastHit}`} key={s.hitId} aria-hidden="true">
-                    +1
-                  </span>
-                )}
-                {confetti && <Confetti key={`c${s.hitId}`} />}
-              </div>
-              {/* o lugar fica, para o placar não mudar de posição; "🏆 0" não aparece. Passou do
-                  recorde: o troféu acompanha o placar, em amarelo; perto dele, "faltam 3" embaixo */}
-              <div className={`best ${beyond ? 'live' : ''}`}>
-                {s.best > 0 && (
-                  <>
-                    <Icon name="trofeu" />
-                    <span className="sr-only">Recorde:</span> {beyond ? s.score : s.best}
-                  </>
-                )}
-                {near && (
-                  <small className="to-record" aria-hidden="true">
-                    {near === 1 ? 'falta 1' : `faltam ${near}`}
-                  </small>
-                )}
-              </div>
-            </>
-          )}
-        </div>
+        <div className="hud-side right">{scoreBlock}</div>
       </header>
 
-      {/* leitor de tela: o comando na hora em que aparece; o placar a cada 5 pontos */}
-      <div className="sr-only" aria-live="assertive">
-        {cmd && (
-          <span key={s.commandId}>
-            {cmd.word} {cmd.hint ? (sensorOk ? cmd.hint : 'Toque no cartão!') : ''}
-          </span>
-        )}
-        {oops && (
-          <span key={`o${s.commandId}`}>
-            Ops! <FailLine fail={oops} /> {s.lives ? `Vidas: ${s.lives.left}.` : ''}
-          </span>
-        )}
-      </div>
-      <div className="sr-only" aria-live="polite">
-        {s.status === 'playing' && s.score > 0 && s.score % 5 === 0 && <span key={s.score}>{s.score} pontos. </span>}
-        {newId && <span key={`u${s.unlockId}`}>Peça nova: {ACTIONS[newId].word} </span>}
-        {moved && <span key={`m${shown.id}`}>As peças trocaram de lugar! </span>}
-        {recorded && <span key={`r${s.recordId}`}>Novo recorde! </span>}
-        {praised && s.praise && !recorded && <span key={`p${s.praiseId}`}>{s.praise} </span>}
-        {near === 3 && <span>Faltam 3 para o recorde. </span>}
-        {fast && <span key={s.speedupId}>Mais rápido!</span>}
-      </div>
+      {live}
 
       <OneTap.Provider value={s.oneTap}>
         <section ref={boardRef} className={`board ${all ? 'all' : ''} ${drill && drill.group !== 'classico' ? 'drill' : ''}`}>
@@ -297,96 +467,15 @@ export function GameScreen({
                   <div className="piece-off" aria-hidden="true" />
                 </div>
               );
-            // modo Ação: peça ainda não liberada é um encaixe vazio com cadeado
-            if (all && !s.pool.includes(a))
-              return (
-                <div key={a} className="slot locked" data-piece={a}>
-                  <LockedSocket next={a === s.nextPiece} left={left} />
-                </div>
-              );
-            // `active` é o brilho da peça pedida, que o perfil pode limitar ou desligar
-            const p = { onAct: () => input(a), active: s.command === a && s.glow, demo: s.command === a && showHand };
-            const progress = s.command === a ? s.motionProgress : 0;
-            const piece = (() => {
-            switch (a) {
-              case 'twist':
-                return <TwistKnob key={a} onTwist={p.onAct} active={p.active} demo={p.demo} />;
-              case 'bop':
-                return <BopButton key={a} onBop={p.onAct} active={p.active} demo={p.demo} />;
-              case 'pull':
-                return <PullLever key={a} onPull={p.onAct} active={p.active} demo={p.demo} />;
-              case 'selfie':
-                return <SelfieCamera key={a} {...p} />;
-              case 'hammer':
-                return <HammerNail key={a} {...p} />;
-              case 'sing':
-                return <SingMic key={a} {...p} />;
-              case 'golf':
-                return <GolfClub key={a} {...p} />;
-              case 'pop':
-                return <BalloonPop key={a} {...p} />;
-              case 'scrub':
-                return <ScrubWindow key={a} {...p} />;
-              case 'flick':
-                return <FlickPad key={a} {...p} />;
-              case 'drink':
-              case 'cradle':
-              case 'answer':
-              case 'saw':
-                return (
-                  <MotionCard key={a} action={a} {...p} progress={progress} sensor={s.motionAvailable} />
-                );
-              case 'shout':
-                return <MotionCard key={a} action={a} {...p} progress={progress} sensor={s.micAvailable} />;
-            }
-            })();
-            return (
-              <div
-                key={a}
-                className={`slot slot-${a} ${fresh && s.unlocked === a ? 'woke' : ''} ${hitOn && s.lastHit === a ? hitCls : ''} ${failCls(a)}`}
-                data-piece={a}
-                onPointerDownCapture={(e) => {
-                  setTried(s.commandId);
-                  // modo um toque: encostar na peça já é o gesto inteiro (o gesto de verdade nem começa)
-                  if (!s.oneTap) return;
-                  e.stopPropagation();
-                  e.preventDefault();
-                  p.onAct();
-                }}
-              >
-                {piece}
-              </div>
-            );
+            if (all && !s.pool.includes(a)) return lockedSlot(a);
+            return slot(a, s.oneTap);
           })}
         </section>
       </OneTap.Provider>
 
       {s.status === 'passing' && s.pass && (!failing || revealed) && <PassOverlay pass={s.pass} fail={s.fail} />}
 
-      {s.status === 'paused' && (
-        <Dialog className="pause-card" labelledBy="pause-title">
-          <h2 id="pause-title">
-            <Icon name="pausar" /> Pausado
-          </h2>
-          <button className="big" data-autofocus onClick={() => runner.continuePlay()}>
-            <Icon name="jogar" /> Continuar
-          </button>
-          <button className="btn2" onClick={() => runner.restart()}>
-            <Icon name="denovo" /> Recomeçar
-          </button>
-          <button className="btn2" onClick={onExit}>
-            {drill ? (
-              <>
-                <Icon name="aprender" /> Sair do desafio
-              </>
-            ) : (
-              <>
-                <Icon name="inicio" /> Sair da partida
-              </>
-            )}
-          </button>
-        </Dialog>
-      )}
+      {pauseCard}
 
       {s.status === 'over' && drill && drillGroup && (drill.won ? wonShown : s.fail && revealed) && (
         <DrillEnd
@@ -461,6 +550,130 @@ export function GameScreen({
         </Dialog>
       )}
     </main>
+  );
+}
+
+/** Quanto tempo o balão "Vez de <nome>!" fica na peça tocada na vez do outro (Cooperativo). */
+const NOT_YOURS_MS = 1200;
+
+/** O que cada peça recebe do tabuleiro. */
+type SlotPiece = { onAct: () => void; active: boolean; demo: boolean };
+
+/** A peça de cada ação no tabuleiro; sem o sensor (ou o microfone), o cartão vira botão. */
+function pieceFor(a: Action, p: SlotPiece, progress: number, s: Pick<Snapshot, 'motionAvailable' | 'micAvailable'>) {
+  switch (a) {
+    case 'twist':
+      return <TwistKnob onTwist={p.onAct} active={p.active} demo={p.demo} />;
+    case 'bop':
+      return <BopButton onBop={p.onAct} active={p.active} demo={p.demo} />;
+    case 'pull':
+      return <PullLever onPull={p.onAct} active={p.active} demo={p.demo} />;
+    case 'selfie':
+      return <SelfieCamera {...p} />;
+    case 'hammer':
+      return <HammerNail {...p} />;
+    case 'sing':
+      return <SingMic {...p} />;
+    case 'golf':
+      return <GolfClub {...p} />;
+    case 'pop':
+      return <BalloonPop {...p} />;
+    case 'scrub':
+      return <ScrubWindow {...p} />;
+    case 'flick':
+      return <FlickPad {...p} />;
+    case 'drink':
+    case 'cradle':
+    case 'answer':
+    case 'saw':
+      return <MotionCard action={a} {...p} progress={progress} sensor={s.motionAvailable} />;
+    case 'shout':
+      return <MotionCard action={a} {...p} progress={progress} sensor={s.micAvailable} />;
+  }
+}
+
+/**
+ * Fim do Cooperativo: o resultado do time duas vezes, uma em cada metade, de frente para cada um
+ * (o tablet está deitado na mesa), com os botões nas duas. A cópia de cima é só para os olhos: o
+ * leitor de tela e o teclado usam a de baixo.
+ */
+function CoopEnd({
+  coop,
+  fail,
+  score,
+  best,
+  newRecord,
+  stickers,
+  onExit,
+}: {
+  coop: CoopView;
+  fail: Fail;
+  score: number;
+  best: number;
+  newRecord: boolean;
+  stickers: StickerGain[];
+  onExit: () => void;
+}) {
+  // o erro é de quem tinha que responder (o dono da peça pedida): a frase com "Você" é só para ele
+  const erred = fail.expected ? sideOf(fail.expected, coop.sides) : null;
+  const who = (id: string) => coop.players.find((p) => p.id === id)!;
+  const panel = (side: Side) => {
+    const copy = side === 1;
+    const id = (name: string) => (copy ? undefined : name);
+    const tab = copy ? -1 : undefined;
+    return (
+      <div className={`coop-end-half side-${side}`} aria-hidden={copy || undefined}>
+        <div className="card-part card-result">
+          <p className="fail" id={id('coop-end-title')}>
+            <FailLine fail={fail} other={erred !== null && erred !== side} />
+          </p>
+          {/* mostrar o progresso, não o fracasso: sem "0 pontos" em destaque */}
+          <div id={id('coop-end-score')}>
+            {score > 0 ? (
+              <p className="final">
+                {score} {score === 1 ? 'ponto' : 'pontos'}
+              </p>
+            ) : (
+              <p className="final again">Tentem de novo!</p>
+            )}
+            {newRecord ? (
+              <p className="new-record">
+                <Icon name="festa" /> Novo recorde do time!
+                <Confetti />
+              </p>
+            ) : score > 0 && best === score ? (
+              <p className="end-best">Igualaram o recorde do time!</p>
+            ) : best > score ? (
+              <p className="end-best">
+                Recorde do time: {best} · faltaram {best - score}
+              </p>
+            ) : null}
+          </div>
+        </div>
+        <NewStickers id={id('coop-end-stickers')} gains={stickers} people={who} />
+        <div className="card-part card-actions">
+          <div className="row">
+            <button className="big" data-autofocus={copy ? undefined : true} tabIndex={tab} onClick={() => runner.restart()}>
+              <Icon name="jogar" /> Jogar de novo
+            </button>
+            <button className="btn2" tabIndex={tab} onClick={onExit}>
+              <Icon name="inicio" /> Início
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+  return (
+    <Dialog
+      overlayClass="coop-end-overlay"
+      className="coop-end"
+      labelledBy="coop-end-title"
+      describedBy="coop-end-score coop-end-stickers"
+    >
+      {panel(0)}
+      {panel(1)}
+    </Dialog>
   );
 }
 

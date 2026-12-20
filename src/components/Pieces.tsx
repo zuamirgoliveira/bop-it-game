@@ -2,6 +2,7 @@ import { useRef, useState, PointerEvent, CSSProperties } from 'react';
 import { ACTIONS } from '../engine/actions';
 import { GestureDesc, pieceA11y } from './a11y';
 import { GestureHint } from './GestureHint';
+import { useFlip } from './flip';
 
 /*
  * As peças são brinquedos de plástico macio desenhados em SVG (proposta, 8.1): contorno
@@ -178,6 +179,7 @@ export const PULL_MINI = (
 export function PullLever({ onPull, active, demo }: { onPull: () => void; active: boolean; demo?: boolean }) {
   const st = useRef({ y0: 0, fired: false });
   const [dy, setDy] = useState(0);
+  const k = useFlip(); // na metade girada do Cooperativo, "para baixo" é para cima na tela
 
   return (
     <div
@@ -189,7 +191,7 @@ export function PullLever({ onPull, active, demo }: { onPull: () => void; active
       }}
       onPointerMove={(e) => {
         if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-        const d = Math.max(0, Math.min(120, e.clientY - st.current.y0));
+        const d = Math.max(0, Math.min(120, (e.clientY - st.current.y0) * k));
         setDy(d);
         if (!st.current.fired && d >= PULL_PX) {
           st.current.fired = true;

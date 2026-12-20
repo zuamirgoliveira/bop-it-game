@@ -986,17 +986,18 @@ export class Runner {
         // comemorações: elogio a cada 5 seguidos (não no minidesafio, que acaba em 5) e o recorde batido
         const streak = this.snap.streak + 1;
         const praise = this.snap.drill ? null : praiseFor(streak);
-        // (no Passa! e no Revezamento, o recorde é do grupo: não há "Novo recorde!" no meio)
-        const record =
-          !this.session && !this.relay && !this.coop && !this.snap.drill && !this.snap.endless &&
-          passedRecord(this.game.score, this.snap.best);
+        // (no Passa! e no Revezamento, o recorde é do grupo: não há "Novo recorde!" no meio). No
+        // Cooperativo, o placar é o do time, e o recorde também: o aviso vale, mas a figurinha
+        // "Recorde batido" ("passe o seu recorde") não
+        const passed = !this.session && !this.relay && !this.snap.drill && !this.snap.endless && passedRecord(this.game.score, this.snap.best);
+        const record = passed && !this.coop;
         this.set({
           score: this.game.score, command: null, ...this.pieces(),
           ...(grew ? { unlocked: this.game.pool[this.game.pool.length - 1], unlockId: this.snap.unlockId + 1 } : {}),
           ...(moved ? { layout: this.newLayout(), layoutId: this.snap.layoutId + 1 } : {}),
           lastHit: action, hitId: this.snap.hitId + 1, streak,
           ...(praise ? { praise, praiseId: this.snap.praiseId + 1 } : {}),
-          ...(record ? { recordId: this.snap.recordId + 1 } : {}),
+          ...(passed ? { recordId: this.snap.recordId + 1 } : {}),
           ...(this.session ? { pass: this.passView({ reason: null }) } : {}),
         });
         // álbum: as figurinhas deste acerto (as peças liberadas só contam no Ação solo)

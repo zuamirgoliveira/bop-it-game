@@ -792,6 +792,20 @@ select {
   font-size: 1.2rem;
   text-align: left;
 }
+/* "Jogar junto": cada modo com o nome e uma frase do que é */
+.together-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.together-text strong {
+  font-size: 1.3rem;
+}
+.together-text small {
+  font-size: 1rem;
+  color: var(--muted);
+  text-wrap: balance;
+}
 .settings-item.column {
   flex-direction: column;
   align-items: stretch;
@@ -1885,6 +1899,277 @@ select {
 .board.all .motion-card {
   width: calc(var(--s) * 0.74);
 }
+/* ---------- Cooperativo: tela dividida (modo-jogo.md, seção 2) ----------
+   O tablet deitado na mesa, uma pessoa de cada lado. A metade de cima (lado 1) fica girada 180°,
+   de frente para quem está do outro lado. Cada metade tem o seu cabeçalho junto da divisa (a
+   faixa sem peças entre os dois tabuleiros também segura a palma da mão apoiada) e as 5 peças do
+   dono do lado de quem joga. No código, a metade de baixo vem antes (1º jogador) */
+.game.coop {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: 'top' 'divider' 'bottom';
+}
+.coop-half {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.coop-half.side-0 {
+  grid-area: bottom;
+}
+.coop-half.side-1 {
+  grid-area: top;
+  rotate: 180deg;
+}
+.coop-divider {
+  grid-area: divider;
+  height: 4px;
+  margin: 0 2rem;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--on-bg) 18%, transparent);
+}
+/* o cabeçalho de cada metade: Pausar e quem joga ali | o comando ou "Vez de…" | vidas e placar */
+.coop-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-areas: 'left callout right';
+  align-items: start;
+  gap: var(--sp-3);
+  padding: var(--sp-2) 1rem 0;
+}
+/* a área do comando só mostra: o toque ali (perto da divisa) não faz nada */
+.coop-strip > .callout {
+  grid-area: callout;
+  pointer-events: none;
+}
+/* em pé, a metade é estreita: Pausar e quem joga | placar em cima, e o comando embaixo (como
+   no cabeçalho da partida solo) */
+@media (orientation: portrait) {
+  .coop-strip {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas: 'left right' 'callout callout';
+    row-gap: 0;
+  }
+}
+.coop-strip .callout {
+  --cmd-size: clamp(2.25rem, 6.5vmin, 2.75rem);
+  height: calc(var(--cmd-size) + 3.6rem);
+  padding-top: 0.2rem;
+}
+.coop-strip .rhythm {
+  top: calc(0.2rem + var(--cmd-size) + 0.35rem);
+}
+.coop-strip .speedup,
+.coop-strip .cmd-hint {
+  bottom: 0.1rem;
+  font-size: 1.1rem;
+}
+.coop-strip .speedup small {
+  font-size: 0.95rem;
+}
+.coop-strip .oops-line {
+  font-size: 1.3rem;
+}
+.coop-strip .oops-more {
+  font-size: 1.2rem;
+}
+/* Pausar e quem joga numa linha só: o nome longo encurta (…) em vez de quebrar, e a faixa não
+   cresce (no Alto contraste, as peças ficariam menores do que o Puxa! precisa) */
+.coop-strip .hud-side.left {
+  flex-wrap: nowrap;
+}
+.coop-strip .turn {
+  min-width: 0;
+}
+/* Pausar só com o ícone (são dois, um em cada metade): o nome vai para o leitor de tela */
+.coop-pause {
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 1.4rem;
+}
+/* na metade de quem não responde, no lugar do comando: de quem é a vez, na cor dessa pessoa */
+.coop-wait {
+  height: var(--cmd-size);
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 1rem;
+  border-radius: var(--r-pill);
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: pop 0.18s ease-out;
+}
+/* as 5 peças de cada um, nos encaixes do Ação. Deitado, numa linha; em pé, 3 perto de quem joga
+   e 2 perto da divisa. As primeiras a entrar ficam no meio (e, em pé, na fileira de quem joga) */
+.board.all.coop-board {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: 1fr;
+}
+.board.all.coop-board > .slot {
+  --s: min((100cqw - 4 * var(--sp-2)) / 5, 100cqh);
+  grid-row: 1;
+}
+.board.all.coop-board > .slot:nth-child(1) { grid-column: 3; }
+.board.all.coop-board > .slot:nth-child(2) { grid-column: 4; }
+.board.all.coop-board > .slot:nth-child(3) { grid-column: 2; }
+.board.all.coop-board > .slot:nth-child(4) { grid-column: 5; }
+.board.all.coop-board > .slot:nth-child(5) { grid-column: 1; }
+@media (orientation: portrait) {
+  .board.all.coop-board {
+    grid-template-columns: repeat(6, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+  }
+  .board.all.coop-board > .slot {
+    --s: min((100cqw - 2 * var(--sp-2)) / 3, (100cqh - var(--sp-2)) / 2);
+    grid-row: 2;
+  }
+  .board.all.coop-board > .slot:nth-child(1) { grid-column: 3 / span 2; }
+  .board.all.coop-board > .slot:nth-child(2) { grid-column: 5 / span 2; }
+  .board.all.coop-board > .slot:nth-child(3) { grid-column: 1 / span 2; }
+  .board.all.coop-board > .slot:nth-child(4) { grid-column: 4 / span 2; grid-row: 1; }
+  .board.all.coop-board > .slot:nth-child(5) { grid-column: 2 / span 2; grid-row: 1; }
+}
+/* peça tocada na vez do outro: não conta, e um balão diz de quem é a vez */
+.coop-not-yours {
+  position: absolute;
+  top: 0.35rem;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 3;
+  padding: 0.2em 0.7em;
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 2px 0 var(--outline);
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: pop 0.18s ease-out;
+}
+/* fim do Cooperativo: o resultado do time em cada metade, de frente para cada um. Os dois
+   cartões cobrem quase tudo: o fundo é opaco (pela fresta, só se veriam pedaços do jogo) */
+.overlay.coop-end-overlay {
+  padding: 0;
+  place-items: stretch;
+  background: var(--bg);
+}
+.card.coop-end {
+  height: 100dvh;
+  max-width: none;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: 0;
+  background: none;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: 'top' 'bottom';
+  gap: var(--sp-5);
+}
+.coop-end-half {
+  --card-gap: var(--sp-2);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--card-gap);
+  padding: var(--sp-3) var(--sp-5);
+  border-radius: var(--r-xl);
+  background: var(--bg2);
+}
+.coop-end-half.side-0 {
+  grid-area: bottom;
+}
+.coop-end-half.side-1 {
+  grid-area: top;
+  rotate: 180deg;
+}
+/* cada cartão tem só meia tela: letras um degrau menores que as do fim da partida solo (no Alto
+   contraste, 25% maiores, ainda cabem) */
+.coop-end-half .fail {
+  max-width: 24rem;
+  font-size: 1.35rem;
+  text-wrap: balance;
+}
+.coop-end-half .final,
+.coop-end-half .new-record,
+.coop-end-half .end-best {
+  margin: 0;
+}
+.coop-end-half .final {
+  font-size: 2.75rem;
+}
+.coop-end-half .final.again {
+  font-size: 2.25rem;
+}
+.coop-end-half .new-record {
+  font-size: 1.4rem;
+}
+.coop-end-half .end-best {
+  font-size: 1.1rem;
+}
+.coop-end-half .new-stickers {
+  margin: 0;
+}
+.coop-end-half .new-stickers .sticker {
+  --sk: 2.75rem;
+}
+.coop-end-half .big {
+  padding-inline: 1.25rem;
+}
+/* deitado, cada metade é larga e baixa: o resultado, as figurinhas e os botões lado a lado */
+@media (orientation: landscape) {
+  .coop-end-half {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    grid-template-areas: 'result stickers actions';
+    justify-content: center;
+    align-items: center;
+    column-gap: var(--sp-4);
+  }
+  .coop-end-half > .card-part {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--card-gap);
+  }
+  .coop-end-half > .card-result {
+    grid-area: result;
+  }
+  .coop-end-half > .new-stickers {
+    grid-area: stickers;
+    margin: 0;
+    padding-left: var(--sp-4);
+    border-left: 2px solid color-mix(in srgb, var(--on-bg) 25%, transparent);
+  }
+  .coop-end-half > .card-actions {
+    grid-area: actions;
+  }
+  .coop-end-half > .card-actions .row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--sp-3);
+  }
+  .coop-end-half .new-stickers ul {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+}
+
 /* ---------- peças de toque e de sensor: desenhos em SVG numa caixa quadrada ----------
    Nas peças que são um botão (Selfie!, Martela!, Canta!, Estoura!, cartões de sensor), o
    botão é a caixa */
@@ -3405,7 +3690,8 @@ select {
   margin-top: 0.5rem;
   transition: opacity 0.2s;
 }
-.pass-ready:disabled {
+.pass-ready:disabled,
+.pass-foot .big:disabled {
   opacity: 0.35;
 }
 

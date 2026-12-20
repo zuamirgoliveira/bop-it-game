@@ -3,6 +3,7 @@ import { ACTIONS } from '../engine/actions';
 import type { PieceProps } from './TouchExtras';
 import { GestureDesc, pieceA11y } from './a11y';
 import { GestureHint } from './GestureHint';
+import { useFlip } from './flip';
 
 const POP_TAPS = 3;
 const POP_GAP_MS = 1200;
@@ -167,6 +168,8 @@ export function ScrubWindow({ onAct, active, demo }: PieceProps) {
   const [pct, setPct] = useState(0);
   const [round, setRound] = useState(0);
   const [shine, setShine] = useState(false);
+  // na metade girada do Cooperativo, o canto de cima à esquerda da janela fica embaixo à direita na tela
+  const flipped = useFlip() < 0;
 
   // pinta a sujeira (a cada rodada)
   useEffect(() => {
@@ -194,8 +197,8 @@ export function ScrubWindow({ onAct, active, demo }: PieceProps) {
     if (locked.current) return;
     const c = canvas.current!;
     const r = c.getBoundingClientRect();
-    const x = clientX - r.left;
-    const y = clientY - r.top;
+    const x = flipped ? r.right - clientX : clientX - r.left;
+    const y = flipped ? r.bottom - clientY : clientY - r.top;
     const dpr = c.width / r.width;
     const ctx = c.getContext('2d')!;
     ctx.globalCompositeOperation = 'destination-out';
