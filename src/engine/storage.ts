@@ -59,13 +59,13 @@ export function saveSettings(p: Partial<Settings>) {
   write('bopit.settings', cache);
 }
 
-/** Modos com recorde do grupo (pontos somados de todos), guardado fora dos perfis. */
-const GROUP_MODES = ['passa', 'revez'];
+/** Modos com recorde do grupo (os pontos de todos juntos), guardado fora dos perfis. */
+const GROUP_MODES = ['passa', 'revez', 'coop'];
 
 /**
  * Recorde de um modo. Nos modos solo, é do perfil ativo; sem perfil, vale o recorde geral
- * (o de antes dos perfis). No Passa! e no Revezamento, é do grupo (pontos somados), nunca de
- * um perfil.
+ * (o de antes dos perfis). No Passa!, no Revezamento e no Cooperativo, é do grupo (os pontos de
+ * todos juntos), nunca de um perfil.
  */
 export function getBest(mode: string): number {
   const p = GROUP_MODES.includes(mode) ? null : activeProfile();

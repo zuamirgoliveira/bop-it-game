@@ -5,6 +5,7 @@ import {
 import { HELP, Player, Profile, activeProfile, addLearned, loadLearned } from './players';
 import { DRILL_BPM, DRILL_HITS, groupById } from './lessons';
 import { PassSession, RelaySession } from './session';
+import { coopExtraBeats, coopSides, coopTuning, createCoopOrder, sideOf, type Side, type Sides } from './coop';
 import { MotionTracker } from './motion';
 import { MicMeter } from './mic';
 import { loadNames, loadVoices } from './voices';
@@ -17,9 +18,9 @@ import {
 import { Errors, Glow, LIVES, applyTuning, tuningOf, unlockOrderFor } from './tuning';
 import { getBest, setBest, getSettings } from './storage';
 import { passedRecord, praiseFor } from './cheer';
-import { type StickerId, award, hitStickers, loadStickers, passStickers, speedStickers } from './album';
+import { STREAK_STICKERS, type StickerId, award, hitStickers, loadStickers, passStickers, speedStickers } from './album';
 
-export type Mode = 'vox' | 'beat' | 'acao' | 'passa' | 'revez';
+export type Mode = 'vox' | 'beat' | 'acao' | 'passa' | 'revez' | 'coop';
 /** Conjunto de peças usado no Passa! e no Revezamento. */
 export type PieceSet = 'vox' | 'acao';
 
@@ -79,6 +80,26 @@ export interface DrillView {
   goal: number;
   /** Fez os `goal` acertos (status `over`, sem `fail`). */
   won: boolean;
+}
+
+/**
+ * Cooperativo (coop.ts): as duas pessoas, as peças de cada lado (as 5 de cada uma, na ordem em
+ * que entram) e as ajudas que cada metade da tela mostra. O lado 0 é o de baixo; o 1, o de cima.
+ */
+export interface CoopView {
+  players: [Player, Player];
+  sides: Sides;
+  /** Um toque (toda peça do lado funciona com um toque) e a barra de prazo, de cada lado. */
+  oneTap: [boolean, boolean];
+  timeBar: [boolean, boolean];
+}
+
+/** O que o runner guarda do Cooperativo: as peças que cada um já sabe e as figurinhas que tem. */
+interface CoopState {
+  players: [Player, Player];
+  sides: Sides;
+  learned: [Set<Action>, Set<Action>];
+  have: [Set<StickerId>, Set<StickerId>];
 }
 
 export interface Snapshot {
@@ -154,6 +175,11 @@ export interface Snapshot {
   micAvailable: boolean;
   /** Minidesafio do Aprender em andamento ou no fim (null nas partidas). */
   drill: DrillView | null;
+  /** Cooperativo (null nos outros modos). */
+  coop: CoopView | null;
+  /** Cooperativo: a peça tocada na vez do outro (não conta) e um contador, para o aviso na peça. */
+  notYours: Action | null;
+  notYoursId: number;
 }
 
 const TICK_MS = 25;
@@ -176,7 +202,7 @@ export class Runner {
     count: 0, beat: -1, timeBar: true, demo: false, level: 1, speedupId: 0, command: null, pool: CLASSIC_POOL, nextPiece: null, unlocked: null, unlockId: 0,
     commandId: 0, glow: true, lives: null, endless: false, oneTap: false, off: [], layout: null, layoutId: 0,
     lastHit: null, hitId: 0, streak: 0, praise: null, praiseId: 0, recordId: 0, stickers: [], fail: null, best: 0, newRecord: false,
-    motionProgress: 0, motionAvailable: false, micAvailable: false, drill: null,
+    motionProgress: 0, motionAvailable: false, micAvailable: false, drill: null, coop: null, notYours: null, notYoursId: 0,
   };
   private session: PassSession | null = null;
   /** Revezamento: de quem é a vez e os pontos de cada um. */
@@ -186,6 +212,9 @@ export class Runner {
   private relayBest = 0;
   /** "Pronto!" do Revezamento já tocado (a partida da vez está começando): um segundo toque não recomeça. */
   private relayStarting = false;
+  /** Cooperativo: os dois e as peças de cada um. */
+  private coop: CoopState | null = null;
+  private lastCoop: [Player, Player] | null = null;
   /** Ordem de liberação das peças da partida (só no Ação). */
   private order: Action[] | null = null;
   /** As peças trocam de lugar a cada `SHUFFLE_EVERY` pontos (predefinição Desafio, modos solo). */
@@ -320,6 +349,8 @@ export class Runner {
     o: {
       /** A vez de alguém no Revezamento (o resto da sessão continua). */
       relay?: boolean;
+      /** Cooperativo: os dois jogam a mesma partida (`me` fica null). */
+      coop?: CoopState;
       errors: Errors;
       /** As peças trocam de lugar a cada `SHUFFLE_EVERY` pontos (ajuste do perfil; nunca no minidesafio). */
       shuffle: boolean;
@@ -327,7 +358,7 @@ export class Runner {
       order: Action[] | null;
       /** Sensores e microfone que as peças em jogo usam. */
       sensors: { motion: boolean; mic: boolean };
-      snap: Pick<Snapshot, 'mode' | 'pieceSet' | 'best' | 'endless' | 'off' | 'drill'> & Partial<Pick<Snapshot, 'pass' | 'stickers'>>;
+      snap: Pick<Snapshot, 'mode' | 'pieceSet' | 'best' | 'endless' | 'off' | 'drill'> & Partial<Pick<Snapshot, 'pass' | 'stickers' | 'coop'>>;
     },
   ) {
     await this.ensureAudio();
@@ -339,12 +370,15 @@ export class Runner {
     this.order = o.order;
     this.shuffle = o.shuffle;
     this.game = game;
-    this.applyTurn(me);
+    this.coop = o.coop ?? null;
+    if (this.coop) this.applyCoop();
+    else this.applyTurn(me);
     this.asked.clear();
     this.errors = o.errors;
     this.livesLeft = o.errors === 'vidas' ? LIVES : 0;
     this.idleMisses = 0;
-    recordGame(me?.id ?? '', helpsOf(me, o.errors)); // relatório: a partida e as ajudas ligadas
+    // relatório: a partida e as ajudas ligadas (no Cooperativo, de cada um dos dois)
+    for (const p of this.coop ? this.coop.players : [me]) recordGame(p?.id ?? '', helpsOf(p, o.errors));
     game.start(this.audio!.now + 0.15);
     this.visual = [];
     this.session = null;
@@ -352,7 +386,7 @@ export class Runner {
     this.set({
       status: 'countin', pass: null, score: 0, bpm: game.bpm,
       count: 0, beat: -1, level: 1, command: null, ...this.pieces(), layout: null,
-      lastHit: null, streak: 0, stickers: [], fail: null, newRecord: false,
+      lastHit: null, streak: 0, stickers: [], fail: null, newRecord: false, coop: null, notYours: null,
       lives: this.livesLeft ? { left: this.livesLeft, max: LIVES } : null,
       ...o.snap,
     });
@@ -390,8 +424,43 @@ export class Runner {
     this.learnerId = p?.id ?? '';
     this.learned = new Set(loadLearned(this.learnerId));
     this.have = new Set(loadStickers(this.learnerId));
-    this.game!.setLearning(ALL_ACTIONS.filter((a) => !this.learned.has(a)));
+    this.game!.setLearning(this.learning());
     this.set({ oneTap: t.oneTap, timeBar: t.timeBar, ...this.sensorFlags() });
+  }
+
+  /**
+   * Cooperativo: o Tempo extra de cada um já está nas peças dele (`coopExtraBeats`); tocar antes
+   * da hora não conta (criança pequena antecipa, e o modo não cria culpado); a peça pedida sempre
+   * brilha (é o sinal de quem responde); sem sensores nem microfone. Um toque e a barra de prazo
+   * valem por lado (`CoopView`).
+   */
+  private applyCoop() {
+    const g = this.game!;
+    g.setTurnExtraBeats(0);
+    g.setIgnoreEarly(true);
+    this.glowMode = 'sempre';
+    this.touchOnly = true;
+    this.coopFocus(0);
+    g.setLearning(this.learning());
+    this.set({ oneTap: false, timeBar: true, ...this.sensorFlags() });
+  }
+
+  /**
+   * Cooperativo: quem responde agora (o dono da peça, ou o lado `side`). Os acertos, as peças
+   * aprendidas, as figurinhas e o relatório vão para essa pessoa.
+   */
+  private coopFocus(of: Action | Side) {
+    const c = this.coop!;
+    const side = typeof of === 'number' ? of : sideOf(of, c.sides);
+    this.learnerId = c.players[side].id;
+    this.learned = c.learned[side];
+    this.have = c.have[side];
+  }
+
+  /** Peças que quem vai responder ainda não sabe (a mão animada e o prazo de peça nova). */
+  private learning(): Action[] {
+    const c = this.coop;
+    return ALL_ACTIONS.filter((a) => !(c ? c.learned[sideOf(a, c.sides)] : this.learned).has(a));
   }
 
   /**
@@ -412,7 +481,7 @@ export class Runner {
     if (this.learned.has(action)) return;
     this.learned.add(action);
     addLearned(this.learnerId, action);
-    this.game?.setLearning(ALL_ACTIONS.filter((a) => !this.learned.has(a)));
+    this.game?.setLearning(this.learning());
   }
 
   /**
@@ -435,6 +504,7 @@ export class Runner {
     if (this.snap.drill) this.startDrill(this.snap.drill.group, { mic: this.micWanted });
     else if (this.snap.mode === 'passa' && this.lastPass) this.startPass(this.lastPass.players, this.lastPass.set, { mic: this.micWanted });
     else if (this.snap.mode === 'revez' && this.lastRelay) this.startRelay(this.lastRelay.players, this.lastRelay.set, { mic: this.micWanted });
+    else if (this.snap.mode === 'coop' && this.lastCoop) this.startCoop(this.lastCoop);
     else this.start(this.snap.mode, { mic: this.micWanted });
   }
 
@@ -476,13 +546,14 @@ export class Runner {
     this.shuffle = false; // nem trocam de lugar: o tablet passa de mão em mão
     this.lastPass = { players, set };
     this.relay = null;
+    this.coop = null;
     this.session = new PassSession(players);
     for (const p of players) recordGame(p.id, helpsOf(p, 'acaba'));
     this.newPassGame(set);
     this.set({
       status: 'passing', mode: 'passa', pieceSet: set, score: 0, bpm: this.game!.bpm, count: 0, level: 1, command: null,
       ...this.pieces(), lastHit: null, streak: 0, stickers: [], fail: null, best: getBest('passa'), newRecord: false, lives: null, endless: false,
-      off: [], oneTap: false, drill: null, layout: null,
+      off: [], oneTap: false, drill: null, layout: null, coop: null, notYours: null,
       pass: this.passView({ reason: 'start', readyAt: 0 }),
     });
     const first = this.session.player;
@@ -545,6 +616,7 @@ export class Runner {
     this.stopTimer();
     this.clearOops();
     this.session = null;
+    this.coop = null;
     this.relay = new RelaySession(players);
     this.lastRelay = { players, set };
     this.relayBest = getBest('revez');
@@ -556,7 +628,7 @@ export class Runner {
     this.set({
       status: 'passing', mode: 'revez', pieceSet: set, score: 0, bpm: game.bpm, count: 0, level: 1, command: null,
       ...this.pieces(), lastHit: null, streak: 0, stickers: [], fail: null, best: 0, newRecord: false, lives: null,
-      endless: false, off: order ? tune.off : [], oneTap: false, drill: null, layout: null,
+      endless: false, off: order ? tune.off : [], oneTap: false, drill: null, layout: null, coop: null, notYours: null,
       pass: this.relayView({ reason: 'start' }),
     });
     const first = this.relay.player;
@@ -624,6 +696,42 @@ export class Runner {
     this.wakeLock?.release().catch(() => {});
     this.wakeLock = null;
     this.unlockOrientation();
+  }
+
+  // ---------- Cooperativo ----------
+
+  /**
+   * Começa o Cooperativo (modo-jogo.md, seção 2): o tablet deitado na mesa, `players[0]` embaixo e
+   * `players[1]` em cima. Uma partida só, do time: as peças entram como no Ação (só as de toque),
+   * alternando os lados, no ritmo do mais calmo dos dois. Chamar dentro do toque.
+   */
+  async startCoop(players: [Player, Player]) {
+    this.micWanted = false;
+    const order = createCoopOrder();
+    const sides = coopSides(order);
+    const [ta, tb] = [tuningOf(players[0]), tuningOf(players[1])];
+    const team = coopTuning(ta, tb);
+    const cfg = applyTuning(
+      { ...ACTION_CONFIG, pool: (score: number) => actionModePool(score, order), extraBeats: coopExtraBeats(sides, players) },
+      team,
+    );
+    this.lastCoop = players;
+    const endless = team.errors === 'sem-fim';
+    await this.begin(null, new Game(cfg), {
+      coop: {
+        players, sides,
+        learned: [new Set(loadLearned(players[0].id)), new Set(loadLearned(players[1].id))],
+        have: [new Set(loadStickers(players[0].id)), new Set(loadStickers(players[1].id))],
+      },
+      errors: team.errors,
+      shuffle: false,
+      order,
+      sensors: { motion: false, mic: false },
+      snap: {
+        mode: 'coop', pieceSet: 'acao', best: endless ? 0 : getBest('coop'), endless, off: [], drill: null,
+        coop: { players, sides, oneTap: [ta.oneTap, tb.oneTap], timeBar: [ta.timeBar, tb.timeBar] },
+      },
+    });
   }
 
   private readyIn(ms: number) {
@@ -744,6 +852,7 @@ export class Runner {
         // contagem 4-3-2-1 e os 4 pontos da batida, no instante em que cada batida é ouvida
         this.set({ count: e.count, beat: e.index % BEATS_PER_BAR });
       } else if (e.type === 'command') {
+        if (this.coop) this.coopFocus(e.action); // a mão animada é de quem vai responder
         this.cmdWindow = { start: e.time, end: e.deadline };
         const n = (this.asked.get(e.action) ?? 0) + 1;
         this.asked.set(e.action, n);
@@ -846,6 +955,15 @@ export class Runner {
     const sensors = this.sensorFlags();
     if (source === 'touch' && touchIgnored(this.snap.command, { motion: sensors.motionAvailable, mic: sensors.micAvailable }))
       return;
+    if (this.coop) {
+      // Cooperativo: a peça do outro lado, na vez do outro, não conta (a peça avisa de quem é a vez)
+      const cmd = this.snap.command;
+      if (cmd && sideOf(action, this.coop.sides) !== sideOf(cmd, this.coop.sides)) {
+        this.set({ notYours: action, notYoursId: this.snap.notYoursId + 1 });
+        return;
+      }
+      this.coopFocus(action);
+    }
     const a = this.audio;
     navigator.vibrate?.(25);
     const events = this.game.input(action, this.heardNow());
@@ -870,7 +988,8 @@ export class Runner {
         const praise = this.snap.drill ? null : praiseFor(streak);
         // (no Passa! e no Revezamento, o recorde é do grupo: não há "Novo recorde!" no meio)
         const record =
-          !this.session && !this.relay && !this.snap.drill && !this.snap.endless && passedRecord(this.game.score, this.snap.best);
+          !this.session && !this.relay && !this.coop && !this.snap.drill && !this.snap.endless &&
+          passedRecord(this.game.score, this.snap.best);
         this.set({
           score: this.game.score, command: null, ...this.pieces(),
           ...(grew ? { unlocked: this.game.pool[this.game.pool.length - 1], unlockId: this.snap.unlockId + 1 } : {}),
@@ -881,22 +1000,27 @@ export class Runner {
           ...(this.session ? { pass: this.passView({ reason: null }) } : {}),
         });
         // álbum: as figurinhas deste acerto (as peças liberadas só contam no Ação solo)
-        const acaoSolo = !this.session && this.snap.pieceSet === 'acao';
-        this.give(
-          hitStickers({
-            streak,
-            record,
-            unlocked: acaoSolo && grew,
-            allUnlocked: acaoSolo && grew && this.snap.nextPiece === null,
-            learned: this.learned.size,
-          }),
-        );
+        const acaoSolo = !this.session && !this.coop && this.snap.pieceSet === 'acao';
+        const gains = hitStickers({
+          streak,
+          record,
+          unlocked: acaoSolo && grew,
+          allUnlocked: acaoSolo && grew && this.snap.nextPiece === null,
+          learned: this.learned.size,
+        });
+        if (this.coop) {
+          // no Cooperativo, a sequência é do time: as figurinhas de sequência vão para os dois
+          const team = gains.filter((id) => STREAK_STICKERS.some(([, s]) => s === id));
+          this.give(gains.filter((id) => !team.includes(id)));
+          for (const p of this.coop.players) this.give(team, p.id);
+        } else this.give(gains);
         if (this.snap.drill && this.game.score >= this.snap.drill.goal) return this.winDrill();
       } else if (e.type === 'speedup') {
         a.speedup(a.now + 0.15);
         this.set({ bpm: e.bpm, level: this.snap.level + 1, speedupId: this.snap.speedupId + 1 });
-        // no Passa!, a velocidade é do grupo: a figurinha fica para os modos solo
-        if (!this.session && !this.snap.drill) this.give(speedStickers(this.snap.level));
+        // no Passa!, a velocidade é do grupo: a figurinha fica para os modos solo (e para o time, no Cooperativo)
+        if (this.coop) for (const p of this.coop.players) this.give(speedStickers(this.snap.level), p.id);
+        else if (!this.session && !this.snap.drill) this.give(speedStickers(this.snap.level));
       } else if (e.type === 'fail') {
         this.handleFail(e);
       }
@@ -904,7 +1028,9 @@ export class Runner {
   }
 
   private handleFail(e: Extract<GameEvent, { type: 'fail' }>) {
-    // relatório: o erro é de quem está com o tablet (no Passa!, o da vez)
+    // relatório: o erro é de quem está com o tablet (no Passa!, o da vez; no Cooperativo, o dono da peça pedida)
+    const of = e.expected ?? e.got;
+    if (this.coop && of) this.coopFocus(of);
     recordFail(this.learnerId, e.reason, e.expected, e.got);
     if (this.session) return this.handlePassFail(e);
     if (this.relay) return this.handleRelayFail(e);
