@@ -388,49 +388,7 @@ export function GameScreen({
       )}
 
       {s.status === 'over' && s.pass?.ranking && revealed && (
-        <Dialog className="podium" labelledBy="podium-title">
-            <p className="podium-title" id="podium-title">
-              <Icon name="trofeu" /> {byId(s.pass, s.pass.ranking[0]).name} venceu!
-            </p>
-            {s.pass.ranking.map((id, i) => {
-              const p = byId(s.pass!, id);
-              return (
-                <div key={id} className={`podium-row ${i === 0 ? 'first' : ''}`} style={{ borderColor: tint(p.color) }}>
-                  <span className="podium-pos">
-                    <span className="sr-only">{i + 1}º lugar:</span>
-                    <span aria-hidden="true">{['🥇', '🥈', '🥉', '4º'][i]}</span>
-                  </span>
-                  <span className="podium-avatar" aria-hidden="true">
-                    {p.avatar}
-                  </span>
-                  <span className="podium-name">{p.name}</span>
-                  <span className="podium-pts">
-                    {s.pass!.duel ? `${s.pass!.wins[id]} rodadas · ` : ''}
-                    {s.pass!.hits[id]} acertos
-                  </span>
-                </div>
-              );
-            })}
-            {/* o recorde do Passa! é a soma dos acertos de todos: dito por extenso */}
-            {s.newRecord ? (
-              <p className="new-record">
-                <Icon name="festa" /> Novo recorde do grupo: {s.score} acertos juntos!
-              </p>
-            ) : (
-              <p className="end-best">
-                Juntos: {s.score} {s.score === 1 ? 'acerto' : 'acertos'}
-                {s.best > 0 && ` · recorde do grupo: ${s.best}`}
-              </p>
-            )}
-            <div className="row">
-              <button className="big" data-autofocus onClick={() => runner.restart()}>
-                <Icon name="jogar" /> Jogar de novo
-              </button>
-              <button className="btn2" onClick={onExit}>
-                <Icon name="inicio" /> Início
-              </button>
-            </div>
-        </Dialog>
+        <Podium pass={s.pass} ranking={s.pass.ranking} score={s.score} best={s.best} newRecord={s.newRecord} onExit={onExit} />
       )}
 
       {s.status === 'over' && s.fail && !s.pass && !drill && revealed && (
@@ -480,6 +438,96 @@ export function GameScreen({
 }
 
 const byId = (pass: PassView, id: string): Player => pass.players.find((p) => p.id === id)!;
+
+/** Medalhas do pódio (emoji, como os bichos: o leitor de tela lê "1º lugar"). */
+const MEDALS = ['🥇', '🥈', '🥉'];
+
+/**
+ * Fim do Passa!: os 3 primeiros em degraus (o 1º no meio, mais alto; o 2º à esquerda; no duelo,
+ * só os dois degraus), com o confete saindo de quem venceu, e o 4º numa linha embaixo. No código,
+ * a ordem é a da classificação (o leitor de tela lê do 1º ao último); o CSS põe os degraus no lugar.
+ */
+function Podium({
+  pass,
+  ranking,
+  score,
+  best,
+  newRecord,
+  onExit,
+}: {
+  pass: PassView;
+  ranking: string[];
+  score: number;
+  best: number;
+  newRecord: boolean;
+  onExit: () => void;
+}) {
+  const hits = (id: string) => `${pass.hits[id]} ${pass.hits[id] === 1 ? 'acerto' : 'acertos'}`;
+  return (
+    <Dialog className="podium" labelledBy="podium-title">
+      <p className="podium-title" id="podium-title">
+        <Icon name="trofeu" /> {byId(pass, ranking[0]).name} venceu!
+      </p>
+      <ol className="podium-steps">
+        {ranking.slice(0, 3).map((id, i) => {
+          const p = byId(pass, id);
+          return (
+            <li key={id} className={`podium-step p${i + 1}`}>
+              <span className="podium-avatar" aria-hidden="true">
+                {p.avatar}
+                {i === 0 && <Confetti />}
+              </span>
+              <span className="podium-name">
+                <span className="sr-only">{i + 1}º lugar: </span>
+                {p.name}
+              </span>
+              <span className="podium-block" style={{ background: tint(p.color) }}>
+                <span className="podium-medal" aria-hidden="true">
+                  {MEDALS[i]}
+                </span>
+                {pass.duel && (
+                  <span>
+                    {pass.wins[id]} {pass.wins[id] === 1 ? 'rodada' : 'rodadas'}
+                  </span>
+                )}
+                <span>{hits(id)}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      {ranking.slice(3).map((id, i) => {
+        const p = byId(pass, id);
+        return (
+          <p key={id} className="podium-rest">
+            <span className="sr-only">{i + 4}º lugar: </span>
+            <span aria-hidden="true">{i + 4}º</span> <Emoji>{p.avatar}</Emoji> {p.name} · {hits(id)}
+          </p>
+        );
+      })}
+      {/* o recorde do Passa! é a soma dos acertos de todos: dito por extenso */}
+      {newRecord ? (
+        <p className="new-record">
+          <Icon name="festa" /> Novo recorde do grupo: {score} acertos juntos!
+          <Confetti />
+        </p>
+      ) : (
+        <p className="end-best">
+          Juntos: {score} {score === 1 ? 'acerto' : 'acertos'}
+          {best > 0 && ` · recorde do grupo: ${best}`}
+        </p>
+      )}
+      <div className="row">
+        <button className="big" data-autofocus onClick={() => runner.restart()}>
+          <Icon name="jogar" /> Jogar de novo
+        </button>
+        <button className="btn2" onClick={onExit}>
+          <Icon name="inicio" /> Início
+        </button>
+      </div>
+    </Dialog>
+  );
+}
 
 /**
  * Fim do minidesafio. Venceu: depois do Clássico, o convite é jogar; depois dos outros

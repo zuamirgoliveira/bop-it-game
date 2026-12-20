@@ -3406,36 +3406,97 @@ select {
 .podium {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  min-width: min(26rem, 100%);
-}
-.podium-row {
-  display: flex;
   align-items: center;
   gap: 0.6rem;
-  border: 3px solid;
-  border-radius: var(--r-md);
-  padding: 0.5rem 0.8rem;
-  background: var(--bg);
-  text-align: left;
+  min-width: min(26rem, 100%);
+  /* largo o bastante para os 3 degraus e os dois botões lado a lado */
+  max-width: 36rem;
 }
-.podium-row.first {
-  font-size: 1.3rem;
+/* os degraus (3.5): a ordem no código é a da classificação; aqui, o 2º à esquerda, o 1º no meio
+   (mais alto) e o 3º à direita, apoiados na mesma linha */
+.podium-steps {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--sp-2);
+  /* 3 degraus de 9rem, ou menos quando falta largura */
+  width: min(29rem, 100%);
+  margin: 0.25rem 0 0;
+  padding: 0 0.5rem;
+  list-style: none;
+  /* o chão onde os degraus se apoiam */
+  border-bottom: 3px solid color-mix(in srgb, var(--on-bg) 30%, transparent);
 }
-.podium-pos {
-  font-size: 1.6rem;
-  width: 2rem;
+/* encolhem juntos quando falta largura (em pé, no Alto contraste) */
+.podium-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 0 1 9rem;
+  min-width: 0;
 }
+.podium-step.p1 { order: 2; }
+.podium-step.p2 { order: 1; }
+.podium-step.p3 { order: 3; }
 .podium-avatar {
-  font-size: 2rem;
+  position: relative;
+  isolation: isolate;
+  font-size: 2.25rem;
+  line-height: 1.15;
+}
+.podium-step.p1 .podium-avatar {
+  font-size: 2.75rem;
 }
 .podium-name {
-  flex: 1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 800;
+  font-size: 1.15rem;
+  margin-bottom: 0.25rem;
 }
-.podium-pts {
-  color: var(--muted);
+/* o degrau, na cor de quem está nele, sobe do chão: o 3º, o 2º e, por último, o 1º */
+.podium-block {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 0.25rem;
+  border: 3px solid var(--outline);
+  border-bottom: none;
+  border-radius: var(--r-md) var(--r-md) 0 0;
+  color: var(--ink);
   font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  transform-origin: bottom;
+  animation: podium-rise 0.4s ease-out backwards;
+}
+/* o 3º cabe a medalha e os acertos; o 2º, também as rodadas do duelo */
+.podium-step.p1 .podium-block {
+  height: 6.25rem;
+  animation-delay: 0.3s;
+}
+.podium-step.p2 .podium-block {
+  height: 5rem;
+  animation-delay: 0.15s;
+}
+.podium-step.p3 .podium-block {
+  height: 3.75rem;
+}
+@keyframes podium-rise {
+  from { transform: scaleY(0); }
+}
+.podium-medal {
+  font-size: 1.7rem;
+  line-height: 1.2;
+}
+/* 4º lugar: uma linha embaixo dos degraus */
+.podium-rest {
+  margin: 0;
+  font-size: 1.1rem;
+  color: var(--muted);
 }
 
 /* ---------- mão animada (GestureHint) ----------
@@ -3746,6 +3807,8 @@ select {
 .anim-reduzidas .plus-one { animation-name: fade-out; }
 /* sem o confete das comemorações: a faixa e o troféu amarelo já comemoram */
 .anim-reduzidas .cheer-confetti { display: none; }
+/* os degraus do pódio aparecem já de pé */
+.anim-reduzidas .podium-block { animation: none; }
 /* peça nova: acende sem balançar */
 .anim-reduzidas .slot.woke:not(.hit-0):not(.hit-1) > * { animation-name: wake-glow; }
 /* o botão de gravar continua mostrando que está gravando, sem pulsar */

@@ -20,7 +20,7 @@ Registro da implementação da [proposta de interface](proposta-interface.md). S
 
 ## Próximo passo
 
-Item 3.5 em andamento. Parte 1 feita: comemorações na partida (o elogio a cada 5 acertos seguidos, o confete a cada 10 pontos, "faltam 3" perto do recorde e "Novo recorde!" ao passar dele). **Próximo: parte 2**, o pódio do Passa! com degraus (o 1º mais alto) e confete, que o item 1.11 deixou para cá (proposta, 7.8). Depois, a parte 3, o álbum de figurinhas por perfil, sem punição (proposta, 7.11), e a parte 4, o personagem opcional, um tamborzinho, parado no Calmo (proposta, 8.1). Toda comemoração nova respeita o tema Calmo (sem confete nem brilho: regra no bloco do Calmo, no fim do `styles.css`) e as animações reduzidas (bloco `.anim-reduzidas`), e usa os tokens (`--on-bg` para traço sobre o fundo, `--accent` para o amarelo como texto), para valer em todos os temas; o confete pronto é o `<Confetti>` do GameScreen. `TEMA=<id> node scripts/capturas.mjs` revisa um tema na suíte inteira.
+Item 3.5 em andamento. Parte 1 feita: comemorações na partida (o elogio a cada 5 acertos seguidos, o confete a cada 10 pontos, "faltam 3" perto do recorde e "Novo recorde!" ao passar dele). Parte 2 feita: o pódio do Passa! com degraus e confete. **Próximo: parte 3**, o álbum de figurinhas por perfil, sem punição (proposta, 7.11). Depois, a parte 4, o personagem opcional, um tamborzinho, parado no Calmo (proposta, 8.1). Toda comemoração nova respeita o tema Calmo (sem confete nem brilho: regra no bloco do Calmo, no fim do `styles.css`) e as animações reduzidas (bloco `.anim-reduzidas`), e usa os tokens (`--on-bg` para traço sobre o fundo, `--accent` para o amarelo como texto), para valer em todos os temas; o confete pronto é o `<Confetti>` do GameScreen. `TEMA=<id> node scripts/capturas.mjs` revisa um tema na suíte inteira.
 
 A logo nova (3.8) tem um estudo pausado em [proposta-logo.md](proposta-logo.md): três direções, com a A recomendada, e um quadro privado do dono. Por decisão do dono (19/12/2026), ela fica para o fim da reforma ou para quando ele pedir; até lá, o menu e o ícone continuam os de hoje.
 
@@ -77,7 +77,7 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
 | 3.2 | Fontes empacotadas e ícones SVG | feito |
 | 3.3 | Peças redesenhadas em SVG e tabuleiro de encaixes | feito |
 | 3.4 | Temas Alto contraste, Calmo e Claro; animações reduzidas | feito |
-| 3.5 | Comemorações, figurinhas e personagem opcional | em andamento (parte 1 feita) |
+| 3.5 | Comemorações, figurinhas e personagem opcional | em andamento (partes 1 e 2 feitas) |
 | 3.6 | Modos Revezamento, Cooperativo e Duelo | pendente |
 | 3.7 | Acionadores, menus narrados, jogar sem olhar, Libras | pendente |
 | 3.8 | Logo nova: o nome do jogo no menu e o ícone do app ([estudo](proposta-logo.md)) | estudo pausado; fica por último (decisão do dono) |
@@ -361,6 +361,15 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Para o dono confirmar:** as palavras do elogio; o elogio só escrito; o "faltam 3" a partir de recordes de 5 pontos (abaixo disso, ele apareceria logo no começo de toda partida).
   - **Validar no tablet:** se o elogio e o confete chamam a atenção sem atrapalhar o comando seguinte, em especial no Clássico acelerado.
   - **Capturas:** cenário novo `comemora`, deitado e em pé: um perfil com recorde 12 e aceleração devagar joga o Clássico e confere o elogio sozinho aos 5, o elogio com o "Mais rápido!" e o confete aos 10, "faltam 3", "faltam 2" e "falta 1" embaixo do troféu, "Novo recorde!" com o troféu acompanhando o placar aos 13, o que o leitor de tela ouve, e que o confete some no Calmo e com animações reduzidas; no fim, o recorde novo com confete. O cenário `desafio` confere o confete do "Desafio cumprido!" e que não há elogio no minidesafio. A suíte inteira, o `acaoLonga` e a galeria passaram; no resto da suíte, só mudaram a faixa do Clássico aos 5 pontos ("Boa! Mais rápido!") e o confete no "Novo recorde!" do fim.
+
+- 3.5, parte 2: pódio do Passa! com degraus (proposta, 7.8; o item 1.11 tinha deixado os degraus e o confete para cá).
+  - **Como fica:** os 3 primeiros sobem em degraus, cada um na cor da pessoa: o 1º no meio e mais alto, o 2º à esquerda, o 3º à direita, apoiados numa linha de chão. Em cima de cada degrau, o bicho e o nome; no degrau, a medalha e os acertos (no duelo, só dois degraus, com as rodadas vencidas). O 4º, quando há, fica numa linha embaixo ("4º 🦁 Rui · 3 acertos"). O confete sai do bicho de quem venceu e, se houver, do "Novo recorde do grupo". Os degraus sobem do chão, um depois do outro (o 3º, o 2º e por último o 1º), em menos de 1 s.
+  - **Botões lado a lado:** o cartão ficou mais largo (o mesmo do fim de jogo solo), e "Jogar de novo" e "Início" ficam na mesma linha, o que sobra altura para os degraus. Em pé, no Alto contraste, os degraus encolhem juntos e os botões voltam a ficar um embaixo do outro.
+  - **Leitor de tela:** lê na ordem da classificação ("1º lugar: Ana", "2º lugar: Bia"...), embora a tela mostre o 2º antes do 1º.
+  - **Calmo e animações reduzidas:** os degraus aparecem já de pé, e o confete não aparece.
+  - **Efeito para quem joga:** as regras do Passa! não mudam. Quem não lê (crianças pequenas) entende quem ganhou pela altura do degrau e pela medalha; o placar de cada um continua escrito.
+  - **Para o dono confirmar:** o 4º lugar fora dos degraus, numa linha embaixo.
+  - **Capturas:** o cenário `passaPodio` agora joga com 4 pessoas e confere, deitado e em pé, a ordem dos degraus na tela (2º, 1º, 3º), as alturas, a linha de chão, a leitura do 1º lugar primeiro, o 4º embaixo e o confete de quem venceu. Cenário novo `passaDuelo`, sob pedido (é lento: 5 rodadas): dois degraus, as rodadas de quem venceu e o texto cabendo em cada degrau. Os dois passaram também com `TEMA=contraste`.
 
 ## Pendências que dependem do dono
 

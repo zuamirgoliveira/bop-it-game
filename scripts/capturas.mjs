@@ -1076,20 +1076,66 @@ const CENARIOS = {
     await p.shot(foto('passa-config-4'));
   },
   // Passa! com 3 jogadores: dois erram e saem; o pódio diz quem venceu
+  // pódio (3.5, parte 2): com 4 jogadores, os 3 primeiros em degraus (o 2º à esquerda, o 1º no
+  // meio e mais alto, o 3º à direita), o confete saindo de quem venceu e o 4º numa linha embaixo;
+  // o leitor de tela lê na ordem da classificação
   async passaPodio(p, foto) {
     await p.tapSel(SEL.passa);
     await sleep(400);
     await p.tapSel(SEL.maisJogador);
+    await p.tapSel(SEL.maisJogador);
     await p.tapSel(SEL.comecar);
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 3; i++) {
       await p.waitFor(`document.querySelector('.pass-ready')?.disabled === false`, 8000);
       await p.tapSel(SEL.pronto);
       await proximoComando(p);
       await errar(p);
     }
     await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.podio)})`, 8000);
-    await sleep(300);
+    await sleep(900); // os degraus sobem (até 0,7 s)
+    const podio = JSON.parse(await p.eval(`JSON.stringify((() => {
+      const degraus = [...document.querySelectorAll('.podium-step')].map((d) => {
+        const b = d.querySelector('.podium-block').getBoundingClientRect();
+        return { x: b.x, h: b.height, fundo: b.bottom, nome: d.querySelector('.podium-name').textContent };
+      });
+      return { degraus, resto: [...document.querySelectorAll('.podium-rest')].map((e) => e.textContent),
+        confete: !!document.querySelector('.podium-step.p1 .podium-avatar .cheer-confetti') };
+    })())`));
+    const [d1, d2, d3] = podio.degraus;
+    if (podio.degraus.length !== 3) throw new Error(`o pódio tem ${podio.degraus.length} degraus`);
+    if (!(d2.x < d1.x && d1.x < d3.x)) throw new Error('os degraus não estão na ordem 2º, 1º, 3º');
+    if (!(d1.h > d2.h && d2.h > d3.h)) throw new Error('o 1º degrau não é o mais alto (ou o 2º não passa do 3º)');
+    if (Math.max(d1.fundo, d2.fundo, d3.fundo) - Math.min(d1.fundo, d2.fundo, d3.fundo) > 1) throw new Error('os degraus não se apoiam na mesma linha');
+    if (!d1.nome.startsWith('1º lugar')) throw new Error(`o leitor de tela não lê o 1º lugar primeiro: ${d1.nome}`);
+    if (podio.resto.length !== 1 || !podio.resto[0].includes('4º')) throw new Error(`4º lugar: ${podio.resto.join(' | ')}`);
+    if (!podio.confete) throw new Error('quem venceu não ganhou confete');
+    await cabeNaTela(p, '.podium');
     await p.shot(foto('passa-podio'));
+  },
+  // pódio do duelo (2 jogadores, melhor de 5; lento, ~1 min): dois degraus, com as rodadas
+  // vencidas, e o texto cabe em cada degrau
+  async passaDuelo(p, foto) {
+    const podio = `!!document.querySelector(${JSON.stringify(SEL.podio)})`;
+    await p.tapSel(SEL.passa);
+    await sleep(400);
+    await p.tapSel(SEL.comecar);
+    for (let i = 0; i < 5; i++) {
+      await p.waitFor(`document.querySelector('.pass-ready')?.disabled === false || ${podio}`, 10000);
+      if (await p.eval(podio)) break;
+      await p.tapSel(SEL.pronto);
+      await proximoComando(p);
+      await errar(p);
+    }
+    await p.waitFor(podio, 10000);
+    await sleep(900); // os degraus sobem
+    const n = await p.eval(`document.querySelectorAll('.podium-step').length`);
+    if (n !== 2) throw new Error(`o pódio do duelo tem ${n} degraus`);
+    const vencedor = await p.eval(`document.querySelector('.podium-step.p1 .podium-block').textContent`);
+    if (!vencedor.includes('3 rodadas')) throw new Error(`no degrau de quem venceu: ${vencedor}`);
+    if (!(await p.eval(`[...document.querySelectorAll('.podium-block')].every((b) => b.scrollHeight <= b.clientHeight + 1)`)))
+      throw new Error('o texto não cabe no degrau');
+    await cabeNaTela(p, '.podium');
+    await p.shot(foto('passa-duelo'));
   },
   // perfis: escolher, criar (nome, bicho, tempo extra) e jogar com ele
   async perfis(p, foto) {
@@ -1650,7 +1696,7 @@ const ROTEIRO = [
   ['som', DEITADO, ''], ['som', EM_PE, '-em-pe'],
   ['classico', DEITADO, ''], ['erro', DEITADO, ''], ['pausa', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'],
   ['microfone', DEITADO, ''], ['microfone', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passa', EM_PE, '-em-pe'], ['passaJogo', DEITADO, ''],
-  ['passaPodio', DEITADO, ''], ['teclado', DEITADO, ''], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
+  ['passaPodio', DEITADO, ''], ['passaPodio', EM_PE, '-em-pe'], ['teclado', DEITADO, ''], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
   ['ajustes', DEITADO, ''], ['vidas', DEITADO, ''], ['pecas', DEITADO, ''], ['pecas', EM_PE, '-em-pe'],
   ['ritmo', DEITADO, ''], ['ritmo', EM_PE, '-em-pe'], ['maos', DEITADO, ''], ['maos', EM_PE, '-em-pe'],
   ['toques', DEITADO, ''], ['toques', EM_PE, '-em-pe'], ['cartoes', DEITADO, ''], ['cartoes', EM_PE, '-em-pe'],
@@ -1662,7 +1708,7 @@ const ROTEIRO = [
 ];
 
 // Cenários lentos: só rodam quando pedidos pelo nome (ex.: node scripts/capturas.mjs acaoLonga).
-const SOB_PEDIDO = [['acaoLonga', DEITADO, '']];
+const SOB_PEDIDO = [['acaoLonga', DEITADO, ''], ['passaDuelo', DEITADO, ''], ['passaDuelo', EM_PE, '-em-pe']];
 
 // ---------- processos ----------
 const filhos = [];
