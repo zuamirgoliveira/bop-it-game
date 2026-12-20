@@ -948,6 +948,26 @@ select {
 .settings-item input[type='range'] {
   width: 100%;
 }
+/* nome e explicação, um embaixo do outro (Narrar botões) */
+.settings-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.settings-label small {
+  font-size: 1rem;
+  color: var(--muted);
+}
+/* menus narrados ligados: segurar um botão não seleciona o texto dele */
+.narrar :is(button, [role='button'], [role='switch'], [role='radio'], [role='tab'], a[href]) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* menus narrados: o botão que está sendo lido (o dedo ainda nele; ao soltar, ele não é apertado) */
+.narrated {
+  outline: 4px dashed var(--accent);
+  outline-offset: 3px;
+}
 /* "Ligado/Desligado" por escrito ao lado do interruptor */
 .switch-wrap {
   display: flex;

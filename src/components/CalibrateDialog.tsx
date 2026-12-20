@@ -133,6 +133,7 @@ export function CalibrateDialog({ onUse, onClose }: { onUse: (ms: number) => voi
           <button
             ref={primary}
             className="cal-pad"
+            data-no-narrate
             aria-label="Tocar junto com a batida"
             onPointerDown={tap}
             onKeyDown={(e) => {

@@ -270,6 +270,7 @@ export function TutorialScreen({
                     key={a}
                     className={`tut-chip cmd-${a} ${a === action ? 'on' : ''}`}
                     aria-pressed={a === action}
+                    data-say={`acao:${a}`}
                     onClick={() => select(a)}
                   >
                     <PieceIcon action={a} />

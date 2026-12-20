@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { getSettings, saveSettings } from '../engine/storage';
 import { runner } from '../engine/runner';
+import { setNarrate } from '../narrate';
 import { Dialog } from './Dialog';
 import { HoldButton } from './HoldButton';
 import { Icon } from './Icon';
 
 /**
- * Ajustes (🔧): o que qualquer pessoa pode mudar (som, tema e animações, como o perfil
- * ativo joga) e a entrada da Área dos adultos, que só abre segurando 3 s.
+ * Ajustes (🔧): o que qualquer pessoa pode mudar (som, botões narrados, tema e animações, como o
+ * perfil ativo joga) e a entrada da Área dos adultos, que só abre segurando 3 s.
  */
 export function SettingsModal({
   name,
@@ -24,6 +25,7 @@ export function SettingsModal({
   onAdult: () => void;
 }) {
   const [muted, setMuted] = useState(getSettings().muted);
+  const [narrate, setNarrateOn] = useState(getSettings().narrate);
 
   return (
     <Dialog className="settings-card" labelledBy="settings-title" onBackdrop={onClose}>
@@ -54,6 +56,34 @@ export function SettingsModal({
         <span className="switch-wrap">
           {muted ? 'Desligado' : 'Ligado'}
           <span className={`switch ${muted ? '' : 'on'}`} />
+        </span>
+      </button>
+
+      {/* menus narrados (narrate.ts): do aparelho, como o tema */}
+      <button
+        className="settings-item"
+        role="switch"
+        aria-checked={narrate}
+        aria-label="Narrar botões"
+        aria-describedby="narrate-hint"
+        onClick={() => {
+          saveSettings({ narrate: !narrate });
+          setNarrate(!narrate);
+          setNarrateOn(!narrate);
+          if (!narrate) runner.narrate('Narrar botões, ligado. Segure um botão para ouvir o nome dele.', null);
+        }}
+      >
+        <span className="settings-label">
+          <span>
+            <Icon name="ouvido" /> Narrar botões
+          </span>
+          <small id="narrate-hint">
+            {narrate && muted ? 'Com o som desligado, não fala' : 'Segure um botão para ouvir o nome dele'}
+          </small>
+        </span>
+        <span className="switch-wrap">
+          {narrate ? 'Ligado' : 'Desligado'}
+          <span className={`switch ${narrate ? 'on' : ''}`} />
         </span>
       </button>
 

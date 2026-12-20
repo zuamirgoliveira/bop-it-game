@@ -283,6 +283,19 @@ export class Runner {
     this.audio?.setMuted(s.muted);
   }
 
+  /**
+   * Menus narrados (narrate.ts): lê o nome de um botão com a voz do Android; num botão de peça, a
+   * gravação do comando, se houver e o áudio já estiver liberado. Pode vir fora de um toque (o
+   * dedo ainda está no botão): o áudio é criado, mas só toca depois de liberado.
+   */
+  narrate(text: string, action: Action | null) {
+    this.audio ??= new AudioEngine();
+    this.applySound();
+    const a = this.audio;
+    if (action && a.voices[action] && a.ctx.state === 'running') a.voice(action, a.now + 0.02);
+    else a.say(text);
+  }
+
   /** Cria/desbloqueia o áudio e carrega as vozes gravadas (1ª vez). Chamar dentro de um toque. */
   async ensureAudio() {
     this.audio ??= new AudioEngine();

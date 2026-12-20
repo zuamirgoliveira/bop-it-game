@@ -29,11 +29,14 @@ export interface Settings {
   theme: Theme;
   /** null = a pessoa ainda não escolheu: segue o "remover animações" do Android. */
   motion: Motion | null;
+  /** Menus narrados: segurar um botão fala o nome dele (narrate.ts). Do aparelho, como o tema. */
+  narrate: boolean;
 }
 
 /** Sem nada gravado: o som de sempre (volumes no máximo, voz sintética rápida) e o tema roxo-noite. */
 const DEFAULTS: Settings = {
   muted: false, latencyMs: 0, music: 3, voice: 3, sfx: 3, soft: false, voiceRate: 'rapida', theme: 'padrao', motion: null,
+  narrate: false,
 };
 
 function read<T>(key: string, fallback: T): T {

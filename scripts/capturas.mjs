@@ -1870,6 +1870,100 @@ const CENARIOS = {
     if (!(await p.eval(`!!document.querySelector('.end-card')`))) falha('o 1 recomeçou a partida no cartão do fim');
     await p.shot(foto('acionadores-fim'));
   },
+  // menus narrados: segurar um botão fala o nome dele e não aperta; um toque normal aperta; as
+  // peças não falam; o "segure 3 s" fala e continua enchendo; desligado, nada fala
+  async narrar(p, foto) {
+    const falha = (msg) => {
+      throw new Error(`narrar: ${msg}`);
+    };
+    // a voz do Android, anotada em vez de falada (o Chrome de teste não tem voz)
+    const escutar = () =>
+      p.eval(`window.__falas = []; speechSynthesis.speak = (u) => __falas.push(u.text); speechSynthesis.cancel = () => {}; true`);
+    const falas = () => p.eval(`window.__falas.join(' | ')`);
+    const limpar = () => p.eval('window.__falas = []');
+    await escutar();
+    await p.tapSel(SEL.config);
+    await p.waitFor(`!!document.querySelector('.settings-card')`, 2000);
+    await p.tapSel('[aria-label="Narrar botões"]');
+    await p.waitFor(`document.querySelector('[aria-label="Narrar botões"]').getAttribute('aria-checked') === 'true'`, 1000);
+    if (!(await falas()).includes('Segure um botão')) falha(`ao ligar, falou "${await falas()}"`);
+    await sleep(150);
+    await p.shot(foto('narrar-ajustes'));
+    await cabeNaTela(p, '.settings-card');
+    // segurar o Som: "Som, ligado", e o som continua ligado
+    await limpar();
+    await p.tapSel('[aria-label="Som"]', 900);
+    await sleep(300);
+    if ((await falas()) !== 'Som, ligado') falha(`o Som falou "${await falas()}"`);
+    if ((await p.eval(`document.querySelector('[aria-label="Som"]').getAttribute('aria-checked')`)) !== 'true')
+      falha('segurar o Som desligou o som');
+    // com o som desligado, não fala, e a explicação avisa
+    await p.tapSel('[aria-label="Som"]');
+    await p
+      .waitFor(`document.getElementById('narrate-hint').textContent.includes('som desligado')`, 1000)
+      .catch(() => falha('com o som desligado, a explicação não avisa'));
+    await p.tapSel('[aria-label="Som"]');
+    await p.waitFor(`document.querySelector('[aria-label="Som"]').getAttribute('aria-checked') === 'true'`, 1000);
+    await p.tapSel('[aria-label="Fechar"]');
+    await p.waitFor(`!document.querySelector('.overlay')`, 2000);
+    // segurar o Aprender: fala, marca o botão enquanto o dedo está nele e não abre
+    await limpar();
+    const r = await p.rect(SEL.aprender);
+    await p.tap(r.x + r.w / 2, r.y + r.h / 2, 900, false);
+    if (!(await p.eval(`!!document.querySelector('${SEL.aprender}.narrated')`))) falha('o botão segurado não ficou marcado');
+    await p.shot(foto('narrar-segurando'));
+    await p.toque('touchEnd', []);
+    await sleep(400);
+    if (!(await falas()).startsWith('Aprender')) falha(`o Aprender falou "${await falas()}"`);
+    if (!(await p.eval(`!!document.querySelector(${JSON.stringify(SEL.menu)})`))) falha('segurar abriu o Aprender');
+    if (await p.eval(`!!document.querySelector('.narrated')`)) falha('a marca ficou depois de soltar');
+    // antes do primeiro toque solto na página, o Chrome não deixa falar: segurar marca o botão, e a
+    // fala sai ao soltar (o Chrome de teste finge que ninguém tocou ainda)
+    await limpar();
+    await p.eval(
+      `Object.defineProperty(navigator, 'userActivation', { value: { hasBeenActive: false, isActive: false }, configurable: true }); true`,
+    );
+    await p.tap(r.x + r.w / 2, r.y + r.h / 2, 900, false);
+    if (!(await p.eval(`!!document.querySelector('${SEL.aprender}.narrated')`))) falha('no primeiro toque, o botão não ficou marcado');
+    if (await falas()) falha(`no primeiro toque, falou antes de soltar: "${await falas()}"`);
+    await p.toque('touchEnd', []);
+    await sleep(400);
+    await p.eval('delete navigator.userActivation; true');
+    if (!(await falas()).startsWith('Aprender')) falha(`no primeiro toque, ao soltar falou "${await falas()}"`);
+    if (!(await p.eval(`!!document.querySelector(${JSON.stringify(SEL.menu)})`))) falha('no primeiro toque, segurar abriu o Aprender');
+    // um toque normal abre
+    await p.tapSel(SEL.aprender);
+    await p.waitFor(`!!document.querySelector('.tutorial')`, 2000).catch(() => falha('o toque normal não abriu o Aprender'));
+    await sleep(300);
+    // no Aprender, o chip fala e não troca de lição; a peça não fala (segurar faz parte de gestos)
+    await limpar();
+    await p.tapSel('.tut-chip.cmd-twist', 900);
+    await sleep(300);
+    if (!(await falas()).startsWith('Gira!')) falha(`o chip falou "${await falas()}"`);
+    if (await p.eval(`document.querySelector('.tut-chip.cmd-twist').classList.contains('on')`)) falha('segurar o chip trocou a lição');
+    await limpar();
+    await p.tapSel('.tut-piece .piece', 900);
+    await sleep(300);
+    if (await falas()) falha(`a peça falou "${await falas()}"`);
+    await p.tapSel('texto=Voltar');
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`, 2000);
+    // o "segure 3 s" da Área dos adultos fala logo e abre nos 3 s, como sempre
+    await limpar();
+    await abrirAdultos(p);
+    if (!(await falas()).startsWith('Área dos adultos')) falha(`a Área dos adultos falou "${await falas()}"`);
+    await p.tapSel('texto=Voltar');
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`, 2000);
+    // desligado: segurar não fala
+    await p.tapSel(SEL.config);
+    await p.waitFor(`!!document.querySelector('.settings-card')`, 2000);
+    await p.tapSel('[aria-label="Narrar botões"]');
+    await p.waitFor(`document.querySelector('[aria-label="Narrar botões"]').getAttribute('aria-checked') === 'false'`, 1000);
+    await limpar();
+    await p.tapSel('texto=Tema e animações', 900);
+    await sleep(300);
+    if (await falas()) falha(`desligado, falou "${await falas()}"`);
+    if (await p.eval(`!!document.querySelector('.narrated')`)) falha('desligado, marcou o botão');
+  },
   // ritmo visível: 4 pontos que acendem a cada batida; barra de prazo que esvazia (não no Começando)
   async ritmo(p, foto) {
     const aceso = `[...document.querySelectorAll('.beats span')].findIndex((x) => x.classList.contains('on'))`;
@@ -2168,7 +2262,7 @@ const ROTEIRO = [
   ['microfone', DEITADO, ''], ['microfone', EM_PE, '-em-pe'], ['passa', DEITADO, ''], ['passa', EM_PE, '-em-pe'], ['passaJogo', DEITADO, ''],
   ['passaPodio', DEITADO, ''], ['passaPodio', EM_PE, '-em-pe'], ['revezamento', DEITADO, ''], ['revezamento', EM_PE, '-em-pe'],
   ['cooperativo', DEITADO, ''], ['cooperativo', EM_PE, '-em-pe'],
-  ['teclado', DEITADO, ''], ['acionadores', DEITADO, ''], ['acionadores', EM_PE, '-em-pe'], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
+  ['teclado', DEITADO, ''], ['acionadores', DEITADO, ''], ['acionadores', EM_PE, '-em-pe'], ['narrar', DEITADO, ''], ['narrar', EM_PE, '-em-pe'], ['perfis', DEITADO, ''], ['passaPerfis', DEITADO, ''],
   ['ajustes', DEITADO, ''], ['vidas', DEITADO, ''], ['pecas', DEITADO, ''], ['pecas', EM_PE, '-em-pe'],
   ['ritmo', DEITADO, ''], ['ritmo', EM_PE, '-em-pe'], ['maos', DEITADO, ''], ['maos', EM_PE, '-em-pe'],
   ['toques', DEITADO, ''], ['toques', EM_PE, '-em-pe'], ['cartoes', DEITADO, ''], ['cartoes', EM_PE, '-em-pe'],
