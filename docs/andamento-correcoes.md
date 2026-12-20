@@ -10,8 +10,8 @@ Registro de 4 pontos levantados pelo dono depois de jogar a versão em produçã
 |---|---|---|
 | C1 | Ocultar o "Jogar junto" do menu, merge na `main` e push | feito |
 | C2 | Figurinhas: inconsistência para quem já tinha placar; simular cada uma das 12 | feito (falta o dono decidir o "Recorde batido" da 1ª partida) |
-| C3 | Grita! com voz gravada: o som corta no meio e o comando seguinte fica sem som | pendente |
-| C4 | Passa! com 3 jogadores (um com Tempo extra Bastante): perde a sincronia quando o Grita! é liberado | pendente |
+| C3 | Grita! com voz gravada: o som corta no meio e o comando seguinte fica sem som | correção candidata feita; falta validar no tablet |
+| C4 | Passa! com 3 jogadores (um com Tempo extra Bastante): perde a sincronia quando o Grita! é liberado | investigado (mesma causa provável do C3); falta validar no tablet |
 
 ## C1. Ocultar o "Jogar junto"
 
@@ -41,6 +41,24 @@ A `main` recebeu este commit e foi publicada em 20/12/2026, a pedido do dono (a 
 
 **Pedido:** o Grita! tem voz gravada. Às vezes o som corta no meio, e o comando seguinte não toca o som dele: o jogador perde por não ter escutado o comando.
 
+**Causa provável:** o microfone abria a cada Grita!, no instante em que a voz do comando soava (`armMic`, na fila visual), e fechava no acerto (`disarm`). No Android, abrir o microfone com cancelamento de eco põe o som no modo de chamada, e fechar o tira dele: o caminho do som troca, o que estava tocando corta (a voz do "Grita!") e o que vem logo depois pode não sair (a voz do comando seguinte, que cai na batida depois do acerto). É o mesmo fenômeno do risco já anotado no CLAUDE.md ("abrir o microfone pode baixar o volume da mídia"). Não dá para reproduzir fora do tablet: o Chrome de teste tem microfone falso.
+
+**Feito (correção candidata, só na branch):** na partida, o microfone abre uma vez, na contagem do começo (no Passa!, na tela "Vez de…", sem música), e fica aberto até o fim, a pausa ou a saída (`MicMeter.hold`/`release` em [mic.ts](../src/engine/mic.ts); `holdMic` no runner); o Grita! só liga e desliga a medição do volume. Pausar (também ir para segundo plano) fecha; continuar reabre na contagem. No Aprender, nada muda: abre só enquanto a lição espera o grito. Testes em [mic.test.ts](../src/engine/mic.test.ts) (abre uma vez, fecha no fim, a pausa durante a abertura não deixa o microfone aberto).
+
+**Efeito para quem joga:** o indicador de microfone do Android fica aceso durante toda a partida do Ação (nada é gravado: só o volume é medido). Se abrir o microfone baixar o volume, isso acontece na contagem do começo e fica igual a partida toda, em vez de oscilar a cada Grita!.
+
+**Validar no tablet:** Ação (ou Passa! com as peças do Ação) com a voz do Grita! gravada, até o Grita! sair várias vezes: a voz não pode cortar, e o comando seguinte precisa soar. Conferir também o volume do jogo com o microfone aberto.
+
+**Se não resolver:** testar sem cancelamento de eco (`echoCancellation: false` em `AUDIO`, mic.ts): é o que liga o modo de chamada no Android, mas sem ele a música do próprio jogo pode contar como grito (subir `SHOUT_RMS`). Outra saída: medir o microfone num `AudioContext` separado, para a fonte do microfone não entrar no grafo do jogo.
+
 ## C4. Passa! perde a sincronia quando o Grita! é liberado
 
 **Pedido:** no Passa! com 3 jogadores, um com Tempo extra Bastante e dois sem ajuda, quando o Grita! foi liberado, as batidas e o tempo pareceram perder a sincronia.
+
+**Simulação** ([passa-ritmo.test.ts](../src/engine/passa-ritmo.test.ts)): o Passa! do relato (Ana e Caio sem ajuda, Bia com Bastante, peças do Ação), em 5 sorteios, jogado até o Grita! ser liberado (aos 70 a 80 pontos) e mais 20 pontos, com 5 ou 6 passagens. Em tudo o que o runner agenda no áudio, a batida fica regular (o intervalo só encurta nas acelerações) e todo comando cai numa batida. **A lógica do jogo não perde a sincronia**, nem com o Tempo extra.
+
+**Causa provável:** a mesma do C3. O Grita! é a única peça que abria o microfone no meio da música; a troca do caminho do som no Android (modo de chamada) corta o som e pode mudar o atraso de saída. O jogo julga o tempo pelo "agora ouvido" (`heardNow`: o relógio do áudio menos `outputLatency`, lido a cada vez): se o atraso real muda e o Chrome não informa direito, a batida que se ouve e o prazo que o jogo conta se desencontram. O Tempo extra da Bia não entra nisso.
+
+**Feito:** a correção do C3 também vale aqui (o microfone abre na tela "Vez de…", antes da música, e não troca mais no meio da partida).
+
+**Validar no tablet:** o mesmo Passa! do relato, até o Grita! sair algumas vezes. **Se a sincronia ainda se perder:** gravar o `outputLatency` e o `baseLatency` do `AudioContext` ao longo da partida (por exemplo, na tela Sensores, junto com os traços) para ver se ele salta quando o microfone abre; se saltar, fixar o atraso do começo da partida em `heardNow`.

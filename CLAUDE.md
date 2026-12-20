@@ -199,7 +199,7 @@ Singleton exportado como `runner`. Responsabilidades:
 | Atende! | `AnswerDetector` | girar ≥ 40° no plano da tela (como volante) e segurar 200 ms; não funciona com o tablet deitado |
 | Nina! | `CradleDetector` | 2 trocas de direção do balanço, cada uma voltando ≥ 10° do ponto mais alto; independe do centro |
 | Serra! | `SawDetector` | 4 trocas de sentido com aceleração linear ≥ 3,5 m/s² em até 1,5 s |
-| Grita! | `ShoutDetector` (`MicMeter`) | volume RMS ≥ 0,1 por 150 ms; o microfone só fica aberto enquanto o comando está ativo |
+| Grita! | `ShoutDetector` (`MicMeter`) | volume RMS ≥ 0,1 por 150 ms; na partida, o microfone abre na contagem do começo e fica aberto até o fim ou a pausa (`hold`/`release`), e o comando só liga a medição (`arm`): abrir e fechar a cada Grita! cortava o som no Android (C3); no Aprender, só enquanto a lição espera o grito |
 
 **Regra de ouro: movimento e grito nunca causam erro.** Como só o detector da ação pedida fica armado, mexer o tablet sem querer não faz perder. Já um toque na peça errada é erro, **menos durante uma ação de sensor** com o sensor funcionando: quem segura o tablet com as duas mãos encosta na tela sem querer, e o toque é ignorado (`touchIgnored` em [actions.ts](src/engine/actions.ts); o runner distingue a entrada do detector, `input(ação, 'sensor')`, da do toque). Com o ajuste "sem mexer o tablet", o sensor conta como indisponível: o cartão vira botão e o toque vale.
 
@@ -339,6 +339,7 @@ Os PNGs são gerados no build e **não vão para o git** (`public/icon-*.png` es
 ## Testes
 
 - `src/engine/*.test.ts`:
+  - **Simulador do runner** ([simula.ts](src/engine/simula.ts)): o runner de verdade, com áudio falso que anota cada som agendado, relógio controlado, armazenamento em memória e um robô que responde aos comandos. Usado nas figurinhas ([figurinhas.test.ts](src/engine/figurinhas.test.ts)) e no ritmo do Passa! ([passa-ritmo.test.ts](src/engine/passa-ritmo.test.ts)). O `vi.mock` do áudio e das vozes fica em cada teste.
   - **`Game`:** é avançado em passos de 25 ms por um auxiliar `run()` que **para no primeiro comando ou erro**. Sem isso, o auxiliar "engole" os comandos seguintes.
   - **Sorteio:** testado com o RNG determinístico `seeded()`.
 - **Detectores:** recebem sequências de vetores de gravidade sintéticos (`pitch(d)`, `roll(d)`).
@@ -371,7 +372,7 @@ Os PNGs são gerados no build e **não vão para o git** (`public/icon-*.png` es
 ## Riscos conhecidos e pendências
 
 - Limiares de Bebe!, Atende!, Serra! e Grita! ainda não foram calibrados com traços reais do tablet.
-- Abrir o microfone (Grita!) pode baixar o volume da mídia no Android por um instante.
+- Abrir o microfone (Grita!) pode baixar o volume da mídia no Android por um instante. Desde o C3, ele abre na contagem do começo da partida (não no meio da música) e fica aberto até o fim: o indicador de microfone do Android fica aceso durante a partida do Ação.
 - Atende! não é detectável com o tablet deitado, porque só o acelerômetro não mede esse giro. Usar o giroscópio resolveria.
 - Vozes gravadas de ações removidas (Penteia!, Chicoteia!) continuam órfãs no IndexedDB, sem efeito no jogo.
 - `npm audit` aponta vulnerabilidades em dependências de desenvolvimento; não foram tratadas.

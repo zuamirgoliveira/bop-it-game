@@ -272,6 +272,8 @@ export class Runner {
   }
 
   private voicesLoaded = false;
+  /** A partida em curso usa o microfone (o Grita! pode ser pedido): ele fica aberto até o fim ou a pausa. */
+  private micInPlay = false;
   /** O microfone foi aceito na pré-permissão (ou nem foi perguntado). "Jogar de novo" repete a escolha. */
   private micWanted = true;
 
@@ -421,8 +423,17 @@ export class Runner {
   private enableSensors(motion: boolean, mic = motion) {
     if (motion) this.motion.enable();
     else this.motion.disable();
-    // pede o microfone já no início, para o aviso não aparecer no meio da partida
-    if (mic) this.mic.requestPermission().then(() => this.set(this.sensorFlags()));
+    // o microfone abre já, na contagem (o aviso do Android não aparece no meio da partida), e
+    // fica aberto até o fim: abrir e fechar a cada Grita! cortava o som no Android (C3)
+    this.micInPlay = mic;
+    if (mic) this.holdMic();
+    else this.mic.release();
+  }
+
+  /** Partida com o Grita!: abre o microfone (ou o mantém aberto) e atualiza os cartões. */
+  private holdMic() {
+    if (!this.micInPlay || !this.audio) return;
+    this.mic.hold(this.audio.ctx).then(() => this.set(this.sensorFlags()));
   }
 
   /** Sensores que valem para quem joga agora (sem mexer o tablet = nenhum: os cartões viram botões). */
@@ -693,7 +704,7 @@ export class Runner {
     const a = this.audio!;
     const r = this.relay!;
     this.motion.disarm();
-    this.mic.disarm();
+    this.mic.release(); // a vez acabou: a próxima abre o microfone na contagem dela
     a.fail(a.now);
     navigator.vibrate?.([80, 60, 200]);
     const fail = { reason: e.reason, expected: e.expected, got: e.got };
@@ -768,6 +779,7 @@ export class Runner {
   pause() {
     const st = this.snap.status;
     if (!this.game) return;
+    if (st === 'passing' || st === 'oops') this.mic.release(); // pausada (ou em segundo plano), o microfone fecha
     if (st === 'passing') {
       this.pausedFrom = 'passing';
       this.set({ status: 'paused' });
@@ -784,7 +796,7 @@ export class Runner {
     this.pausedFrom = 'play';
     this.game.handoff(); // para a música já; o comando em aberto é descartado
     this.motion.disarm();
-    this.mic.disarm();
+    this.mic.release(); // pausada (ou em segundo plano), o microfone fecha
     this.visual = [];
     this.set({ status: 'paused', command: null, count: 0 });
   }
@@ -799,19 +811,21 @@ export class Runner {
     if (this.pausedFrom === 'passing') {
       // de volta à passagem; o "Pronto!" espera um pouco, como sempre
       this.set({ status: 'passing', pass: this.snap.pass && { ...this.snap.pass, readyAt: this.readyIn(READY_DELAY_MS) } });
+      this.holdMic();
       return;
     }
     this.idleMisses = 0;
     g.resume(this.audio.now + 0.15);
     this.visual = [];
     this.set({ status: 'countin', command: null, count: 0, beat: -1, lastHit: null, ...this.pieces() });
+    this.holdMic(); // reabre na contagem da volta
   }
 
   stop() {
     this.stopTimer();
     this.clearOops();
     this.motion.disable();
-    this.mic.disarm();
+    this.mic.release();
     this.wakeLock?.release().catch(() => {});
     this.wakeLock = null;
     this.unlockOrientation();
@@ -1066,7 +1080,7 @@ export class Runner {
     const a = this.audio!;
     this.stopTimer();
     this.motion.disarm();
-    this.mic.disarm();
+    this.mic.release();
     a.fail(a.now);
     navigator.vibrate?.([80, 60, 200]);
     const score = this.game!.score;
@@ -1093,7 +1107,7 @@ export class Runner {
     this.stopTimer();
     this.game!.handoff();
     this.motion.disarm();
-    this.mic.disarm();
+    this.mic.release();
     this.visual = [];
     a.fanfare(a.now + 0.3);
     this.set({ status: 'over', command: null, drill: { ...this.snap.drill!, won: true } });
@@ -1179,6 +1193,7 @@ export class Runner {
     }
     // fim da partida: recorde = acertos somados de todos
     this.stopTimer();
+    this.mic.release();
     const total = ses.total;
     const newRecord = total > 0 && total > this.snap.best;
     if (newRecord) setBest('passa', total);
