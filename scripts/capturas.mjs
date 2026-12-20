@@ -441,6 +441,9 @@ const CENARIOS = {
       if (i === 1) await p.shot(foto('desafio-classico'));
       if (!(await jogar(p))) throw new Error('comando sem gesto conhecido');
     }
+    // o cartão espera o dedo sair (WIN_REVEAL_MS): o último acerto pode ser um Bate!, que vale ao
+    // encostar, e o dedo, ao subir, tocaria o botão do cartão que estivesse ali
+    if (await p.eval(`!!document.querySelector('.drill-card')`)) throw new Error('o cartão do desafio apareceu debaixo do dedo');
     await p.waitFor(`!!document.querySelector('.drill-card .drill-title')`, 3000);
     // comemorações (3.5): confete na vitória; o elogio dos 5 seguidos não vem no minidesafio
     if (!(await p.eval(`!!document.querySelector('.drill-title .cheer-confetti')`))) throw new Error('desafio cumprido sem confete');

@@ -408,6 +408,11 @@ Status: **feito**, **em andamento**, **pendente**, **decisão do dono** (precisa
   - **Validar no tablet:** se o cartão entre as vezes dá tempo de passar o tablet; se o nome falado chega antes do "Pronto!".
   - **Capturas:** cenário novo `revezamento`, deitado e em pé: a tela de escolha com a frase do alto; 3 jogadores fazem 2, 2 e 1 pontos; o cartão da vez diz os pontos de quem jogou e o próximo; o pódio mostra o empate no 1º lugar (o título, os dois no degrau mais alto, as duas medalhas de ouro, o confete dos dois e a leitura "1º lugar" para os dois), o 3º com bronze, "5 pontos" do grupo e a figurinha do primeiro acerto com os 3 bichos.
 
+- Correção (20/12/2026, defeito da 3.5, parte 3, no minidesafio da 2.7): o cartão "Desafio cumprido!" aparecia no mesmo instante do 5º acerto. Com as figurinhas, o cartão deitado ficou mais largo, e o botão "Jogar Clássico" passou a ficar bem em cima do Bate!. Quando o último acerto era um Bate!, que vale ao encostar o dedo, o dedo subia em cima do botão, e o toque começava uma partida do Clássico sem a pessoa ver a vitória. A versão em produção não tem o defeito: lá o cartão não tem figurinhas e não cobre o Bate! (conferido com um build da `main`).
+  - **Agora:** o cartão da vitória espera 0,8 s (`WIN_REVEAL_MS`, no GameScreen), com os 5 pontos acesos e a fanfarra, como o cartão do erro já esperava 1,2 s. 0,8 s passa do toque longo do Android: o dedo que ainda segura a peça nessa hora não vira clique.
+  - **Efeito para quem joga:** a vitória aparece um instante depois do último acerto; nada mais muda.
+  - **Capturas:** o cenário `desafio` falhava de vez em quando por isso (só quando o último comando sorteado era o Bate!); agora ele confere, em toda rodada, que o cartão não aparece logo depois do último acerto.
+
 ## Pendências que dependem do dono
 
 - **Vozes padrão empacotadas** (proposta, 7.10): muda o princípio de não ter arquivos de som.

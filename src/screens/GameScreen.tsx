@@ -111,6 +111,10 @@ export function GameScreen({
   const failing = s.status === 'over' || s.status === 'passing' || s.status === 'oops' ? s.fail : null;
   const oops = s.status === 'oops' ? s.fail : null;
   const revealed = useAfter(failing, FAIL_REVEAL_MS);
+  // minidesafio vencido: o cartão espera um instante, com os pontos acesos e a fanfarra. O último
+  // acerto pode ter sido um Bate!, que vale ao encostar: o cartão aparecendo já debaixo do dedo
+  // levaria o toque, quando o dedo sobe, para o botão que estiver ali ("Jogar Clássico")
+  const wonShown = useAfter(s.status === 'over' && s.drill?.won ? s.drill : null, WIN_REVEAL_MS);
   // Passa!: durante a revelação, o chip mostra quem errou (o snapshot já aponta o próximo)
   const turnId = failing && !revealed && s.pass?.loser ? s.pass.loser : s.pass?.current;
   const turn = s.pass?.players.find((p) => p.id === turnId);
@@ -384,7 +388,7 @@ export function GameScreen({
         </Dialog>
       )}
 
-      {s.status === 'over' && drill && drillGroup && (drill.won || (s.fail && revealed)) && (
+      {s.status === 'over' && drill && drillGroup && (drill.won ? wonShown : s.fail && revealed) && (
         <DrillEnd
           drill={drill}
           group={drillGroup}
@@ -461,6 +465,12 @@ export function GameScreen({
 }
 
 const byId = (pass: PassView, id: string): Player => pass.players.find((p) => p.id === id)!;
+
+/**
+ * Espera do cartão do minidesafio vencido. Passa do tempo do toque longo do Android (uns 0,5 s):
+ * o toque de quem ainda segura a peça nessa hora não vira clique.
+ */
+const WIN_REVEAL_MS = 800;
 
 /** Medalhas do pódio (emoji, como os bichos: o leitor de tela lê "1º lugar"). */
 const MEDALS = ['🥇', '🥈', '🥉'];
