@@ -191,6 +191,16 @@ export const addLearned = (id: string, a: Action, kv = ls()) => addToList(id, 'l
 export const loadStars = (id: string, kv = ls()) => loadList(id, 'stars', kv);
 export const addStar = (id: string, a: Action, kv = ls()) => addToList(id, 'stars', a, kv);
 
+/**
+ * Recordes guardados ('' = sem perfil: o registro geral, que também tem os dos modos de grupo).
+ * Para o álbum saber o que a pessoa já tinha conquistado antes dele (album.ts, `pastStickers`).
+ */
+export function loadBests(id: string, kv = ls()): Record<string, number> {
+  const v: unknown = id ? loadProfiles(kv).find((p) => p.id === id)?.best : readJSON(kv, 'bopit.best');
+  if (!v || typeof v !== 'object') return {};
+  return Object.fromEntries(Object.entries(v).filter(([, n]) => typeof n === 'number' && n > 0)) as Record<string, number>;
+}
+
 /** Figurinhas do álbum ('' = sem perfil), sem repetição. Use `loadStickers` (album.ts), que descarta as que não existem. */
 export function loadStickerIds(id: string, kv = ls()): string[] {
   const v: unknown = id ? loadProfiles(kv).find((p) => p.id === id)?.stickers : readJSON(kv, GUEST_STICKERS);

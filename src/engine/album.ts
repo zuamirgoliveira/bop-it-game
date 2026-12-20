@@ -5,8 +5,9 @@
  * album.test.ts); o runner e o Aprender chamam `award` nos momentos certos. O desenho de cada
  * figurinha fica em components/Sticker.tsx.
  */
-import { ALL_ACTIONS } from './actions';
-import { type KV, loadStickerIds, saveStickerIds } from './players';
+import { ALL_ACTIONS, EXTRAS, UNLOCK_EVERY } from './actions';
+import { type KV, loadBests, loadLearned, loadStars, loadStickerIds, saveStickerIds } from './players';
+import { LIVES } from './tuning';
 
 export type StickerId =
   | 'primeiro'
@@ -94,15 +95,64 @@ export function passStickers(players: string[], winner: string): [string, Sticke
   return out;
 }
 
+/** O que a conta já guardava antes do álbum existir. */
+export interface PastFacts {
+  /** Recordes por modo (os de grupo, como `passa`, não contam: são do grupo). */
+  best: Record<string, number>;
+  /** Peças diferentes já acertadas e lições com ⭐. */
+  learned: number;
+  stars: number;
+}
+/** Modos solo com recorde (o Beat está oculto no menu, mas quem jogou guardou o recorde). */
+const SOLO_MODES = ['vox', 'beat', 'acao'];
+
+/**
+ * Figurinhas que a conta já tinha conquistado antes do álbum (C2): sem isto, quem jogava antes
+ * abria o álbum vazio, com 15 estrelas e recorde de 40. Só as que os dados guardados provam:
+ * - recorde maior que 0 num modo solo: houve um acerto numa partida;
+ * - uma estrela no Aprender; as 15 peças já acertadas;
+ * - recorde do Ação de 10 pontos: uma peça foi liberada; de 120, todas;
+ * - sequência: com até `LIVES` vidas, um recorde de N tem uma sequência de pelo menos N / LIVES
+ *   (os erros que não encerram partem o placar em no máximo `LIVES` pedaços).
+ * Ficam de fora as que nada guardado prova: Velocidade 5 (dependia da aceleração escolhida), Recorde
+ * batido, Desafio cumprido, Turma de 4 e Campeão.
+ */
+export function pastStickers(f: PastFacts): StickerId[] {
+  const top = Math.max(0, ...SOLO_MODES.map((m) => f.best[m] ?? 0));
+  const acao = f.best.acao ?? 0;
+  const out: StickerId[] = [];
+  if (top > 0) out.push('primeiro');
+  if (f.stars > 0) out.push('estrela');
+  for (const [n, id] of STREAK_STICKERS) if (Math.ceil(top / LIVES) >= n) out.push(id);
+  if (acao >= UNLOCK_EVERY) out.push('pecaNova');
+  if (acao >= UNLOCK_EVERY * EXTRAS.length) out.push('todasPecas');
+  if (f.learned >= ALL_ACTIONS.length) out.push('sabeTodas');
+  return IDS.filter((s) => out.includes(s));
+}
+
+/** As figurinhas guardadas, mais as de antes do álbum (que ficam coladas na primeira leitura). */
+function haveIds(id: string, kv?: KV): string[] {
+  const have = loadStickerIds(id, kv);
+  const past = pastStickers({
+    best: loadBests(id, kv),
+    learned: loadLearned(id, kv).length,
+    stars: loadStars(id, kv).length,
+  }).filter((s) => !have.includes(s));
+  if (!past.length) return have;
+  const all = [...have, ...past];
+  saveStickerIds(id, all, kv);
+  return all;
+}
+
 /** Figurinhas que a pessoa já tem ('' = sem perfil), na ordem do álbum. */
 export function loadStickers(id: string, kv?: KV): StickerId[] {
-  const have = loadStickerIds(id, kv);
+  const have = haveIds(id, kv);
   return IDS.filter((s) => have.includes(s));
 }
 
 /** Cola no álbum as figurinhas que a pessoa ainda não tem; devolve só as novas, na ordem do álbum. */
 export function award(id: string, ids: StickerId[], kv?: KV): StickerId[] {
-  const have = loadStickerIds(id, kv);
+  const have = haveIds(id, kv);
   const fresh = IDS.filter((s) => ids.includes(s) && !have.includes(s));
   if (fresh.length) saveStickerIds(id, [...have, ...fresh], kv);
   return fresh;
