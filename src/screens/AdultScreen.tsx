@@ -8,13 +8,14 @@ import { PresetTag } from '../components/ProfilePicker';
 import { SoundDialog } from '../components/SoundDialog';
 import { CalibrateDialog } from '../components/CalibrateDialog';
 import { ReportDialog } from '../components/ReportDialog';
+import { WipeDialog } from '../components/WipeDialog';
 import { Icon } from '../components/Icon';
 import { tint } from '../look';
 
 /**
  * Área dos adultos (entra segurando 3 s, nos Ajustes): som e vozes, perfis com o
- * relatório, e a tela técnica dos sensores (oculta até o dono liberar: `bopit.tecnico` = '1',
- * `flagOn`). Fica longe do toque da criança, sem pedir conta nem senha.
+ * relatório, a tela técnica dos sensores (oculta até o dono liberar: `bopit.tecnico` = '1',
+ * `flagOn`) e, por último, apagar dados. Fica longe do toque da criança, sem pedir conta nem senha.
  */
 export function AdultScreen({
   onExit,
@@ -28,6 +29,7 @@ export function AdultScreen({
   const sound = useDialogLayer<true>();
   const calibrate = useDialogLayer<true>();
   const report = useDialogLayer<true>();
+  const wipe = useDialogLayer<true>();
   const editor = useDialogLayer<{ profile: Profile; isNew: boolean }>();
   const [profiles, setProfiles] = useState(loadProfiles);
   const [latency, setLatency] = useState(getSettings().latencyMs);
@@ -55,7 +57,7 @@ export function AdultScreen({
         <span className="hud-spacer" aria-hidden="true" />
       </header>
 
-      {/* deitado, duas colunas (cada uma com a sua altura); em pé, uma, com o técnico por último */}
+      {/* deitado, duas colunas (cada uma com a sua altura); em pé, uma, com o técnico e o apagar por último */}
       <div className="adult-grid">
         <div className="adult-col">
           <section className="adult-card" aria-labelledby="adult-sound">
@@ -151,6 +153,18 @@ export function AdultScreen({
             </button>
           </section>
         </div>
+
+        {/* por último na grade e na leitura (em pé, depois do técnico; deitado, embaixo de Som e
+            vozes, onde sobra altura): apagar é de adulto e com dupla checagem */}
+        <section className="adult-card adult-wipe" aria-labelledby="adult-wipe">
+          <h3 id="adult-wipe">Apagar dados</h3>
+          <button className="settings-item" onClick={() => wipe.show(true)}>
+            <span>
+              <Icon name="apagar" /> Apagar dados <small className="settings-tech">vozes, perfis, pontuação</small>
+            </span>
+            <Icon name="abrir" />
+          </button>
+        </section>
       </div>
 
       {sound.value && <SoundDialog onClose={sound.hide} />}
@@ -165,6 +179,7 @@ export function AdultScreen({
         />
       )}
       {report.value && <ReportDialog onClose={report.hide} />}
+      {wipe.value && <WipeDialog onClose={wipe.hide} onDone={() => setProfiles(loadProfiles())} />}
       {editor.value && (
         <ProfileEditor
           key={editor.value.profile.id}

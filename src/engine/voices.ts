@@ -34,6 +34,8 @@ async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReq
 export const saveVoice = (k: RecKey, r: Recording) => tx('readwrite', (s) => s.put(r, k));
 export const deleteVoice = (k: RecKey) => tx('readwrite', (s) => s.delete(k));
 export const getVoice = (k: RecKey) => tx<Recording | undefined>('readonly', (s) => s.get(k));
+/** Apagar dados: todas as gravações (comandos, "Passa!" e nomes). */
+export const clearVoices = () => tx('readwrite', (s) => s.clear());
 /** Perfil apagado: o nome gravado vai junto (sem erro se não houver). */
 export const forgetName = (profileId: string) => deleteVoice(nameKey(profileId)).catch(() => {});
 

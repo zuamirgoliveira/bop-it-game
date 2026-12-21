@@ -1078,17 +1078,32 @@ select {
 .adult-tech {
   order: 1;
 }
+/* apagar dados: sempre por último (em pé, depois do técnico) */
+.adult-wipe {
+  order: 2;
+}
+/* deitado: duas colunas; o apagar fica embaixo da primeira (a dos perfis cresce com eles) e,
+   no código, por último, para a leitura e o Tab */
 @media (orientation: landscape) and (min-width: 900px) {
   .adult-grid {
-    flex-direction: row;
-    align-items: flex-start;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
   }
   .adult-col {
-    flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
     gap: var(--sp-4);
+  }
+  .adult-col:nth-child(2) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .adult-wipe {
+    grid-column: 1;
+    grid-row: 2;
   }
   .adult-tech {
     order: 0;
@@ -3330,6 +3345,60 @@ select {
 .confirm-card p {
   margin: 0 0 1.25rem;
   color: var(--muted);
+}
+/* Apagar dados: as três partes como caixas de marcar grandes, com o que cada uma leva */
+.wipe-card {
+  max-width: 34rem;
+}
+.wipe-opts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-bottom: 1.25rem;
+}
+.wipe-opts button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 3.5rem;
+  padding: 0.6rem 1rem;
+  border-radius: var(--r-sm);
+  border: 2px solid var(--line);
+  background: var(--bg);
+  text-align: left;
+}
+.wipe-opts button > .icon {
+  flex: none;
+  font-size: 1.5rem;
+}
+.wipe-opts button span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.wipe-opts strong {
+  font-size: 1.1rem;
+}
+.wipe-opts small {
+  font-size: var(--fs-min);
+  color: var(--muted);
+}
+.wipe-opts button.on {
+  border-color: var(--accent);
+  background: var(--sel);
+}
+.wipe-list {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+  text-align: left;
+}
+.wipe-list li + li {
+  margin-top: 0.4rem;
+}
+.confirm-card .wipe-warn {
+  color: var(--warn);
+  font-weight: 800;
 }
 .btn-danger {
   min-height: 3.5rem;

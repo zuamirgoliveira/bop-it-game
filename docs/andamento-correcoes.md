@@ -14,7 +14,7 @@ Registro dos pontos levantados pelo dono depois de jogar a versão em produção
 | C4 | Passa! com 3 jogadores (um com Tempo extra Bastante): perde a sincronia quando o Grita! é liberado | investigado (mesma causa provável do C3); correção do C3 na `main`; falta validar no tablet |
 | C5 | Ocultar o cartão Técnico (Sensores) da Área dos adultos | feito |
 | C6 | Aprender em telas menores, em pé: as lições com mais texto empurram o "Ouvir" para fora da tela | feito; falta conferir no aparelho menor |
-| C7 | Área dos adultos: "Apagar dados" (vozes, perfis, pontuação e figurinhas), com dupla checagem | a fazer |
+| C7 | Área dos adultos: "Apagar dados" (vozes, perfis, pontuação e figurinhas), com dupla checagem | feito |
 
 ## C1. Ocultar o "Jogar junto"
 
@@ -100,4 +100,12 @@ Medido antes da correção: a 600 × 960 (tablet pequeno, ou o próprio tablet e
 
 **Pedido:** na Área dos adultos, um botão por último na grade, "Deletar dados", com aviso de segurança e dupla checagem. A pessoa escolhe o que apagar, uma, duas ou as três opções: as vozes gravadas, os perfis, os dados de pontuação (o que apaga também todas as figurinhas ganhas).
 
-**Status:** a fazer.
+**Análise (o que cada opção precisa levar junto):**
+- **Vozes:** tudo no IndexedDB (`bopit`/`voices`: os 15 comandos, o "Passa!" e os nomes `name:<id>`). O áudio guarda as gravações na memória (`audio.voices`, `audio.names`), e o `ensureAudio` só as carrega uma vez: sem limpar a memória, o jogo seguiria usando as vozes apagadas até reabrir.
+- **Perfis:** a lista não pode só sumir: sem `bopit.profiles`, `loadProfiles` refaz os perfis a partir de `bopit.players` (os jogadores do Passa! de antes dos perfis). Vão junto o perfil ativo, a escalação do Passa!, o relatório e o nome gravado de cada um (como já acontece ao apagar um perfil só).
+- **Pontuação:** as figurinhas não podem só sumir: o álbum dá de novo, na primeira leitura, as que os dados provam (`pastStickers`, do C2: recordes, estrelas, peças aprendidas). Por isso a pontuação leva recordes (dos perfis, de quem joga sem perfil e do grupo), figurinhas, estrelas, peças aprendidas e o relatório. Os perfis ficam, com os ajustes.
+- **Nunca:** as configurações do aparelho (`bopit.settings`: som, tema, atraso), as boas-vindas e as chaves ocultas (`bopit.junto`, `bopit.tecnico`).
+
+**Feito:** [wipe.ts](../src/engine/wipe.ts) (regras, com 9 testes em [wipe.test.ts](../src/engine/wipe.test.ts)), [WipeDialog.tsx](../src/components/WipeDialog.tsx) e o cartão "Apagar dados" na [AdultScreen](../src/screens/AdultScreen.tsx). O nome na tela é "Apagar dados", como no resto do jogo ("Apagar perfil", "Apagar a voz"). Dupla checagem: (1) escolher as partes (caixas de marcar grandes; o Continuar só vale com uma escolhida); (2) "Tem certeza?", com a lista do que sai e "Não dá para desfazer", e o Apagar só vale segurando 3 s (`HoldButton`); o Voltar volta às escolhas. No fim, "Pronto" com o que saiu. O cartão é o último da grade: em pé, embaixo de todos; deitado, embaixo de Som e vozes (a coluna dos perfis cresce com eles e cortaria o cartão), e no código depois de todos (a ordem de leitura e do Tab). Captura `apagarDados` (deitado e em pé; também conferida com os temas Alto contraste e Claro).
+
+**Validar no tablet:** apagar só as vozes (o jogo volta à voz do tablet sem reabrir) e, numa conta de teste, perfis e pontuação.

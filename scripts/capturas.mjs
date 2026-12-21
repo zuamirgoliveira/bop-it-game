@@ -206,6 +206,102 @@ const CENARIOS = {
     await p.eval('history.back()');
     await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`, 2000);
   },
+  // Apagar dados (C7): o cartão é o último da Área dos adultos; escolher (o Continuar só vale com
+  // alguma escolha), confirmar segurando 3 s (um toque não apaga) e só sai o que foi escolhido.
+  // Os nomes gravados saem com os perfis. O Voltar do Android fecha o diálogo
+  async apagarDados(p, foto) {
+    const banco = (corpo) => `new Promise((res, rej) => { const r = indexedDB.open('bopit', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('voices');
+      r.onerror = () => rej(r.error);
+      r.onsuccess = () => { const db = r.result; ${corpo} }; })`;
+    const vozes = () => p.eval(banco(`const q = db.transaction('voices').objectStore('voices').getAllKeys();
+      q.onsuccess = () => { db.close(); res(q.result.sort()); }; q.onerror = () => rej(q.error);`));
+    await p.eval(banco(`const t = db.transaction('voices', 'readwrite'), st = t.objectStore('voices');
+      st.put({ pcm: new Float32Array(4800), sampleRate: 48000 }, 'bop');
+      st.put({ pcm: new Float32Array(4800), sampleRate: 48000 }, 'name:ana');
+      t.oncomplete = () => { db.close(); res(true); }; t.onerror = () => rej(t.error);`));
+    await p.eval(`localStorage.setItem('bopit.profiles', JSON.stringify([
+      { id: 'ana', name: 'Ana', avatar: '🐼', color: '#e71d36', help: 'nenhuma', best: { vox: 12 }, stickers: ['primeiro'], stars: ['bop'], learned: ['bop'] },
+      { id: 'leo', name: 'Léo', avatar: '🦊', color: '#3a86ff', help: 'nenhuma', best: {} }]));
+      localStorage.setItem('bopit.profile', 'ana');
+      localStorage.setItem('bopit.best', JSON.stringify({ vox: 7, passa: 30 }));
+      localStorage.setItem('bopit.stickers', JSON.stringify(['primeiro']))`);
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`);
+    await sleep(300);
+    await abrirAdultos(p);
+    if (!(await p.eval(`[...document.querySelectorAll('.adult-card')].at(-1)?.classList.contains('adult-wipe')`)))
+      throw new Error('o cartão Apagar dados não é o último da grade');
+    const emPe = await p.eval('innerHeight > innerWidth');
+    const topo = `(c) => c.getBoundingClientRect().top`;
+    if (emPe && !(await p.eval(`(() => { const t = ${topo}; return t(document.querySelector('.adult-wipe')) === Math.max(...[...document.querySelectorAll('.adult-card')].map(t)); })()`)))
+      throw new Error('em pé, o cartão Apagar dados não fica embaixo de todos');
+    await p.eval(`document.querySelector('.adult-wipe').scrollIntoView({ block: 'center' })`);
+    await sleep(200);
+    await p.shot(foto('apagar-cartao'));
+    const abrir = async () => {
+      await p.tapSel('.adult-wipe .settings-item');
+      await p.waitFor(`!!document.querySelector('.wipe-card')`, 2000);
+      await sleep(200);
+    };
+    const titulo = (t) => `document.querySelector('#wipe-title')?.textContent.includes(${JSON.stringify(t)})`;
+    const segurar = async () => {
+      const r = await p.rect('.wipe-card .btn-danger');
+      await p.toque('touchStart', [[r.x + r.w / 2, r.y + r.h / 2]]);
+      await sleep(3300);
+      await p.toque('touchEnd', []);
+      await p.waitFor(titulo('Pronto'), 3000);
+      await sleep(500); // o HoldButton descarta cliques por 400 ms depois de soltar
+    };
+    await abrir();
+    const continuar = `document.querySelector('.wipe-card .btn-danger')`;
+    if (!(await p.eval(`${continuar}.disabled`))) throw new Error('o Continuar vale sem nada escolhido');
+    await p.tapSel('.wipe-opts button:nth-child(2)');
+    await p.tapSel('.wipe-opts button:nth-child(3)');
+    if ((await p.eval(`document.querySelectorAll('.wipe-opts [aria-checked="true"]').length`)) !== 2) throw new Error('as escolhas não ficaram marcadas');
+    if (await p.eval(`${continuar}.disabled`)) throw new Error('o Continuar não valeu com duas escolhas');
+    await p.shot(foto('apagar-escolher'));
+    await cabeNaTela(p, '.wipe-card');
+    await p.tapSel('.wipe-card .btn-danger');
+    await p.waitFor(titulo('Tem certeza'), 2000);
+    if ((await p.eval(`document.querySelectorAll('.wipe-list li').length`)) !== 2) throw new Error('a confirmação não lista as duas escolhas');
+    await p.shot(foto('apagar-confirmar'));
+    await cabeNaTela(p, '.wipe-card');
+    // um toque no Apagar não apaga; o Voltar volta às escolhas, que ficam
+    await p.tapSel('.wipe-card .btn-danger');
+    await sleep(400);
+    if ((await p.eval(`JSON.parse(localStorage.getItem('bopit.profiles')).length`)) !== 2) throw new Error('um toque no Apagar apagou');
+    await p.tapSel('.wipe-card .btn2');
+    await p.waitFor(titulo('Apagar dados'), 2000);
+    if ((await p.eval(`document.querySelectorAll('.wipe-opts [aria-checked="true"]').length`)) !== 2) throw new Error('o Voltar perdeu as escolhas');
+    await p.tapSel('.wipe-card .btn-danger');
+    await p.waitFor(titulo('Tem certeza'), 2000);
+    await segurar();
+    await p.shot(foto('apagar-pronto'));
+    const est = await p.eval(`({ perfis: JSON.parse(localStorage.getItem('bopit.profiles')), best: JSON.parse(localStorage.getItem('bopit.best')),
+      figurinhas: JSON.parse(localStorage.getItem('bopit.stickers')), ativo: localStorage.getItem('bopit.profile') })`);
+    if (est.perfis.length || Object.keys(est.best).length || est.figurinhas.length || est.ativo)
+      throw new Error(`perfis e pontuação não saíram: ${JSON.stringify(est)}`);
+    // as vozes não foram escolhidas: fica a do Bate!, e o nome da Ana sai com o perfil
+    if (JSON.stringify(await vozes()) !== '["bop"]') throw new Error(`vozes depois de apagar os perfis: ${JSON.stringify(await vozes())}`);
+    await p.tapSel('.wipe-card .big');
+    await p.waitFor(`!document.querySelector('.wipe-card')`, 2000);
+    if (!(await p.eval(`!!document.querySelector('.adult-empty')`))) throw new Error('a lista de perfis não foi relida');
+    // o Voltar do Android fecha o diálogo, sem sair da Área dos adultos
+    await abrir();
+    await p.eval('history.back()');
+    await p.waitFor(`!document.querySelector('.wipe-card')`, 2000);
+    if (!(await p.eval(`!!document.querySelector('.adult')`))) throw new Error('o Voltar saiu da Área dos adultos');
+    // só as vozes
+    await abrir();
+    await p.tapSel('.wipe-opts button:nth-child(1)');
+    await p.tapSel('.wipe-card .btn-danger');
+    await p.waitFor(titulo('Tem certeza'), 2000);
+    await segurar();
+    if ((await vozes()).length) throw new Error(`as vozes não saíram: ${JSON.stringify(await vozes())}`);
+    await p.tapSel('.wipe-card .big');
+    await p.waitFor(`!document.querySelector('.wipe-card')`, 2000);
+  },
   // acertar o ritmo: 4 batidas para escutar, 8 para tocar junto; o atraso medido fica gravado
   async ritmoToque(p, foto) {
     await abrirAdultos(p);
@@ -2439,7 +2535,7 @@ const CENARIOS = {
 // [cenário, tamanho da tela, sufixo do arquivo]
 const ROTEIRO = [
   ['menu', DEITADO, ''], ['menu', EM_PE, '-em-pe'], ['recordes', DEITADO, ''], ['config', DEITADO, ''], ['gravar', DEITADO, ''],
-  ['sensores', DEITADO, ''], ['adultos', DEITADO, ''], ['ritmoToque', DEITADO, ''], ['ritmoToque', EM_PE, '-em-pe'],
+  ['sensores', DEITADO, ''], ['adultos', DEITADO, ''], ['apagarDados', DEITADO, ''], ['apagarDados', EM_PE, '-em-pe'], ['ritmoToque', DEITADO, ''], ['ritmoToque', EM_PE, '-em-pe'],
   ['relatorio', DEITADO, ''], ['relatorio', EM_PE, '-em-pe'],
   ['aprender', DEITADO, ''], ['aprender', EM_PE, '-em-pe'], ['aprenderPerfil', DEITADO, ''], ['aprenderTelas', EM_PE, ''],
   ['desafio', DEITADO, ''], ['desafio', EM_PE, '-em-pe'], ['boasVindas', DEITADO, ''], ['boasVindas', EM_PE, '-em-pe'],

@@ -1,6 +1,6 @@
 import {
   ALL_ACTIONS, Action, CLASSIC_POOL, SHUFFLE_EVERY, VOICE_KEYS, actionModePool, createUnlockOrder, isMotion, shuffleBoard,
-  touchIgnored,
+  touchIgnored, type VoiceKey,
 } from './actions';
 import { HELP, Player, Profile, activeProfile, addLearned, loadLearned } from './players';
 import { DRILL_BPM, DRILL_HITS, groupById } from './lessons';
@@ -317,6 +317,17 @@ export class Runner {
       Object.assign(this.audio.voices, await loadVoices(this.audio.ctx, VOICE_KEYS));
     }
     return this.audio;
+  }
+
+  /**
+   * Apagar dados (wipe.ts): as gravações apagadas do IndexedDB saem também da memória do áudio,
+   * para o jogo voltar à voz do tablet sem precisar reabrir.
+   */
+  forgetVoices() {
+    const a = this.audio;
+    if (!a) return;
+    for (const k of Object.keys(a.voices)) delete a.voices[k as VoiceKey];
+    for (const k of Object.keys(a.names)) delete a.names[k];
   }
 
   /**
