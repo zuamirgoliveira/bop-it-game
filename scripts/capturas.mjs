@@ -995,6 +995,61 @@ const CENARIOS = {
       }
     }
   },
+  // Aprender em telas menores (C6): a lição nunca corta nem sobe para debaixo dos chips, e nada
+  // sai pelos lados. No tablet (deitado e em pé, também com a barra do Chrome) e nos celulares
+  // de 412 × 880 ou mais, as 15 lições cabem sem rolar; nos celulares menores, o palco rola até
+  // o rodapé. Com as duas situações mais altas: perfil (o "Trocar por toque" nas lições de
+  // sensor) e o microfone por perguntar (a explicação na lição do Grita!)
+  async aprenderTelas(p, foto) {
+    await p.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `(() => { const q = navigator.permissions.query.bind(navigator.permissions);
+        navigator.permissions.query = (d) => d?.name === 'microphone'
+          ? Promise.resolve(Object.assign(new EventTarget(), { state: 'prompt' })) : q(d); })()`,
+    });
+    await p.eval(`localStorage.setItem('bopit.profiles', JSON.stringify([{ id: 'ana', name: 'Ana', avatar: '🐼', color: '#e71d36', help: 'nenhuma', best: {} }]));
+      localStorage.setItem('bopit.profile', 'ana')`);
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`);
+    await sleep(300);
+    // no aparelho (HTTPS), o sensor existe: o aviso "Sensor indisponível" é só do Chrome de teste
+    await p.eval(`document.head.insertAdjacentHTML('beforeend', '<style>.tut-warn { display: none }</style>')`);
+    await p.tapSel(SEL.aprender);
+    await p.waitFor(`!!document.querySelector('.tut-groups')`, 3000);
+    const cabem = [[1005, 600], [600, 1005], [600, 949], [534, 850], [412, 880]];
+    const rolam = [[393, 800], [360, 740]];
+    const fotos = { '600x949': 'Grita!', '393x800': 'Bebe!', '360x740': 'Gira!' };
+    for (const t of [...cabem, ...rolam]) {
+      const tam = `${t[0]}x${t[1]}`;
+      await p.tela(t);
+      await sleep(300);
+      const n = await p.eval(`document.querySelectorAll('.tut-chip').length`);
+      for (let i = 0; i < n; i++) {
+        await p.eval(`document.querySelectorAll('.tut-chip')[${i}].click()`);
+        await sleep(120);
+        const m = await p.eval(`(() => {
+          const r = (s) => document.querySelector(s).getBoundingClientRect();
+          const st = document.querySelector('.tut-stage');
+          const g = r('.tut-groups'), w = r('.tut-word'), palco = st.getBoundingClientRect();
+          return { nome: document.querySelector('.tut-word').textContent.trim(),
+            debaixo: palco.top >= g.bottom - 1 && w.top < g.bottom - 1,
+            lados: document.documentElement.scrollWidth > innerWidth + 1,
+            rola: st.scrollHeight - st.clientHeight };
+        })()`);
+        const erro = (o) => new Error(`${tam}, lição ${m.nome}: ${o}`);
+        if (m.debaixo) throw erro('o título fica debaixo dos chips');
+        if (m.lados) throw erro('a página sai pelos lados');
+        if (cabem.includes(t) && m.rola > 0) throw erro(`não cabe: falta rolar ${m.rola} px`);
+        if (m.rola > 0) {
+          // rola até o fim: o rodapé (Ouvir, Próxima) aparece inteiro
+          await p.eval(`document.querySelector('.tut-stage').scrollTop = 1e6`);
+          await sleep(50);
+          await cabeNaTela(p, '.tut-foot').catch((e) => { throw erro(`rolando até o fim, ${e.message}`); });
+          await p.eval(`document.querySelector('.tut-stage').scrollTop = 0`);
+        }
+        if (fotos[tam] === m.nome) await p.shot(foto(`aprender-${tam}`));
+      }
+    }
+  },
   // tema Calmo: cores menos saturadas, sem brilho, animações reduzidas e som suave, sem mexer
   // no que está gravado ("Normais" e som normal gravados de antes continuam lá)
   async calmo(p, foto) {
@@ -2386,7 +2441,7 @@ const ROTEIRO = [
   ['menu', DEITADO, ''], ['menu', EM_PE, '-em-pe'], ['recordes', DEITADO, ''], ['config', DEITADO, ''], ['gravar', DEITADO, ''],
   ['sensores', DEITADO, ''], ['adultos', DEITADO, ''], ['ritmoToque', DEITADO, ''], ['ritmoToque', EM_PE, '-em-pe'],
   ['relatorio', DEITADO, ''], ['relatorio', EM_PE, '-em-pe'],
-  ['aprender', DEITADO, ''], ['aprender', EM_PE, '-em-pe'], ['aprenderPerfil', DEITADO, ''],
+  ['aprender', DEITADO, ''], ['aprender', EM_PE, '-em-pe'], ['aprenderPerfil', DEITADO, ''], ['aprenderTelas', EM_PE, ''],
   ['desafio', DEITADO, ''], ['desafio', EM_PE, '-em-pe'], ['boasVindas', DEITADO, ''], ['boasVindas', EM_PE, '-em-pe'],
   ['som', DEITADO, ''], ['som', EM_PE, '-em-pe'],
   ['classico', DEITADO, ''], ['erro', DEITADO, ''], ['pausa', DEITADO, ''], ['acao', DEITADO, ''], ['acao', EM_PE, '-em-pe'],

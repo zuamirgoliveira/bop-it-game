@@ -13,7 +13,7 @@ Registro dos pontos levantados pelo dono depois de jogar a versão em produção
 | C3 | Grita! com voz gravada: o som corta no meio e o comando seguinte fica sem som | correção candidata na `main`; falta validar no tablet |
 | C4 | Passa! com 3 jogadores (um com Tempo extra Bastante): perde a sincronia quando o Grita! é liberado | investigado (mesma causa provável do C3); correção do C3 na `main`; falta validar no tablet |
 | C5 | Ocultar o cartão Técnico (Sensores) da Área dos adultos | feito |
-| C6 | Aprender em telas menores, em pé: as lições com mais texto empurram o "Ouvir" para fora da tela | a fazer |
+| C6 | Aprender em telas menores, em pé: as lições com mais texto empurram o "Ouvir" para fora da tela | feito; falta conferir no aparelho menor |
 | C7 | Área dos adultos: "Apagar dados" (vozes, perfis, pontuação e figurinhas), com dupla checagem | a fazer |
 
 ## C1. Ocultar o "Jogar junto"
@@ -78,7 +78,23 @@ Os pontos 2 a 4 foram à `main` e publicados em 20/12/2026, a pedido do dono.
 
 **Pedido:** no Tab A9 nada corta. Em telas menores, em pé, a tela Aprender corta embaixo: o botão "Ouvir" fica cerca de 50% fora da tela. Só o Aprender tem esse corte, e são as lições com mais texto de explicação que empurram o resto para baixo (o dono mandou uma imagem).
 
-**Status:** a fazer.
+**Análise** (cenário `aprenderTelas` em [capturas.mjs](../scripts/capturas.mjs); com perfil, o que traz o "Trocar por toque" nas lições de sensor, e o microfone por perguntar, o que traz a explicação na lição do Grita!: as duas situações mais altas). A imagem do dono não chegou à sessão; o corte foi reproduzido pela medição. Três causas:
+1. **A área da peça tinha altura fixa** (`min-height: 13rem`), e cada peça, um tamanho mínimo próprio: a peça nunca encolhia para dar lugar ao texto.
+2. **O palco era centralizado sem `safe`**: quando não cabia, transbordava para os dois lados. Embaixo, o rodapé (Ouvir, Próxima) era cortado (`overflow: hidden` na tela); em cima, o título ia para debaixo dos chips.
+3. **A trilha de lições em pé** ocupa 4 linhas de chips com nome (399 px) a partir de 534 px de largura e 5 linhas (uns 500 px) nos celulares.
+
+Medido antes da correção: a 600 × 960 (tablet pequeno, ou o próprio tablet em pé com a barra do Chrome), o Grita! cortava 26 px (o "Ouvir" pela metade, como no relato) e o Bebe! encostava o título nos chips; a 534 × 850, as 5 lições de sensor cortavam de 27 a 77 px; em celulares (até 480 px de largura), as 15 lições quebravam (título por cima dos chips, rodapé fora). Até no tablet, a lição do Grita! com a explicação do microfone já cortava 3 px em pé (600 × 1005) e 6 px deitado.
+
+**Feito** ([styles.css](../src/styles.css), bloco do Aprender):
+- a peça fica com a altura que sobra: do tamanho de sempre quando cabe, menor quando falta (área mínima de 9rem; o trilho do Puxa! nunca abaixo de 7,5rem, para a linha tracejada caber). No tablet, os desenhos têm o mesmo tamanho de antes; a área da peça agora é a mesma em todas as lições, então o título não pula de lugar ao trocar de lição;
+- em pé, com menos de 560 px de largura ou de 980 px de altura: trilha compacta (cada grupo numa linha, o nome à esquerda, as lições só com a miniatura, de 52 px; a palavra continua para o leitor de tela e aparece grande na lição), título um pouco menor e rodapé numa linha só. Até 419 px, o cabeçalho perde o ícone do título (a palavra quebrava);
+- último recurso, numa tela baixa demais: o palco rola (`overflow-y: auto`, `touch-action: pan-y`; as peças continuam sem rolar) e nunca sobe para debaixo dos chips (`justify-content: safe center`).
+
+**Resultado:** cabem sem rolar as 15 lições no tablet (deitado, em pé, em pé com a barra do Chrome: 600 × 949), a 534 × 850 e em celulares de 412 × 880. Em celulares de 384 a 480 px, só a lição do Grita! com a explicação do microfone rola (ela só aparece até a permissão ser dada); em celulares de 360 px, também rolam as de mexer o tablet. Nenhum corte: o que não cabe, rola.
+
+**Fora do escopo:** celular deitado (por exemplo, 800 × 360): a trilha não cabe na altura, e o resto do jogo (o tabuleiro do Ação) também não foi pensado para essa tela.
+
+**Validar no aparelho menor do relato:** as lições de mexer o tablet e a do Grita! em pé; o rodapé inteiro à vista.
 
 ## C7. Apagar dados
 

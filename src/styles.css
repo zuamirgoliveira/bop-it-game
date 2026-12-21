@@ -3445,10 +3445,16 @@ select {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  /* safe: sem caber, nada sobe para debaixo dos chips (o centro puro corta em cima e embaixo) */
+  justify-content: safe center;
   gap: var(--sp-3);
   padding: 0 1rem 1rem;
   text-align: center;
+  /* último recurso, numa tela baixa demais mesmo com a peça no mínimo: a lição rola em vez de
+     cortar o rodapé (Ouvir, Próxima). A peça continua sem rolar (touch-action: none nela) */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
 }
 /* deitado: as lições numa coluna à esquerda, a lição à direita */
 @media (orientation: landscape) and (min-width: 900px) {
@@ -3518,10 +3524,31 @@ select {
   font-size: 1.15rem;
   padding: 0.7rem 1.3rem;
 }
+/* a peça fica com a altura que sobra: do tamanho de sempre quando cabe (a altura do Bate! mais
+   o rótulo), menor quando a tela é baixa ou a lição tem mais texto. --fit é o maior desenho que
+   cabe na área, tirado o rótulo; cada peça usa o menor entre o tamanho de sempre e ele */
 .tut-piece {
-  min-height: 13rem;
+  flex: 0 1 calc(clamp(9rem, 34vmin, 17rem) + 3rem);
+  min-height: 9rem;
+  align-self: stretch;
+  container-type: size;
   display: grid;
   place-items: center;
+  --fit: min(100cqw - 2rem, 100cqh - 2.75rem);
+}
+.tut-piece .bop-toy {
+  width: min(clamp(9rem, 34vmin, 17rem), var(--fit));
+}
+.tut-piece .knob-wrap {
+  width: min(clamp(8.5rem, 34vmin, 15rem), var(--fit));
+  --orbit: calc(min(clamp(8.5rem, 34vmin, 15rem), var(--fit)) * 0.3);
+}
+/* o trilho do Puxa! não fica menor que 7,5rem: a linha tracejada (55 px abaixo da bola) cabe nele */
+.tut-piece .track {
+  --th: max(7.5rem, min(clamp(10rem, 34vmin, 15rem), var(--fit)));
+}
+.tut-piece :is(.camera, .nail-pad, .mic, .green, .flick-pad, .balloon-pad, .window, .motion-card) {
+  width: min(clamp(7rem, 24vmin, 10.5rem), var(--fit));
 }
 /* rodapé da lição: ouvir, acertos (3 = ⭐) e próxima */
 .tut-foot {
@@ -3561,6 +3588,74 @@ select {
 .tut-next.big {
   padding: 0.75rem 1.5rem;
   font-size: 1.3rem;
+}
+/* em pé, em tela estreita ou baixa (celulares, tablets pequenos, o tablet com a barra do Chrome):
+   a trilha encolhe para sobrar altura para a lição (a do Grita!, com a explicação do microfone,
+   é a mais alta). Cada grupo numa linha, com o nome à esquerda, e as lições só com a miniatura:
+   a palavra continua para o leitor de tela (e para os menus narrados) e aparece grande na lição.
+   O rodapé fica numa linha só */
+@media (orientation: portrait) and (max-width: 559px), (orientation: portrait) and (max-height: 979px) {
+  .tut-groups {
+    width: min(100%, 26rem);
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: var(--sp-1);
+    padding: 0 0.75rem var(--sp-2);
+  }
+  .tut-group {
+    display: grid;
+    grid-template-columns: 5rem 1fr;
+    align-items: center;
+    gap: var(--sp-2);
+  }
+  .tut-group h3 {
+    margin: 0;
+  }
+  /* 52 px: acima dos 48 px de alvo de toque */
+  .tut-chip {
+    width: 3.25rem;
+    height: 3.25rem;
+    justify-content: center;
+    padding: 0;
+  }
+  .tut-chip-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .tut-stage {
+    gap: var(--sp-2);
+  }
+  .tut-word {
+    font-size: 1.875rem;
+  }
+  .tut-foot {
+    gap: var(--sp-2) var(--sp-3);
+  }
+  .tut-progress {
+    min-width: 4.5rem;
+  }
+  .tut-foot .tut-next {
+    padding: 0.6rem 1.1rem;
+    font-size: 1.15rem;
+  }
+}
+/* celular: o cabeçalho numa linha só (sem o ícone do título, que quebrava a palavra) */
+@media (orientation: portrait) and (max-width: 419px) {
+  .tutorial .hud {
+    gap: var(--sp-2);
+    padding-inline: 0.75rem;
+  }
+  .tutorial .hud h2 .icon {
+    display: none;
+  }
+  .tut-stars {
+    font-size: 1.15rem;
+  }
 }
 
 /* sensores */
