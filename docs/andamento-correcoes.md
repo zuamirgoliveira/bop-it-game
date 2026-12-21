@@ -1,10 +1,10 @@
 # Correções pedidas pelo dono em 20/12/2026
 
-Registro de 4 pontos levantados pelo dono depois de jogar a versão em produção. Serve para retomar de onde parou, por qualquer pessoa ou sessão: cada ponto tem o que foi pedido, o que já se sabe, o que foi feito e o próximo passo.
+Registro dos pontos levantados pelo dono depois de jogar a versão em produção: C1 a C4 no primeiro pedido, C5 a C7 no segundo (mesmo dia). Serve para retomar de onde parou, por qualquer pessoa ou sessão: cada ponto tem o que foi pedido, o que já se sabe, o que foi feito e o próximo passo.
 
-**Regras:** as mesmas de [andamento-interface.md](andamento-interface.md) (branch `feat/interface-acessivel`; `npx tsc -b`, `npm test` e `npm run build` antes de cada commit; este arquivo atualizado no mesmo commit). O ponto 1 foi à `main` primeiro; os pontos 2 a 4 foram em seguida, também a pedido do dono (20/12/2026), antes da validação do C3 e do C4 no tablet.
+**Regras:** as mesmas de [andamento-interface.md](andamento-interface.md) (branch `feat/interface-acessivel`; `npx tsc -b`, `npm test` e `npm run build` antes de cada commit; este arquivo atualizado no mesmo commit). O ponto 1 foi à `main` primeiro; os pontos 2 a 4 foram em seguida, também a pedido do dono (20/12/2026), antes da validação do C3 e do C4 no tablet. **C5 a C7:** na ordem de prioridade do dono; cada um vai à `main` (merge e push) assim que estiver resolvido e conferido (autorizado pelo dono em 20/12/2026).
 
-**Como retomar:** ler a tabela, depois a seção do primeiro ponto que não está **feito**. `git log --oneline --grep="(C1)"` (C1 a C4) acha os commits de cada ponto.
+**Como retomar:** ler a tabela, depois a seção do primeiro ponto que não está **feito**. `git log --oneline --grep="(C1)"` (C1 a C7) acha os commits de cada ponto.
 
 | Ponto | O que é | Status |
 |---|---|---|
@@ -12,6 +12,9 @@ Registro de 4 pontos levantados pelo dono depois de jogar a versão em produçã
 | C2 | Figurinhas: inconsistência para quem já tinha placar; simular cada uma das 12 | feito (dono escolheu o "Primeiro recorde!") |
 | C3 | Grita! com voz gravada: o som corta no meio e o comando seguinte fica sem som | correção candidata na `main`; falta validar no tablet |
 | C4 | Passa! com 3 jogadores (um com Tempo extra Bastante): perde a sincronia quando o Grita! é liberado | investigado (mesma causa provável do C3); correção do C3 na `main`; falta validar no tablet |
+| C5 | Ocultar o cartão Técnico (Sensores) da Área dos adultos | feito |
+| C6 | Aprender em telas menores, em pé: as lições com mais texto empurram o "Ouvir" para fora da tela | a fazer |
+| C7 | Área dos adultos: "Apagar dados" (vozes, perfis, pontuação e figurinhas), com dupla checagem | a fazer |
 
 ## C1. Ocultar o "Jogar junto"
 
@@ -64,3 +67,21 @@ Os pontos 2 a 4 foram à `main` e publicados em 20/12/2026, a pedido do dono.
 **Feito:** a correção do C3 também vale aqui (o microfone abre na tela "Vez de…", antes da música, e não troca mais no meio da partida).
 
 **Validar no tablet:** o mesmo Passa! do relato, até o Grita! sair algumas vezes. **Se a sincronia ainda se perder:** gravar o `outputLatency` e o `baseLatency` do `AudioContext` ao longo da partida (por exemplo, na tela Sensores, junto com os traços) para ver se ele salta quando o microfone abre; se saltar, fixar o atraso do começo da partida em `heardNow`.
+
+## C5. Ocultar o cartão Técnico
+
+**Pedido:** na Área dos adultos, o cartão Técnico (a entrada dos Sensores) deve ficar oculto em produção: o dono nunca precisou dele, e ele pode confundir quem cuida do jogo.
+
+**Feito:** o cartão só aparece com `localStorage.setItem('bopit.tecnico', '1')` e recarregar. A chave é lida por `flagOn` em [storage.ts](../src/engine/storage.ts), a mesma função do "Jogar junto" do C1 (`bopit.junto`). A tela Sensores continua no código, para gravar traços quando for calibrar os limiares. A captura `sensores` confere que o cartão não aparece sem a chave e que, com ela, leva aos Sensores.
+
+## C6. Aprender cortado em telas menores
+
+**Pedido:** no Tab A9 nada corta. Em telas menores, em pé, a tela Aprender corta embaixo: o botão "Ouvir" fica cerca de 50% fora da tela. Só o Aprender tem esse corte, e são as lições com mais texto de explicação que empurram o resto para baixo (o dono mandou uma imagem).
+
+**Status:** a fazer.
+
+## C7. Apagar dados
+
+**Pedido:** na Área dos adultos, um botão por último na grade, "Deletar dados", com aviso de segurança e dupla checagem. A pessoa escolhe o que apagar, uma, duas ou as três opções: as vozes gravadas, os perfis, os dados de pontuação (o que apaga também todas as figurinhas ganhas).
+
+**Status:** a fazer.

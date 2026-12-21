@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Profile, deleteProfile, loadProfiles, newProfile, upsertProfiles } from '../engine/players';
-import { getSettings, saveSettings } from '../engine/storage';
+import { flagOn, getSettings, saveSettings } from '../engine/storage';
 import { forgetName } from '../engine/voices';
 import { useDialogLayer } from '../components/Dialog';
 import { ProfileEditor } from '../components/ProfileEditor';
@@ -13,8 +13,8 @@ import { tint } from '../look';
 
 /**
  * Área dos adultos (entra segurando 3 s, nos Ajustes): som e vozes, perfis com o
- * relatório, e a tela técnica dos sensores. Fica longe do toque da criança, sem pedir
- * conta nem senha.
+ * relatório, e a tela técnica dos sensores (oculta até o dono liberar: `bopit.tecnico` = '1',
+ * `flagOn`). Fica longe do toque da criança, sem pedir conta nem senha.
  */
 export function AdultScreen({
   onExit,
@@ -98,15 +98,18 @@ export function AdultScreen({
             </button>
           </section>
 
-          <section className="adult-card adult-tech" aria-labelledby="adult-tech">
-            <h3 id="adult-tech">Técnico</h3>
-            <button className="settings-item" onClick={onSensors}>
-              <span>
-                <Icon name="sensores" /> Sensores <small className="settings-tech">diagnóstico</small>
-              </span>
-              <Icon name="abrir" />
-            </button>
-          </section>
+          {/* oculto em produção (pode confundir quem cuida do jogo): só com `bopit.tecnico` = '1' */}
+          {flagOn('tecnico') && (
+            <section className="adult-card adult-tech" aria-labelledby="adult-tech">
+              <h3 id="adult-tech">Técnico</h3>
+              <button className="settings-item" onClick={onSensors}>
+                <span>
+                  <Icon name="sensores" /> Sensores <small className="settings-tech">diagnóstico</small>
+                </span>
+                <Icon name="abrir" />
+              </button>
+            </section>
+          )}
         </div>
 
         <div className="adult-col">

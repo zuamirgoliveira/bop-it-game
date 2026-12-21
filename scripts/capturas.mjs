@@ -171,7 +171,8 @@ const CENARIOS = {
     await p.eval('history.back()');
     await p.waitFor(`!!document.querySelector('.adult')`, 2000);
   },
-  // a Área dos adultos só abre segurando 3 s (um toque não abre); lá dentro, os Sensores
+  // a Área dos adultos só abre segurando 3 s (um toque não abre); lá dentro, os Sensores, que
+  // ficam ocultos sem a chave `bopit.tecnico`
   async sensores(p, foto) {
     await p.tapSel(SEL.config);
     await sleep(300);
@@ -187,6 +188,14 @@ const CENARIOS = {
     await p.toque('touchEnd', []);
     await p.waitFor(`!!document.querySelector('.adult')`, 2000);
     await sleep(500); // o HoldButton descarta cliques por 400 ms depois de soltar
+    await p.shot(foto('adultos'));
+    if (await p.eval(`!!document.querySelector('.adult-tech')`)) throw new Error('o cartão Técnico aparece sem bopit.tecnico');
+    // com a chave, o cartão volta
+    await p.eval(`localStorage.setItem('bopit.tecnico', '1')`);
+    await p.ir(URL_APP);
+    await p.waitFor(`!!document.querySelector(${JSON.stringify(SEL.menu)})`, 5000);
+    await sleep(300);
+    await abrirAdultos(p);
     await p.tapSel(SEL.sensores);
     await p.waitFor(`!!document.querySelector('.sensors')`, 2000);
     await sleep(300);

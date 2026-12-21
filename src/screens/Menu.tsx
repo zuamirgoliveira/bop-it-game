@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ALL_ACTIONS } from '../engine/actions';
 import { Mode } from '../engine/runner';
-import { getBest } from '../engine/storage';
+import { flagOn, getBest } from '../engine/storage';
 import { STICKERS, loadStickers } from '../engine/album';
 import {
   Profile, deleteProfile, getActiveId, loadProfiles, loadStars, newProfile, setActiveId, upsertProfiles,
@@ -16,16 +16,6 @@ import { TogetherDialog, type TogetherKind } from '../components/TogetherDialog'
 import { Icon } from '../components/Icon';
 import { tint } from '../look';
 import { Logo } from '../components/Logo';
-
-/** "Jogar junto" ainda não liberado (decisão do dono, 20/12/2026): o botão só aparece com
- *  `bopit.junto` = '1' no localStorage (capturas e teste no tablet). */
-function togetherOn(): boolean {
-  try {
-    return localStorage.getItem('bopit.junto') === '1';
-  } catch {
-    return false;
-  }
-}
 
 export function Menu({
   onPlay,
@@ -154,7 +144,7 @@ export function Menu({
         </button>
         {/* os outros modos de jogar junto (o Passa! tem cartão próprio): Revezamento e Cooperativo;
             oculto até o dono liberar */}
-        {togetherOn() && (
+        {flagOn('junto') && (
           <button className="together-btn" onClick={() => together.show(true)}>
             <Icon name="grupo" /> Jogar junto
           </button>

@@ -98,3 +98,16 @@ export function isFirstOpen(kv: Pick<Storage, 'length' | 'key'> | null = typeof 
   }
 }
 export const markWelcomed = () => write(WELCOMED, true);
+
+/**
+ * Partes ocultas até o dono liberar (decisões de 20/12/2026): só aparecem com `bopit.<nome>` = '1'
+ * no localStorage (capturas e teste no tablet). `junto`: o "Jogar junto" do menu; `tecnico`: o
+ * cartão Técnico (Sensores) da Área dos adultos.
+ */
+export function flagOn(name: 'junto' | 'tecnico'): boolean {
+  try {
+    return localStorage.getItem(`bopit.${name}`) === '1';
+  } catch {
+    return false;
+  }
+}
